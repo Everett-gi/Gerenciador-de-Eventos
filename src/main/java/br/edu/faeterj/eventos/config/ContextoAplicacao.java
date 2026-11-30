@@ -84,11 +84,12 @@ public class ContextoAplicacao
       this.autorizacaoService = new AutorizacaoService(compartilhamentoRepository);
       this.autenticacaoService = new AutenticacaoService(usuarioRepository, geradorHashSenha,
          new ControleTentativas(Clock.systemUTC()));
-      this.usuarioService = new UsuarioService(usuarioRepository, eventoRepository, geradorHashSenha, autorizacaoService);
+      this.usuarioService = new UsuarioService(usuarioRepository, eventoRepository, geradorHashSenha, autorizacaoService,
+         conexao);
       this.eventoService = new EventoService(eventoRepository, autorizacaoService);
       this.midiaService = new MidiaService(midiaRepository, eventoRepository, autorizacaoService, new GeradorMiniatura(), temporarios);
       this.compartilhamentoService = new CompartilhamentoService(compartilhamentoRepository, eventoRepository,
-         usuarioRepository, autorizacaoService);
+         usuarioRepository, autorizacaoService, conexao);
       this.exportacaoService = new ExportacaoService(eventoRepository, midiaRepository, compartilhamentoRepository,
          usuarioRepository, eventoService, midiaService, autorizacaoService, conexao);
 

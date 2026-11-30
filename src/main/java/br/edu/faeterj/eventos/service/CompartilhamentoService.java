@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import br.edu.faeterj.eventos.config.Conexao;
 import br.edu.faeterj.eventos.entity.Compartilhamento;
 import br.edu.faeterj.eventos.entity.Evento;
 import br.edu.faeterj.eventos.entity.Perfil;
@@ -18,7 +19,8 @@ import br.edu.faeterj.eventos.repository.UsuarioRepository;
 /**
  * Compartilhamento e revogação (guia 7.5). Só o autor dono do evento concede ou
  * revoga acesso, e só para visualizadores ativos. A duplicidade é barrada aqui
- * e também pela chave primária composta no banco.
+ * e também pela chave primária composta no banco. A conferência do destinatário e
+ * a gravação ficam na mesma transação IMMEDIATE (sem corrida com outra instância).
  */
 public class CompartilhamentoService
 {
@@ -28,17 +30,28 @@ public class CompartilhamentoService
    private EventoRepository eventos;
    private UsuarioRepository usuarios;
    private AutorizacaoService autorizacao;
+   private Conexao conexao;
 
    public CompartilhamentoService(CompartilhamentoRepository compartilhamentos, EventoRepository eventos,
-                                  UsuarioRepository usuarios, AutorizacaoService autorizacao)
+                                  UsuarioRepository usuarios, AutorizacaoService autorizacao, Conexao conexao)
    {
       this.compartilhamentos = compartilhamentos;
       this.eventos = eventos;
       this.usuarios = usuarios;
       this.autorizacao = autorizacao;
+      this.conexao = conexao;
    }
 
    public void compartilhar(Usuario atual, int eventoId, int visualizadorId)
+   {
+      conexao.emTransacao(() ->
+      {
+         compartilharNaTransacao(atual, eventoId, visualizadorId);
+         return null;
+      });
+   }
+
+   private void compartilharNaTransacao(Usuario atual, int eventoId, int visualizadorId)
    {
       exigirDono(atual, eventoId);
       Usuario destino = usuarios.buscarPorId(visualizadorId).orElse(null);

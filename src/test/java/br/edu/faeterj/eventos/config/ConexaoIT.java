@@ -117,6 +117,25 @@ class ConexaoIT
    }
 
    @Test
+   void transacaoReservaAEscritaDesdeOInicio()
+   {
+      // Modo IMMEDIATE: verificar e gravar dentro da transação não sofre corrida
+      // com outra instância do programa, que espera a transação terminar.
+      String url = "jdbc:sqlite:" + BancoTeste.configuracao(pasta).getArquivoBanco().toAbsolutePath();
+      conexao.emTransacao(() ->
+      {
+         try (Connection outra = java.sql.DriverManager.getConnection(url); Statement st = outra.createStatement())
+         {
+            st.execute("PRAGMA busy_timeout = 0");
+            assertThatThrownBy(() -> st.execute("BEGIN IMMEDIATE"))
+               .isInstanceOf(SQLException.class)
+               .hasMessageContaining("locked");
+         }
+         return null;
+      });
+   }
+
+   @Test
    void foraDaTransacaoCadaConexaoEhNova() throws SQLException
    {
       Connection primeira = conexao.abrir();

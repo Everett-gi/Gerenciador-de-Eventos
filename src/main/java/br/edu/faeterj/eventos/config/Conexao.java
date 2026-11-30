@@ -115,6 +115,9 @@ public class Conexao
       SQLiteConfig configuracao = new SQLiteConfig();
       configuracao.enforceForeignKeys(true);
       configuracao.setBusyTimeout(ESPERA_BLOQUEIO_MS);
+      // BEGIN IMMEDIATE: a transação reserva a escrita ao começar, então "verificar
+      // e depois gravar" não sofre corrida com outra instância do programa
+      configuracao.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
 
       Connection conexao = DriverManager.getConnection(url, configuracao.toProperties());
       try (Statement comando = conexao.createStatement())

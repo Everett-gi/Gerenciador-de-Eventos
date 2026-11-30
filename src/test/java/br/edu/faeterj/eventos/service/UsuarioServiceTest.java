@@ -30,6 +30,7 @@ import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
 import br.edu.faeterj.eventos.repository.EventoRepository;
 import br.edu.faeterj.eventos.repository.UsuarioRepository;
 import br.edu.faeterj.eventos.security.GeradorHashSenha;
+import br.edu.faeterj.eventos.support.TransacaoDireta;
 
 class UsuarioServiceTest
 {
@@ -37,6 +38,7 @@ class UsuarioServiceTest
    private EventoRepository eventos;
    private GeradorHashSenha gerador;
    private UsuarioService servico;
+   private TransacaoDireta transacao;
    private Usuario admin;
    private Usuario autor1;
    private Usuario visu1;
@@ -47,7 +49,9 @@ class UsuarioServiceTest
       usuarios = mock(UsuarioRepository.class);
       eventos = mock(EventoRepository.class);
       gerador = new GeradorHashSenha(1000);
-      servico = new UsuarioService(usuarios, eventos, gerador, new AutorizacaoService(mock(CompartilhamentoRepository.class)));
+      transacao = new TransacaoDireta();
+      servico = new UsuarioService(usuarios, eventos, gerador, new AutorizacaoService(mock(CompartilhamentoRepository.class)),
+         transacao.getConexao());
 
       admin = usuario(1, "Administrador", "admin", Perfil.ADMINISTRADOR);
       autor1 = usuario(2, "Ana Autora", "autor1", Perfil.AUTOR);
@@ -166,6 +170,26 @@ class UsuarioServiceTest
 
       when(usuarios.contarAdministradoresAtivos()).thenReturn(2);
       servico.excluir(admin, 3);
+      verify(usuarios).excluir(3);
+   }
+
+   @Test
+   void regraDoUltimoAdministradorConferidaDentroDaTransacao()
+   {
+      Usuario outroAdmin = usuario(3, "Outro Admin", "admin2", Perfil.ADMINISTRADOR);
+      when(usuarios.buscarPorId(3)).thenReturn(Optional.of(outroAdmin));
+      when(usuarios.contarAdministradoresAtivos()).thenAnswer(chamada ->
+      {
+         assertThat(transacao.isAtiva()).as("contagem dentro da transação").isTrue();
+         return 2;
+      });
+
+      servico.alterarSituacao(admin, 3, false);
+      servico.atualizar(admin, 3, "Outro Admin", "admin2", Perfil.AUTOR);
+      outroAdmin.setPerfil(Perfil.ADMINISTRADOR);
+      outroAdmin.setAtivo(true);
+      servico.excluir(admin, 3);
+
       verify(usuarios).excluir(3);
    }
 

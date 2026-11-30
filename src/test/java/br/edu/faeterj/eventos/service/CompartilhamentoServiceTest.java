@@ -25,12 +25,14 @@ import br.edu.faeterj.eventos.exception.ValidacaoException;
 import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
 import br.edu.faeterj.eventos.repository.EventoRepository;
 import br.edu.faeterj.eventos.repository.UsuarioRepository;
+import br.edu.faeterj.eventos.support.TransacaoDireta;
 
 class CompartilhamentoServiceTest
 {
    private CompartilhamentoRepository compartilhamentos;
    private UsuarioRepository usuarios;
    private CompartilhamentoService servico;
+   private TransacaoDireta transacao;
    private Usuario admin;
    private Usuario autor1;
    private Usuario autor2;
@@ -43,7 +45,9 @@ class CompartilhamentoServiceTest
       compartilhamentos = mock(CompartilhamentoRepository.class);
       EventoRepository eventos = mock(EventoRepository.class);
       usuarios = mock(UsuarioRepository.class);
-      servico = new CompartilhamentoService(compartilhamentos, eventos, usuarios, new AutorizacaoService(compartilhamentos));
+      transacao = new TransacaoDireta();
+      servico = new CompartilhamentoService(compartilhamentos, eventos, usuarios, new AutorizacaoService(compartilhamentos),
+         transacao.getConexao());
 
       admin = usuario(1, Perfil.ADMINISTRADOR);
       autor1 = usuario(2, Perfil.AUTOR);
@@ -61,6 +65,25 @@ class CompartilhamentoServiceTest
    @Test
    void donoCompartilhaComVisualizadorAtivo()
    {
+      servico.compartilhar(autor1, 10, 4);
+
+      verify(compartilhamentos).inserir(10, 4);
+   }
+
+   @Test
+   void destinoConferidoEGravadoNaMesmaTransacao()
+   {
+      when(usuarios.buscarPorId(4)).thenAnswer(chamada ->
+      {
+         assertThat(transacao.isAtiva()).as("validação do destino dentro da transação").isTrue();
+         return Optional.of(visu1);
+      });
+      org.mockito.Mockito.doAnswer(chamada ->
+      {
+         assertThat(transacao.isAtiva()).as("inserção dentro da transação").isTrue();
+         return null;
+      }).when(compartilhamentos).inserir(10, 4);
+
       servico.compartilhar(autor1, 10, 4);
 
       verify(compartilhamentos).inserir(10, 4);

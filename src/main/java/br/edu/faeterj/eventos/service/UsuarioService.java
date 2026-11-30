@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import br.edu.faeterj.eventos.config.Conexao;
 import br.edu.faeterj.eventos.entity.FiltroUsuario;
 import br.edu.faeterj.eventos.entity.Perfil;
 import br.edu.faeterj.eventos.entity.Usuario;
@@ -19,6 +20,9 @@ import br.edu.faeterj.eventos.security.GeradorHashSenha;
  * Regras de contas de usuário (guia 7.3). Operações administrativas exigem o
  * perfil Administrador; troca de senha e de nome próprios valem para todos.
  * As senhas chegam como char[] e são zeradas ao final de cada operação.
+ *
+ * Operações que verificam uma condição e depois gravam (manter um administrador
+ * ativo) rodam numa transação IMMEDIATE, sem corrida com outra instância do programa.
  */
 public class UsuarioService
 {
@@ -34,14 +38,16 @@ public class UsuarioService
    private EventoRepository eventos;
    private GeradorHashSenha gerador;
    private AutorizacaoService autorizacao;
+   private Conexao conexao;
 
    public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos, GeradorHashSenha gerador,
-                         AutorizacaoService autorizacao)
+                         AutorizacaoService autorizacao, Conexao conexao)
    {
       this.usuarios = usuarios;
       this.eventos = eventos;
       this.gerador = gerador;
       this.autorizacao = autorizacao;
+      this.conexao = conexao;
    }
 
    public List<Usuario> listar(Usuario atual, FiltroUsuario filtro)
@@ -81,6 +87,11 @@ public class UsuarioService
    public Usuario atualizar(Usuario atual, int id, String nome, String login, Perfil perfil)
    {
       autorizacao.exigirGerenciarUsuarios(atual);
+      return conexao.emTransacao(() -> atualizarNaTransacao(atual, id, nome, login, perfil));
+   }
+
+   private Usuario atualizarNaTransacao(Usuario atual, int id, String nome, String login, Perfil perfil)
+   {
       Usuario usuario = obter(id);
       String nomeValido = validarNome(nome);
       String loginValido = validarLogin(login);
@@ -108,6 +119,15 @@ public class UsuarioService
    public void excluir(Usuario atual, int id)
    {
       autorizacao.exigirGerenciarUsuarios(atual);
+      conexao.emTransacao(() ->
+      {
+         excluirNaTransacao(atual, id);
+         return null;
+      });
+   }
+
+   private void excluirNaTransacao(Usuario atual, int id)
+   {
       Usuario usuario = obter(id);
       if (id == atual.getId())
          throw new RegraNegocioException("Você não pode excluir a sua própria conta.");
@@ -122,6 +142,15 @@ public class UsuarioService
    public void alterarSituacao(Usuario atual, int id, boolean ativo)
    {
       autorizacao.exigirGerenciarUsuarios(atual);
+      conexao.emTransacao(() ->
+      {
+         alterarSituacaoNaTransacao(atual, id, ativo);
+         return null;
+      });
+   }
+
+   private void alterarSituacaoNaTransacao(Usuario atual, int id, boolean ativo)
+   {
       Usuario usuario = obter(id);
       if (!ativo)
       {

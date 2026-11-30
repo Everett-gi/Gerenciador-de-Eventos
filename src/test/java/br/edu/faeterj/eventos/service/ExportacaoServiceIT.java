@@ -74,7 +74,7 @@ class ExportacaoServiceIT
          EventoService eventoService = new EventoService(eventos, autorizacao);
          midiaService = new MidiaService(midias, eventos, autorizacao, new GeradorMiniatura(),
             new ArquivosTemporarios(diretorio.resolve("tmp")));
-         compartilhamentoService = new CompartilhamentoService(compartilhamentos, eventos, usuarios, autorizacao);
+         compartilhamentoService = new CompartilhamentoService(compartilhamentos, eventos, usuarios, autorizacao, conexao);
          exportacao = new ExportacaoService(eventos, midias, compartilhamentos, usuarios, eventoService, midiaService,
             autorizacao, conexao);
       }
