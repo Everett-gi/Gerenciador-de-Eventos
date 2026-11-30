@@ -77,6 +77,23 @@ class ControllersIT
    }
 
    @Test
+   void contaDesativadaPorOutraInstanciaPerdeOAcessoNaHora()
+   {
+      // duas instâncias da aplicação abertas sobre o mesmo banco
+      ContextoAplicacao outraInstancia = new ContextoAplicacao(contexto.getConfiguracao());
+      entrar("autor1");
+      int idAutor1 = contexto.getLoginController().getUsuarioLogado().getId();
+
+      outraInstancia.getLoginController().entrar("admin", DadosDemo.SENHA_DEMO.toCharArray());
+      outraInstancia.getUsuarioController().alterarSituacao(idAutor1, false);
+
+      assertThatThrownBy(() -> contexto.getEventoController().listarMeusEventos(null, null, null, null))
+         .isInstanceOf(AcessoNegadoException.class)
+         .hasMessage("Sua conta foi desativada ou removida. Entre novamente.");
+      assertThat(contexto.getLoginController().isAutenticado()).isFalse();
+   }
+
+   @Test
    void semLoginNenhumControllerFunciona()
    {
       assertThatThrownBy(() -> contexto.getEventoController().listarMeusEventos(null, null, null, null))

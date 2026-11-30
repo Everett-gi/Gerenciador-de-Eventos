@@ -72,11 +72,11 @@ public class ContextoAplicacao
    {
       this.configuracao = configuracao;
       this.conexao = new Conexao(configuracao.getArquivoBanco());
-      this.sessao = new Sessao();
       this.temporarios = new ArquivosTemporarios(configuracao.getDiretorioTemporario());
       this.geradorHashSenha = new GeradorHashSenha(configuracao.getIteracoesPbkdf2());
 
       this.usuarioRepository = new JdbcUsuarioRepository(conexao);
+      this.sessao = new Sessao(usuarioRepository);
       this.eventoRepository = new JdbcEventoRepository(conexao);
       this.midiaRepository = new JdbcMidiaRepository(conexao);
       this.compartilhamentoRepository = new JdbcCompartilhamentoRepository(conexao);
