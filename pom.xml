@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+   <modelVersion>4.0.0</modelVersion>
+
+   <groupId>br.edu.faeterj</groupId>
+   <artifactId>gerenciador-eventos</artifactId>
+   <version>1.0.0</version>
+   <packaging>jar</packaging>
+
+   <name>Gerenciador de Eventos</name>
+   <description>Aplicação desktop para cadastrar, organizar, consultar e compartilhar eventos (trabalho de PRJ).</description>
+
+   <properties>
+      <maven.compiler.release>21</maven.compiler.release>
+      <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+      <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+      <classe.principal>br.edu.faeterj.eventos.App</classe.principal>
+
+      <!-- Versões conferidas no Maven Central em 30/11/2026 (docs/decisoes-tecnicas.md) -->
+      <sqlite-jdbc.versao>3.54.1.0</sqlite-jdbc.versao>
+      <flatlaf.versao>3.8</flatlaf.versao>
+      <gson.versao>2.15.0</gson.versao>
+      <ikonli.versao>12.4.0</ikonli.versao>
+      <junit.versao>5.14.5</junit.versao>
+      <mockito.versao>5.25.0</mockito.versao>
+      <assertj.versao>3.27.7</assertj.versao>
+      <assertj-swing.versao>3.17.1</assertj-swing.versao>
+
+      <jacoco.versao>0.8.16</jacoco.versao>
+      <surefire.versao>3.6.1</surefire.versao>
+
+      <!-- Preenchido pelo JaCoCo (prepare-agent); vazio quando a cobertura é pulada -->
+      <argLine></argLine>
+      <!-- Opções comuns às JVMs de teste -->
+      <testes.jvm>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off -Dfile.encoding=UTF-8 -Duser.language=pt -Duser.country=BR</testes.jvm>
+   </properties>
+
+   <dependencyManagement>
+      <dependencies>
+         <dependency>
+            <groupId>org.junit</groupId>
+            <artifactId>junit-bom</artifactId>
+            <version>${junit.versao}</version>
+            <type>pom</type>
+            <scope>import</scope>
+         </dependency>
+      </dependencies>
+   </dependencyManagement>
+
+   <dependencies>
+      <!-- Banco de dados embarcado -->
+      <dependency>
+         <groupId>org.xerial</groupId>
+         <artifactId>sqlite-jdbc</artifactId>
+         <version>${sqlite-jdbc.versao}</version>
+      </dependency>
+      <!-- Aparência (tema) -->
+      <dependency>
+         <groupId>com.formdev</groupId>
+         <artifactId>flatlaf</artifactId>
+         <version>${flatlaf.versao}</version>
+      </dependency>
+      <dependency>
+         <groupId>com.formdev</groupId>
+         <artifactId>flatlaf-extras</artifactId>
+         <version>${flatlaf.versao}</version>
+      </dependency>
+      <!-- Ícones dos botões (fonte Material Design Icons, Apache 2.0) -->
+      <dependency>
+         <groupId>org.kordamp.ikonli</groupId>
+         <artifactId>ikonli-swing</artifactId>
+         <version>${ikonli.versao}</version>
+      </dependency>
+      <dependency>
+         <groupId>org.kordamp.ikonli</groupId>
+         <artifactId>ikonli-materialdesign2-pack</artifactId>
+         <version>${ikonli.versao}</version>
+      </dependency>
+      <!-- Exportação/importação em JSON -->
+      <dependency>
+         <groupId>com.google.code.gson</groupId>
+         <artifactId>gson</artifactId>
+         <version>${gson.versao}</version>
+      </dependency>
+
+      <!-- Testes -->
+      <dependency>
+         <groupId>org.junit.jupiter</groupId>
+         <artifactId>junit-jupiter</artifactId>
+         <scope>test</scope>
+      </dependency>
+      <dependency>
+         <groupId>org.mockito</groupId>
+         <artifactId>mockito-core</artifactId>
+         <version>${mockito.versao}</version>
+         <scope>test</scope>
+      </dependency>
+      <dependency>
+         <groupId>org.mockito</groupId>
+         <artifactId>mockito-junit-jupiter</artifactId>
+         <version>${mockito.versao}</version>
+         <scope>test</scope>
+      </dependency>
+      <dependency>
+         <groupId>org.assertj</groupId>
+         <artifactId>assertj-core</artifactId>
+         <version>${assertj.versao}</version>
+         <scope>test</scope>
+      </dependency>
+      <dependency>
+         <groupId>org.assertj</groupId>
+         <artifactId>assertj-swing</artifactId>
+         <version>${assertj-swing.versao}</version>
+         <scope>test</scope>
+         <exclusions>
+            <exclusion>
+               <groupId>org.assertj</groupId>
+               <artifactId>assertj-core</artifactId>
+            </exclusion>
+         </exclusions>
+      </dependency>
+   </dependencies>
+
+   <build>
+      <finalName>gerenciador-eventos</finalName>
+
+      <resources>
+         <!-- Só versao.properties é filtrado (versão lida do pom); imagens e vídeos nunca -->
+         <resource>
+            <directory>src/main/resources</directory>
+            <filtering>true</filtering>
+            <includes>
+               <include>versao.properties</include>
+            </includes>
+         </resource>
+         <resource>
+            <directory>src/main/resources</directory>
+            <filtering>false</filtering>
+            <excludes>
+               <exclude>versao.properties</exclude>
+            </excludes>
+         </resource>
+      </resources>
+
+      <pluginManagement>
+         <plugins>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-clean-plugin</artifactId>
+               <version>3.5.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-resources-plugin</artifactId>
+               <version>3.5.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-compiler-plugin</artifactId>
+               <version>3.15.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-surefire-plugin</artifactId>
+               <version>${surefire.versao}</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-failsafe-plugin</artifactId>
+               <version>${surefire.versao}</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-jar-plugin</artifactId>
+               <version>3.5.1</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-shade-plugin</artifactId>
+               <version>3.6.2</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-dependency-plugin</artifactId>
+               <version>3.11.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-install-plugin</artifactId>
+               <version>3.2.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-deploy-plugin</artifactId>
+               <version>3.2.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-site-plugin</artifactId>
+               <version>3.22.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.apache.maven.plugins</groupId>
+               <artifactId>maven-enforcer-plugin</artifactId>
+               <version>3.7.0</version>
+            </plugin>
+            <plugin>
+               <groupId>org.jacoco</groupId>
+               <artifactId>jacoco-maven-plugin</artifactId>
+               <version>${jacoco.versao}</version>
+            </plugin>
+         </plugins>
+      </pluginManagement>
+
+      <plugins>
+         <!-- Exige Java 21 e Maven 3.9 com mensagem clara -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+               <execution>
+                  <id>exigir-ambiente</id>
+                  <goals>
+                     <goal>enforce</goal>
+                  </goals>
+                  <configuration>
+                     <rules>
+                        <requireJavaVersion>
+                           <version>[21,)</version>
+                           <message>É necessário o JDK 21 ou superior (veja o README).</message>
+                        </requireJavaVersion>
+                        <requireMavenVersion>
+                           <version>[3.9,)</version>
+                           <message>É necessário o Maven 3.9 ou superior (veja o README).</message>
+                        </requireMavenVersion>
+                     </rules>
+                  </configuration>
+               </execution>
+            </executions>
+         </plugin>
+
+         <!-- Define a propriedade ${org.mockito:mockito-core:jar} usada como -javaagent -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <executions>
+               <execution>
+                  <id>caminhos-das-dependencias</id>
+                  <goals>
+                     <goal>properties</goal>
+                  </goals>
+               </execution>
+            </executions>
+         </plugin>
+
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <configuration>
+               <release>${maven.compiler.release}</release>
+               <compilerArgs>
+                  <arg>-Xlint:all,-serial,-processing</arg>
+               </compilerArgs>
+            </configuration>
+         </plugin>
+
+         <!-- Cobertura (unitários + integração + E2E no mesmo arquivo jacoco.exec) -->
+         <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+               <execution>
+                  <id>preparar-agente</id>
+                  <goals>
+                     <goal>prepare-agent</goal>
+                  </goals>
+               </execution>
+               <execution>
+                  <id>relatorio</id>
+                  <phase>verify</phase>
+                  <goals>
+                     <goal>report</goal>
+                  </goals>
+               </execution>
+            </executions>
+         </plugin>
+
+         <!-- Testes unitários: *Test.java -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+               <argLine>@{argLine} ${testes.jvm} -Djava.awt.headless=true</argLine>
+               <includes>
+                  <include>**/*Test.java</include>
+               </includes>
+            </configuration>
+         </plugin>
+
+         <!-- Testes de integração: *IT.java (SQLite em arquivo temporário) -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+               <execution>
+                  <id>integracao</id>
+                  <goals>
+                     <goal>integration-test</goal>
+                     <goal>verify</goal>
+                  </goals>
+                  <configuration>
+                     <argLine>@{argLine} ${testes.jvm} -Djava.awt.headless=true</argLine>
+                     <includes>
+                        <include>**/*IT.java</include>
+                     </includes>
+                     <reportsDirectory>${project.build.directory}/failsafe-reports</reportsDirectory>
+                  </configuration>
+               </execution>
+            </executions>
+         </plugin>
+
+         <!-- Recria sempre o JAR simples, para o shade nunca reprocessar o JAR já sombreado -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <configuration>
+               <forceCreation>true</forceCreation>
+            </configuration>
+         </plugin>
+
+         <!-- JAR executável único com todas as dependências -->
+         <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-shade-plugin</artifactId>
+            <executions>
+               <execution>
+                  <phase>package</phase>
+                  <goals>
+                     <goal>shade</goal>
+                  </goals>
+                  <configuration>
+                     <createDependencyReducedPom>false</createDependencyReducedPom>
+                     <filters>
+                        <filter>
+                           <artifact>*:*</artifact>
+                           <excludes>
+                              <exclude>module-info.class</exclude>
+                              <exclude>META-INF/versions/*/module-info.class</exclude>
+                              <exclude>META-INF/*.SF</exclude>
+                              <exclude>META-INF/*.DSA</exclude>
+                              <exclude>META-INF/*.RSA</exclude>
+                              <exclude>META-INF/*.MF</exclude>
+                           </excludes>
+                        </filter>
+                     </filters>
+                     <transformers>
+                        <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                        <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
+                        <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer"/>
+                        <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                           <mainClass>${classe.principal}</mainClass>
+                           <manifestEntries>
+                              <Implementation-Title>${project.name}</Implementation-Title>
+                              <Implementation-Version>${project.version}</Implementation-Version>
+                              <Multi-Release>true</Multi-Release>
+                           </manifestEntries>
+                        </transformer>
+                     </transformers>
+                  </configuration>
+               </execution>
+            </executions>
+         </plugin>
+      </plugins>
+   </build>
+
+   <profiles>
+      <!-- mvn verify -Pe2e : inclui os testes pela interface gráfica (*E2E.java); precisa de tela -->
+      <profile>
+         <id>e2e</id>
+         <build>
+            <plugins>
+               <plugin>
+                  <groupId>org.apache.maven.plugins</groupId>
+                  <artifactId>maven-failsafe-plugin</artifactId>
+                  <executions>
+                     <execution>
+                        <id>e2e</id>
+                        <goals>
+                           <goal>integration-test</goal>
+                           <goal>verify</goal>
+                        </goals>
+                        <configuration>
+                           <argLine>@{argLine} ${testes.jvm} -Djava.awt.headless=false -Dsun.java2d.uiScale=1 --add-opens java.desktop/java.awt=ALL-UNNAMED --add-opens java.desktop/javax.swing=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
+                           <includes>
+                              <include>**/*E2E.java</include>
+                           </includes>
+                           <reportsDirectory>${project.build.directory}/failsafe-reports-e2e</reportsDirectory>
+                           <summaryFile>${project.build.directory}/failsafe-reports-e2e/failsafe-summary.xml</summaryFile>
+                        </configuration>
+                     </execution>
+                  </executions>
+               </plugin>
+            </plugins>
+         </build>
+      </profile>
+   </profiles>
+</project>

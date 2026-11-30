@@ -1,0 +1,355 @@
+Você é um analista de testes sênior. Derive cenários de TESTE CAIXA-PRETA para o sistema descrito abaixo, usando SOMENTE os requisitos (você NÃO tem acesso ao código). Use partição de equivalência e análise de valor limite.
+
+Regras de saída:
+- Responda em português do Brasil, somente com uma tabela Markdown, sem texto antes ou depois.
+- Colunas exatamente: | ID | Requisito | Técnica | Pré-condição | Entrada | Resultado esperado |
+- IDs CB-01 a CB-40 (no mínimo 30, no máximo 40 linhas).
+- "Requisito" cita a seção do documento (ex.: "7.3 login único").
+- "Técnica" é "Partição válida", "Partição inválida" ou "Valor limite".
+- Cubra: login/autenticação (incluindo usuário inativo e mensagem genérica), cadastro de usuários (login duplicado sem diferenciar maiúsculas, campos vazios, senha no limite de 7/8 caracteres, último administrador), eventos (nome/local só com espaços, data 31/02 e 29/02 em ano bissexto e não bissexto, autor alterando evento de outro), mídias (formato pela assinatura e não pela extensão, imagem de exatamente 10 MB e 10 MB + 1 byte, vídeo de 100 MB e 100 MB + 1 byte, arquivo vazio), compartilhamento (duplicado, com autor ou administrador em vez de visualizador, com visualizador inativo, revogação e acesso após revogar), permissões por perfil (administrador abrindo evento, visualizador sem compartilhamento), injeção de SQL nos filtros (ex.: ' OR '1'='1 e %), exportação/importação (arquivo corrompido, assinatura errada, login inexistente no compartilhamento).
+- Contas disponíveis: admin (Administrador), autor1 e autor2 (Autor), visu1 e visu2 (Visualizador); autor1 tem o evento principal compartilhado só com visu1.
+
+REQUISITOS:
+## 1. Visão geral e metas de pontuação
+
+Aplicação **desktop em Java** para cadastrar, organizar, consultar e compartilhar eventos (viagem, festa, formatura, reunião etc.). Cada evento tem nome, data, local e, opcionalmente, descrição, imagens e vídeos. Três perfis: **Administrador**, **Autor** e **Visualizador**.
+
+**Entrega:** 11/12/2026 até 23h59, pelo 11CodeClass. Não há apresentação: o professor corrige sozinho, compilando e executando a partir do README. **Se não for reproduzível, não pontua.**
+
+**Pontuação:** 42 pontos possíveis, nota limitada a 10,0. Grupo de até 3 pessoas (estou solo, não irei fazer em grupo).
+
+**Estratégia:**
+
+- **Prioridade 1:** núcleo mínimo da seção 9 do PDF. Sem ele, nada mais é avaliado.
+- **Prioridade 2:** itens de maior valor por esforço (funcionalidades 11 pts, arquitetura 6 pts, IA 7 pts).
+- **Meta:** mirar em 25+ pontos implementados e evidenciados, para ter margem caso o professor não aceite algum item.
+
+### Núcleo mínimo (habilita a correção)
+
+A aplicação precisa, antes de tudo:
+
+1. Ser um programa desktop em Java.
+2. Compilar e executar segundo as instruções enviadas.
+3. Ter interface gráfica funcional.
+4. Permitir login.
+5. Permitir cadastrar e consultar eventos.
+6. Usar persistência de dados.
+7. Ter contas de teste para os três perfis.
+
+---
+## 6. Modelo de dados (SQLite)
+
+### 6.1 Script `src/main/resources/db/schema.sql`
+
+```sql
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS usuario (
+   id          INTEGER PRIMARY KEY AUTOINCREMENT,
+   nome        TEXT    NOT NULL CHECK (length(trim(nome)) > 0),
+   login       TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+   senha_hash  TEXT    NOT NULL,
+   perfil      TEXT    NOT NULL CHECK (perfil IN ('ADMINISTRADOR','AUTOR','VISUALIZADOR')),
+   ativo       INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0,1)),
+   criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS evento (
+   id          INTEGER PRIMARY KEY AUTOINCREMENT,
+   nome        TEXT    NOT NULL CHECK (length(trim(nome)) > 0),
+   data        TEXT    NOT NULL,              -- ISO yyyy-MM-dd
+   local       TEXT    NOT NULL CHECK (length(trim(local)) > 0),
+   descricao   TEXT,
+   autor_id    INTEGER NOT NULL REFERENCES usuario(id),
+   criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS midia (
+   id             INTEGER PRIMARY KEY AUTOINCREMENT,
+   evento_id      INTEGER NOT NULL REFERENCES evento(id) ON DELETE CASCADE,
+   tipo           TEXT    NOT NULL CHECK (tipo IN ('IMAGEM','VIDEO')),
+   nome_original  TEXT    NOT NULL,
+   tipo_mime      TEXT    NOT NULL,
+   tamanho        INTEGER NOT NULL,
+   sha256         TEXT    NOT NULL,
+   miniatura      BLOB,                       -- só imagens
+   criado_em      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS midia_conteudo (
+   midia_id  INTEGER PRIMARY KEY REFERENCES midia(id) ON DELETE CASCADE,
+   conteudo  BLOB    NOT NULL                  -- binário real no banco (critério 8.2)
+);
+
+CREATE TABLE IF NOT EXISTS compartilhamento (
+   evento_id        INTEGER NOT NULL REFERENCES evento(id) ON DELETE CASCADE,
+   visualizador_id  INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+   criado_em        TEXT    NOT NULL DEFAULT (datetime('now')),
+   PRIMARY KEY (evento_id, visualizador_id)   -- impede compartilhamento duplicado
+);
+
+CREATE INDEX IF NOT EXISTS idx_evento_autor ON evento(autor_id);
+CREATE INDEX IF NOT EXISTS idx_midia_evento ON midia(evento_id);
+CREATE INDEX IF NOT EXISTS idx_comp_visualizador ON compartilhamento(visualizador_id);
+```
+
+### 6.2 Decisões
+
+- **Conteúdo binário separado** em `midia_conteudo`: listar mídias não carrega vídeos inteiros na memória.
+- **`PRAGMA foreign_keys = ON` em toda conexão aberta** (o SQLite desliga por padrão).
+- **Chave primária composta** em `compartilhamento` garante a regra "não compartilhar duas vezes" no próprio banco, além da checagem no Service.
+- **Local do banco:** pasta de dados do usuário (`${user.home}/.gerenciador-eventos/eventos.db`), nunca a pasta de instalação (que pode ser somente leitura no Windows). O caminho é configurável por propriedade de sistema para os testes.
+- **Inicialização:** na primeira execução, `InicializadorBanco` roda o `schema.sql`; se a base estiver vazia, `DadosDemo` cria usuários, eventos, mídias e compartilhamentos de exemplo. Comando para recriar: `--reset-demo`.
+
+### 6.3 Contas de teste (dados de demonstração, não são senhas reais)
+
+| Login | Perfil | Observação |
+|---|---|---|
+| `admin` | Administrador | Gerencia usuários |
+| `autor1` | Autor | Tem eventos com imagens e vídeos |
+| `autor2` | Autor | Tem eventos próprios |
+| `visu1` | Visualizador | Recebe eventos de `autor1` e `autor2` |
+| `visu2` | Visualizador | Não recebe o evento principal (prova de acesso negado) |
+
+Senhas de demonstração documentadas no README (ex.: `Demo@2026`). Nunca usar senha pessoal real.
+
+---
+
+## 7. Regras de negócio e autorização
+
+**OBRIGATÓRIO:** toda verificação de permissão acontece no **Service**. Esconder ou desabilitar botão é só conforto visual; o PDF exige que a chamada direta a uma função também seja barrada.
+
+### 7.1 Matriz de permissões (PDF 2.4)
+
+| Operação | Admin | Autor | Visualizador |
+|---|---|---|---|
+| Gerenciar contas de usuários | Sim | Não | Não |
+| Criar eventos | Não | Sim | Não |
+| Editar/excluir eventos próprios | Não | Sim | Não |
+| Editar/excluir eventos de terceiros | Não | Não | Não |
+| Compartilhar/revogar eventos próprios | Não | Sim | Não |
+| Consultar eventos próprios | Não | Sim | Não |
+| Consultar eventos recebidos | Não | Não | Sim |
+| Atualizar a própria senha | Sim | Sim | Sim |
+
+### 7.2 `AutorizacaoService`: regras centrais
+
+```java
+public boolean podeGerenciarUsuarios(Usuario u)   { return u.getPerfil() == Perfil.ADMINISTRADOR; }
+public boolean podeCriarEvento(Usuario u)         { return u.getPerfil() == Perfil.AUTOR; }
+public boolean podeAlterarEvento(Usuario u, Evento e)
+{
+   return u.getPerfil() == Perfil.AUTOR && e.getAutorId() == u.getId();
+}
+public boolean podeVerEvento(Usuario u, Evento e)
+{
+   if (u.getPerfil() == Perfil.AUTOR)
+      return e.getAutorId() == u.getId();
+   if (u.getPerfil() == Perfil.VISUALIZADOR)
+      return compartilhamentoRepository.existe(e.getId(), u.getId());
+   return false;   // administrador NÃO acessa conteúdo de eventos
+}
+```
+
+Toda operação de Service recebe o usuário autenticado e chama a regra correspondente **antes** de acessar dados. Isso vale também para o conteúdo binário das mídias.
+
+### 7.3 Regras de usuários
+
+- Login único (sem diferenciar maiúsculas); tentativa de duplicar gera `ValidacaoException` com mensagem clara.
+- Nome e login não vazios; senha com tamanho mínimo (ex.: 8 caracteres).
+- Usuário inativo não faz login.
+- Administrador não pode excluir nem desativar a si mesmo, nem o último administrador ativo.
+- Exclusão de autor com eventos: bloqueada com mensagem sugerindo **desativar**. Exclusão de visualizador remove seus compartilhamentos (cascata).
+- Qualquer usuário altera a própria senha (exige senha atual), nunca o próprio perfil.
+- Administrador redefine senha de outros e gerencia a situação (ativo/inativo).
+
+### 7.4 Regras de eventos
+
+- Nome e local não vazios (após `trim`), data válida (rejeitar `31/02`).
+- Autor vem **da sessão**, nunca de campo editável.
+- Autor só lista, altera, exclui e compartilha os próprios eventos.
+- Filtros: nome, data (intervalo), local; para o visualizador, também autor.
+- Exclusão pede confirmação e apaga mídias e compartilhamentos em cascata.
+
+### 7.5 Regras de compartilhamento
+
+- Só com usuários de perfil **Visualizador** e ativos.
+- Duplicado é impedido (Service + chave primária).
+- Revogação remove o registro; como toda consulta lê do banco, o acesso cai na próxima consulta (sem cache de permissão).
+- Autor consulta a lista de quem tem acesso a cada evento.
+
+### 7.6 Confirmações
+
+Toda exclusão, revogação, redefinição de senha e desativação abre `JOptionPane.showConfirmDialog` antes de chamar o Controller.
+
+---
+
+## 8. Funcionalidades por perfil e telas
+
+### 8.1 Telas mínimas (PDF seção 4)
+
+| Tela | Perfil | Conteúdo |
+|---|---|---|
+| Splash | Todos | Logo e carregamento ao abrir |
+| Login | Todos | Login, senha, entrar |
+| Usuários | Admin | Tabela com filtros por nome, login e perfil; incluir, editar, excluir, ativar/desativar, redefinir senha |
+| Cadastro de usuário | Admin | Formulário de inclusão e edição |
+| Meus eventos | Autor | Tabela com filtros e ordenação; novo, editar, excluir, mídias, compartilhar, detalhes |
+| Cadastro de evento | Autor | Nome, data, local, descrição |
+| Mídias do evento | Autor | Adicionar imagens e vídeos, miniaturas, remover |
+| Compartilhamento | Autor | Lista de visualizadores com acesso; conceder e revogar |
+| Eventos compartilhados | Visualizador | Tabela com filtros (nome, data, local, autor) |
+| Detalhes do evento | Autor e Visualizador | Dados completos, miniaturas, imagem ampliada, lista e reprodução de vídeos |
+| Minha conta | Todos | Alterar a própria senha e nome |
+| Sobre | Todos | Nome, versão, integrantes, tecnologias, disciplina, professor |
+
+Telas podem ser combinadas em abas e diálogos, desde que tudo fique acessível.
+
+### 8.2 Regras de interface
+
+- Após login, mostrar **somente** as operações do perfil (menu montado a partir do perfil da sessão).
+- Botão "Sair" volta para o login (troca de sessão na mesma instalação, PDF 3.5).
+- Todo componente relevante recebe `setName("...")` para os testes E2E encontrarem.
+- Operações demoradas (carregar vídeo, exportar, importar) em `SwingWorker`, fora da thread de eventos, com cursor de espera.
+- Erros: mensagem amigável em `JOptionPane`; nunca mostrar stack trace ao usuário; detalhe técnico vai para o log.
+
+## 9. Segurança
+
+**OBRIGATÓRIO (PDF 5.5).**
+
+### 9.1 Senhas: hash com salt
+
+PBKDF2 com HMAC-SHA256 do próprio JDK (sem dependência extra):
+
+- Salt de 16 bytes com `SecureRandom`, diferente para cada senha.
+- 600.000 iterações (recomendação OWASP para PBKDF2-HMAC-SHA256); configurável para os testes rodarem rápido.
+- Armazenamento no formato `pbkdf2$iteracoes$saltBase64$hashBase64`.
+- Comparação em tempo constante com `MessageDigest.isEqual`.
+- Senha manipulada como `char[]` e zerada após o uso.
+
+```java
+public class GeradorHashSenha
+{
+   private static final String ALGORITMO = "PBKDF2WithHmacSHA256";
+   private static final int TAMANHO_SALT = 16;
+   private static final int TAMANHO_HASH_BITS = 256;
+
+   private int iteracoes;
+
+   public GeradorHashSenha(int iteracoes)
+   {
+      this.iteracoes = iteracoes;
+   }
+
+   public String gerarHash(char senha[])
+   {
+      byte salt[] = new byte[TAMANHO_SALT];
+      new SecureRandom().nextBytes(salt);
+      byte hash[] = derivar(senha, salt, iteracoes);
+      return "pbkdf2$" + iteracoes + "$" + codificar(salt) + "$" + codificar(hash);
+   }
+
+   public boolean verificar(char senha[], String armazenado)
+   {
+      String partes[] = armazenado.split("\\$");
+      int it = Integer.parseInt(partes[1]);
+      byte salt[] = Base64.getDecoder().decode(partes[2]);
+      byte esperado[] = Base64.getDecoder().decode(partes[3]);
+      byte obtido[] = derivar(senha, salt, it);
+      return MessageDigest.isEqual(esperado, obtido);
+   }
+}
+```
+
+### 9.2 Login
+
+- Mensagem genérica "Login ou senha inválidos" (não revela se o login existe).
+- Opcional: bloqueio temporário após 5 falhas seguidas.
+
+### 9.3 SQL
+
+- **Somente `PreparedStatement`.** Proibido concatenar entrada do usuário em SQL.
+- Filtros com `LIKE` escapam `%`, `_` e `\` e usam `ESCAPE '\'`.
+
+### 9.4 Arquivos e mídias
+
+- Lista branca de formatos: imagens JPEG e PNG; vídeos MP4 (H.264/AAC).
+- Validar por **assinatura do arquivo (magic bytes)** e não só pela extensão; imagens também validadas com `ImageIO.read`.
+- Limites: imagem até 10 MB, vídeo até 100 MB (documentados no README).
+- Para reproduzir vídeo, o binário é extraído para um arquivo temporário com **nome gerado pela aplicação** (nunca o nome original, evitando path traversal), dentro da pasta temporária da aplicação, apagado ao fechar.
+- Nome original guardado só como texto de exibição.
+
+### 9.5 Segredos
+
+- Nenhuma credencial real, token ou chave no repositório.
+- Chave da API do NVD (Dependency-Check) lida de variável de ambiente `NVD_API_KEY`; nunca commitada.
+- `.gitignore` cobre `*.db` de produção, `target/`, `.env`, logs.
+
+### 9.6 Importação
+
+- Arquivo importado é entrada não confiável: validar todos os campos com as mesmas regras do cadastro, limitar tamanhos lidos e tratar arquivo corrompido com mensagem clara.
+- **Não usar serialização nativa do Java** (`ObjectInputStream`) no formato binário: é vulnerabilidade conhecida de desserialização (CWE-502). Usar formato próprio com `DataOutputStream`/`DataInputStream` (seção 11).
+
+---
+
+## 10. Mídias (imagens e vídeos)
+
+| Requisito (PDF 3.3) | Como implementar |
+|---|---|
+| Selecionar mídias do computador | `JFileChooser` com filtro de extensões e seleção múltipla |
+| Várias imagens e vídeos por evento | Tabela `midia` 1:N com `evento` |
+| Miniaturas e imagem ampliada | Miniatura gerada com `ImageIO` ao inserir (gravada em `midia.miniatura`); clique abre diálogo com a imagem em tamanho real com rolagem |
+| Listar e reproduzir vídeos | Lista na tela de detalhes; botão "Reproduzir" extrai o BLOB para arquivo temporário e abre com `Desktop.getDesktop().open(...)`. Melhoria opcional: player embutido com JavaFX `JFXPanel` + `MediaView` |
+| Remover com ação explícita | Botão "Remover mídia" com confirmação |
+| Mídias acessíveis após reabrir | Conteúdo gravado como BLOB em `midia_conteudo` |
+| Formatos e limites documentados | Seção "Mídias" no README |
+
+O **conteúdo binário fica de fato no SQLite** (não só o caminho): isso vale os 2 pontos de imagem e vídeo no banco (PDF 5.3 e 8.2).
+
+Antes de entregar o conteúdo de uma mídia, o `MidiaService` verifica `podeVerEvento` para o evento dono da mídia.
+
+---
+
+## 11. Exportação e importação
+
+Vale 2 pontos (texto + binário). **Relatório sem importação não conta.**
+
+### 11.1 Escopo
+
+O **autor** exporta os próprios eventos (com mídias e a lista de visualizadores por login). Coerente com as permissões: administrador não acessa conteúdo de eventos.
+
+### 11.2 Polimorfismo (como Forma / ProdutoAlugavel)
+
+```java
+public interface Exportador
+{
+   void exportar(List<EventoExportado> eventos, OutputStream saida) throws IOException;
+   List<EventoExportado> importar(InputStream entrada) throws IOException;
+   String getExtensao();
+}
+
+public class ExportadorJson implements Exportador { ... }     // .json, mídias em Base64
+public class ExportadorBinario implements Exportador { ... }  // .gevt, formato próprio
+```
+
+O `ExportacaoService` recebe o `Exportador` escolhido e não sabe qual é, igual ao laço que chamava `mostrar()` sem saber a forma.
+
+### 11.3 Formato binário próprio
+
+```
+cabeçalho:  "GEVT" (4 bytes) | versão (int) | quantidade de eventos (int)
+por evento: nome (UTF) | data (UTF) | local (UTF) | descricao (UTF) |
+            qtd mídias (int) | [tipo (UTF) | nome (UTF) | mime (UTF) | tamanho (long) | bytes]
+            qtd compartilhamentos (int) | [login (UTF)]
+```
+
+Na leitura: conferir assinatura e versão, rejeitar tamanhos negativos ou acima dos limites, tratar fim de arquivo inesperado.
+
+### 11.4 Regras da importação
+
+- Eventos importados recebem **novos identificadores** e autor = usuário autenticado.
+- Compartilhamentos religados **pelo login**; logins inexistentes ou que não são visualizadores são ignorados e listados no relatório final.
+- Tudo dentro de uma **transação**: erro em qualquer registro desfaz a importação inteira.
+- Ao final, diálogo com resumo: eventos importados, mídias, compartilhamentos, avisos.
+- Arquivos de exemplo em `exemplos/exportacao/` (exigido na entrega quando o recurso existe).
+
