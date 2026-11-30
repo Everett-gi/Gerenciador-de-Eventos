@@ -126,6 +126,45 @@ class AutenticacaoServiceTest
    }
 
    @Test
+   void logNaoRecebeCaracteresDeControleDoLogin()
+   {
+      java.util.List<String> mensagens = new java.util.ArrayList<>();
+      java.util.logging.Handler captura = new java.util.logging.Handler()
+      {
+         @Override
+         public void publish(java.util.logging.LogRecord registro)
+         {
+            mensagens.add(registro.getMessage());
+         }
+
+         @Override
+         public void flush()
+         {
+         }
+
+         @Override
+         public void close()
+         {
+         }
+      };
+      java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AutenticacaoService.class.getName());
+      logger.addHandler(captura);
+      try
+      {
+         String malicioso = "fulano\u001B[2J\u001B[H\r\nFALSO: login realizado\u0007" + "x".repeat(200);
+         assertThatThrownBy(() -> autenticacao.autenticar(malicioso, "qualquer123".toCharArray()));
+      }
+      finally
+      {
+         logger.removeHandler(captura);
+      }
+
+      assertThat(mensagens).hasSize(1);
+      assertThat(mensagens.get(0)).doesNotContainPattern("\\p{Cntrl}");
+      assertThat(mensagens.get(0).length()).isLessThan(150);
+   }
+
+   @Test
    void senhaZeradaDepoisDaChamada()
    {
       char senha[] = "Demo@2026".toCharArray();

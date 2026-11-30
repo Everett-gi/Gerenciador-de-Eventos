@@ -42,8 +42,9 @@ class DadosDemoIT
          .containsExactlyInAnyOrder("admin", "autor1", "autor2", "visu1", "visu2");
       assertThat(usuarios).allSatisfy(usuario ->
       {
-         assertThat(usuario.getSenhaHash()).startsWith("pbkdf2$");
-         assertThat(usuario.getSenhaHash()).doesNotContain(DadosDemo.SENHA_DEMO);
+         String hash = contexto.getUsuarioRepository().buscarSenhaHash(usuario.getId()).orElseThrow();
+         assertThat(hash).startsWith("pbkdf2$");
+         assertThat(hash).doesNotContain(DadosDemo.SENHA_DEMO);
          assertThat(usuario.isAtivo()).isTrue();
       });
       assertThat(perfilDe(usuarios, "admin")).isEqualTo(Perfil.ADMINISTRADOR);

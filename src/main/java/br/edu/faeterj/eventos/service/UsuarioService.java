@@ -154,8 +154,9 @@ public class UsuarioService
       {
          if (!autorizacao.podeAlterarPropriaSenha(atual))
             throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);
-         Usuario gravado = obter(atual.getId());
-         if (!gerador.verificar(senhaAtual, gravado.getSenhaHash()))
+         String hashGravado = usuarios.buscarSenhaHash(atual.getId())
+            .orElseThrow(() -> new NaoEncontradoException("Usuário não encontrado."));
+         if (!gerador.verificar(senhaAtual, hashGravado))
             throw new ValidacaoException("Senha atual incorreta.");
          validarSenha(novaSenha);
          usuarios.atualizarSenha(atual.getId(), gerador.gerarHash(novaSenha));

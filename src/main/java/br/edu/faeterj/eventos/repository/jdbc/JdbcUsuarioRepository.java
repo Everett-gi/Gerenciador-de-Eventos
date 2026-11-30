@@ -21,7 +21,10 @@ import br.edu.faeterj.eventos.repository.UsuarioRepository;
  */
 public class JdbcUsuarioRepository implements UsuarioRepository
 {
-   private static final String COLUNAS = "id, nome, login, senha_hash, perfil, ativo, criado_em";
+   /** Colunas das consultas comuns: sem o hash da senha (não sai da camada de dados à toa). */
+   private static final String COLUNAS = "id, nome, login, perfil, ativo, criado_em";
+   /** Só para a autenticação, que precisa conferir a senha. */
+   private static final String COLUNAS_COM_HASH = COLUNAS + ", senha_hash";
 
    private Conexao conexao;
 
@@ -113,10 +116,28 @@ public class JdbcUsuarioRepository implements UsuarioRepository
    }
 
    @Override
+   public Optional<String> buscarSenhaHash(int id)
+   {
+      String sql = "SELECT senha_hash FROM usuario WHERE id = ?";
+      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+      {
+         ps.setInt(1, id);
+         try (ResultSet rs = ps.executeQuery())
+         {
+            return rs.next() ? Optional.ofNullable(rs.getString(1)) : Optional.empty();
+         }
+      }
+      catch (SQLException e)
+      {
+         throw new PersistenciaException("Erro ao consultar a senha.", e);
+      }
+   }
+
+   @Override
    public Optional<Usuario> buscarPorLogin(String login)
    {
       // a coluna login é COLLATE NOCASE: a comparação ignora maiúsculas
-      List<Usuario> lista = consultar("SELECT " + COLUNAS + " FROM usuario WHERE login = ?", List.of(login));
+      List<Usuario> lista = consultar("SELECT " + COLUNAS_COM_HASH + " FROM usuario WHERE login = ?", List.of(login));
       return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
    }
 
@@ -217,13 +238,25 @@ public class JdbcUsuarioRepository implements UsuarioRepository
       }
    }
 
+   private static boolean temColuna(ResultSet rs, String nome) throws SQLException
+   {
+      java.sql.ResultSetMetaData metadados = rs.getMetaData();
+      for (int i = 1; i <= metadados.getColumnCount(); i++)
+      {
+         if (nome.equalsIgnoreCase(metadados.getColumnLabel(i)))
+            return true;
+      }
+      return false;
+   }
+
    private static Usuario mapear(ResultSet rs) throws SQLException
    {
       Usuario usuario = new Usuario();
       usuario.setId(rs.getInt("id"));
       usuario.setNome(rs.getString("nome"));
       usuario.setLogin(rs.getString("login"));
-      usuario.setSenhaHash(rs.getString("senha_hash"));
+      if (temColuna(rs, "senha_hash"))
+         usuario.setSenhaHash(rs.getString("senha_hash"));
       usuario.setPerfil(Perfil.valueOf(rs.getString("perfil")));
       usuario.setAtivo(rs.getInt("ativo") == 1);
       usuario.setCriadoEm(UtilSql.lerDataHora(rs.getString("criado_em")));

@@ -40,9 +40,23 @@ class JdbcUsuarioRepositoryIT
       assertThat(lido.getNome()).isEqualTo("Ana Autora");
       assertThat(lido.getLogin()).isEqualTo("autor1");
       assertThat(lido.getPerfil()).isEqualTo(Perfil.AUTOR);
-      assertThat(lido.getSenhaHash()).isEqualTo("pbkdf2$1$AAAA$AAAA");
+      assertThat(repositorio.buscarSenhaHash(criado.getId())).contains("pbkdf2$1$AAAA$AAAA");
       assertThat(lido.isAtivo()).isTrue();
       assertThat(lido.getCriadoEm()).isNotNull();
+   }
+
+   @Test
+   void hashDaSenhaNaoSaiNasConsultasAdministrativas()
+   {
+      Usuario criado = Fabrica.usuario(repositorio, "Ana", "autor1", Perfil.AUTOR);
+      Fabrica.usuario(repositorio, "Carla", "visu1", Perfil.VISUALIZADOR);
+
+      assertThat(criado.getSenhaHash()).isNull();
+      assertThat(repositorio.buscarPorId(criado.getId()).orElseThrow().getSenhaHash()).isNull();
+      assertThat(repositorio.listar(new FiltroUsuario())).allSatisfy(u -> assertThat(u.getSenhaHash()).isNull());
+      assertThat(repositorio.listarVisualizadoresAtivos()).allSatisfy(u -> assertThat(u.getSenhaHash()).isNull());
+      assertThat(repositorio.buscarPorLogin("autor1").orElseThrow().getSenhaHash()).isEqualTo("pbkdf2$1$AAAA$AAAA");
+      assertThat(repositorio.buscarSenhaHash(9999)).isEmpty();
    }
 
    @Test
@@ -88,7 +102,7 @@ class JdbcUsuarioRepositoryIT
 
       repositorio.atualizarSenha(usuario.getId(), "pbkdf2$2$BBBB$BBBB");
 
-      assertThat(repositorio.buscarPorId(usuario.getId()).orElseThrow().getSenhaHash()).isEqualTo("pbkdf2$2$BBBB$BBBB");
+      assertThat(repositorio.buscarSenhaHash(usuario.getId())).contains("pbkdf2$2$BBBB$BBBB");
    }
 
    @Test

@@ -24,6 +24,7 @@ public class AutenticacaoService
    public static final String MENSAGEM_BLOQUEIO = "Muitas tentativas sem sucesso. Aguarde alguns minutos e tente de novo.";
 
    private static final Logger LOG = Logger.getLogger(AutenticacaoService.class.getName());
+   private static final int TAMANHO_MAXIMO_LOG = 60;
 
    private UsuarioRepository usuarios;
    private GeradorHashSenha gerador;
@@ -84,9 +85,14 @@ public class AutenticacaoService
       return hashFicticio;
    }
 
-   /** Evita quebra de linha no log (injeção de linhas falsas). */
+   /**
+    * Texto digitado pelo usuário, seguro para o log: troca todo caractere de
+    * controle (quebra de linha, ESC de sequências ANSI...) por "_" e limita o
+    * tamanho, contra injeção de linhas falsas no log (CWE-117).
+    */
    private static String paraLog(String texto)
    {
-      return texto.replaceAll("[\\r\\n\\t]", "_");
+      String limpo = texto.replaceAll("\\p{Cntrl}", "_");
+      return limpo.length() > TAMANHO_MAXIMO_LOG ? limpo.substring(0, TAMANHO_MAXIMO_LOG) + "..." : limpo;
    }
 }

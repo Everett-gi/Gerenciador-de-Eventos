@@ -1,0 +1,3218 @@
+Você é um auditor de segurança de aplicações (AppSec) sênior. Revise o código Java abaixo de uma aplicação desktop (Swing + SQLite) com três perfis: Administrador (gerencia usuários, NÃO pode ver eventos), Autor (CRUD dos próprios eventos, mídias e compartilhamentos) e Visualizador (só vê eventos compartilhados com ele). Requisitos de segurança declarados: senhas com PBKDF2 + salt; SQL só com PreparedStatement; toda autorização no Service; sem permissão responder "não encontrado"; mídias validadas por magic bytes; arquivo importado é entrada não confiável; sem desserialização nativa; temporários sem path traversal.
+
+Tarefa: encontre vulnerabilidades REAIS e falhas de autorização/validação neste código. Para cada achado responda em português, numa tabela Markdown com as colunas:
+| ID | Arquivo:linha aproximada | CWE | Severidade (Alta/Média/Baixa) | Achado | Cenário concreto de exploração | Correção sugerida | Confiança (Confirmada/Suspeita) |
+
+Regras:
+- Só achados concretos que se apliquem a ESTE código; nada de conselhos genéricos.
+- Se um requisito foi bem atendido, não o liste como achado. No final, uma seção curta "Verificado sem problemas" listando o que você conferiu e considerou correto (uma linha por item).
+- Considere: bypass de autorização (IDOR), condições de corrida relevantes, injeção de SQL, validação de entrada na importação (DoS por memória, tamanhos), hashing de senha, vazamento de informação em mensagens, path traversal, injeção em log, tratamento de exceções que vaze dados, uso correto de transações.
+
+CÓDIGO:
+
+===== src/main/java/br/edu/faeterj/eventos/config/ArquivosTemporarios.java =====
+     1	package br.edu.faeterj.eventos.config;
+     2	
+     3	import java.io.IOException;
+     4	import java.nio.file.DirectoryStream;
+     5	import java.nio.file.Files;
+     6	import java.nio.file.Path;
+     7	import java.util.UUID;
+     8	import java.util.logging.Level;
+     9	import java.util.logging.Logger;
+    10	import java.util.regex.Pattern;
+    11	
+    12	/**
+    13	 * Arquivos temporários da aplicação (vídeos extraídos para o player do sistema).
+    14	 * O nome é sempre gerado aqui (midia-UUID.extensão) e nunca vem do nome original
+    15	 * do arquivo, o que impede path traversal ("../") e nomes maliciosos.
+    16	 */
+    17	public class ArquivosTemporarios
+    18	{
+    19	   public static final String PREFIXO = "midia-";
+    20	   private static final Pattern EXTENSAO_VALIDA = Pattern.compile("^[a-z0-9]{1,5}$");
+    21	   private static final Logger LOG = Logger.getLogger(ArquivosTemporarios.class.getName());
+    22	
+    23	   private Path diretorio;
+    24	
+    25	   public ArquivosTemporarios(Path diretorio)
+    26	   {
+    27	      this.diretorio = diretorio;
+    28	   }
+    29	
+    30	   public Path getDiretorio()
+    31	   {
+    32	      return diretorio;
+    33	   }
+    34	
+    35	   /** Caminho novo e único dentro da pasta temporária, com a extensão informada. */
+    36	   public Path criar(String extensao) throws IOException
+    37	   {
+    38	      if (extensao == null || !EXTENSAO_VALIDA.matcher(extensao).matches())
+    39	         throw new IllegalArgumentException("Extensão de arquivo temporário inválida.");
+    40	      Files.createDirectories(diretorio);
+    41	      return diretorio.resolve(PREFIXO + UUID.randomUUID() + "." + extensao);
+    42	   }
+    43	
+    44	   /** Apaga os temporários de execuções anteriores; arquivos em uso são ignorados. */
+    45	   public void limpar()
+    46	   {
+    47	      if (!Files.isDirectory(diretorio))
+    48	         return;
+    49	      try (DirectoryStream<Path> arquivos = Files.newDirectoryStream(diretorio, PREFIXO + "*"))
+    50	      {
+    51	         for (Path arquivo : arquivos)
+    52	         {
+    53	            try
+    54	            {
+    55	               Files.deleteIfExists(arquivo);
+    56	            }
+    57	            catch (IOException e)
+    58	            {
+    59	               LOG.log(Level.FINE, "Temporário em uso, fica para a próxima limpeza: " + arquivo.getFileName(), e);
+    60	            }
+    61	         }
+    62	      }
+    63	      catch (IOException e)
+    64	      {
+    65	         LOG.log(Level.WARNING, "Não foi possível limpar a pasta temporária", e);
+    66	      }
+    67	   }
+    68	}
+
+===== src/main/java/br/edu/faeterj/eventos/config/Conexao.java =====
+     1	package br.edu.faeterj.eventos.config;
+     2	
+     3	import java.lang.reflect.InvocationTargetException;
+     4	import java.lang.reflect.Proxy;
+     5	import java.nio.file.Path;
+     6	import java.sql.Connection;
+     7	import java.sql.DriverManager;
+     8	import java.sql.SQLException;
+     9	import java.sql.Statement;
+    10	import java.util.logging.Level;
+    11	import java.util.logging.Logger;
+    12	
+    13	import org.sqlite.SQLiteConfig;
+    14	
+    15	import br.edu.faeterj.eventos.exception.PersistenciaException;
+    16	
+    17	/**
+    18	 * Fornece conexões JDBC com o arquivo SQLite.
+    19	 *
+    20	 * Toda conexão nova liga as chaves estrangeiras (o SQLite vem com elas
+    21	 * desligadas). Dentro de {@link #emTransacao}, os repositórios recebem a mesma
+    22	 * conexão da transação, embrulhada para que o close() deles não a feche: assim
+    23	 * várias operações de repositórios diferentes entram ou saem juntas.
+    24	 */
+    25	public class Conexao
+    26	{
+    27	   private static final Logger LOG = Logger.getLogger(Conexao.class.getName());
+    28	   private static final int ESPERA_BLOQUEIO_MS = 5000;
+    29	
+    30	   private String url;
+    31	   private ThreadLocal<Connection> transacaoAtual;
+    32	
+    33	   public Conexao(Path arquivoBanco)
+    34	   {
+    35	      this.url = "jdbc:sqlite:" + arquivoBanco.toAbsolutePath();
+    36	      this.transacaoAtual = new ThreadLocal<>();
+    37	   }
+    38	
+    39	   /**
+    40	    * Conexão para uso com try-with-resources. Fora de transação é nova; dentro,
+    41	    * é a da transação corrente, cujo close() não tem efeito.
+    42	    */
+    43	   public Connection abrir() throws SQLException
+    44	   {
+    45	      Connection atual = transacaoAtual.get();
+    46	      if (atual != null)
+    47	         return protegida(atual);
+    48	      return novaConexao();
+    49	   }
+    50	
+    51	   /**
+    52	    * Executa a operação numa transação: confirma se terminar normalmente e desfaz
+    53	    * se lançar qualquer exceção. Exceções de execução (inclusive as de negócio)
+    54	    * são relançadas como estão; as verificadas viram PersistenciaException.
+    55	    * Chamada dentro de outra transação, participa da externa.
+    56	    */
+    57	   public <T> T emTransacao(OperacaoTransacional<T> operacao)
+    58	   {
+    59	      if (transacaoAtual.get() != null)
+    60	         return executar(operacao);
+    61	
+    62	      Connection conexao;
+    63	      try
+    64	      {
+    65	         conexao = novaConexao();
+    66	         conexao.setAutoCommit(false);
+    67	      }
+    68	      catch (SQLException e)
+    69	      {
+    70	         throw new PersistenciaException("Não foi possível iniciar a transação.", e);
+    71	      }
+    72	
+    73	      transacaoAtual.set(conexao);
+    74	      try
+    75	      {
+    76	         T resultado = executar(operacao);
+    77	         conexao.commit();
+    78	         return resultado;
+    79	      }
+    80	      catch (SQLException e)
+    81	      {
+    82	         desfazer(conexao);
+    83	         throw new PersistenciaException("Não foi possível confirmar a transação.", e);
+    84	      }
+    85	      catch (RuntimeException | Error e)
+    86	      {
+    87	         desfazer(conexao);
+    88	         throw e;
+    89	      }
+    90	      finally
+    91	      {
+    92	         transacaoAtual.remove();
+    93	         fechar(conexao);
+    94	      }
+    95	   }
+    96	
+    97	   private static <T> T executar(OperacaoTransacional<T> operacao)
+    98	   {
+    99	      try
+   100	      {
+   101	         return operacao.executar();
+   102	      }
+   103	      catch (RuntimeException e)
+   104	      {
+   105	         throw e;
+   106	      }
+   107	      catch (Exception e)
+   108	      {
+   109	         throw new PersistenciaException("Falha durante a transação.", e);
+   110	      }
+   111	   }
+   112	
+   113	   private Connection novaConexao() throws SQLException
+   114	   {
+   115	      SQLiteConfig configuracao = new SQLiteConfig();
+   116	      configuracao.enforceForeignKeys(true);
+   117	      configuracao.setBusyTimeout(ESPERA_BLOQUEIO_MS);
+   118	
+   119	      Connection conexao = DriverManager.getConnection(url, configuracao.toProperties());
+   120	      try (Statement comando = conexao.createStatement())
+   121	      {
+   122	         // explícito, além da configuração do driver: requisito do guia (seção 6.2)
+   123	         comando.execute("PRAGMA foreign_keys = ON");
+   124	      }
+   125	      catch (SQLException e)
+   126	      {
+   127	         fechar(conexao);
+   128	         throw e;
+   129	      }
+   130	      return conexao;
+   131	   }
+   132	
+   133	   /** Embrulha a conexão da transação: close, commit, rollback e setAutoCommit não têm efeito. */
+   134	   private static Connection protegida(Connection real)
+   135	   {
+   136	      return (Connection) Proxy.newProxyInstance(
+   137	         Conexao.class.getClassLoader(),
+   138	         new Class<?>[] { Connection.class },
+   139	         (proxy, metodo, argumentos) ->
+   140	         {
+   141	            String nome = metodo.getName();
+   142	            if ("close".equals(nome) || "commit".equals(nome) || "rollback".equals(nome)
+   143	               || "setAutoCommit".equals(nome))
+   144	               return null;
+   145	            try
+   146	            {
+   147	               return metodo.invoke(real, argumentos);
+   148	            }
+   149	            catch (InvocationTargetException e)
+   150	            {
+   151	               throw e.getCause();
+   152	            }
+   153	         });
+   154	   }
+   155	
+   156	   private static void desfazer(Connection conexao)
+   157	   {
+   158	      try
+   159	      {
+   160	         conexao.rollback();
+   161	      }
+   162	      catch (SQLException e)
+   163	      {
+   164	         LOG.log(Level.WARNING, "Falha ao desfazer a transação", e);
+   165	      }
+   166	   }
+   167	
+   168	   private static void fechar(Connection conexao)
+   169	   {
+   170	      try
+   171	      {
+   172	         conexao.close();
+   173	      }
+   174	      catch (SQLException e)
+   175	      {
+   176	         LOG.log(Level.WARNING, "Falha ao fechar a conexão", e);
+   177	      }
+   178	   }
+   179	}
+
+===== src/main/java/br/edu/faeterj/eventos/repository/jdbc/JdbcCompartilhamentoRepository.java =====
+     1	package br.edu.faeterj.eventos.repository.jdbc;
+     2	
+     3	import java.sql.Connection;
+     4	import java.sql.PreparedStatement;
+     5	import java.sql.ResultSet;
+     6	import java.sql.SQLException;
+     7	import java.util.ArrayList;
+     8	import java.util.List;
+     9	
+    10	import br.edu.faeterj.eventos.config.Conexao;
+    11	import br.edu.faeterj.eventos.entity.Compartilhamento;
+    12	import br.edu.faeterj.eventos.exception.PersistenciaException;
+    13	import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+    14	
+    15	/**
+    16	 * Implementação JDBC de CompartilhamentoRepository. Toda consulta lê do banco,
+    17	 * sem cache: a revogação vale na consulta seguinte.
+    18	 */
+    19	public class JdbcCompartilhamentoRepository implements CompartilhamentoRepository
+    20	{
+    21	   private Conexao conexao;
+    22	
+    23	   public JdbcCompartilhamentoRepository(Conexao conexao)
+    24	   {
+    25	      this.conexao = conexao;
+    26	   }
+    27	
+    28	   @Override
+    29	   public void inserir(int eventoId, int visualizadorId)
+    30	   {
+    31	      String sql = "INSERT INTO compartilhamento (evento_id, visualizador_id) VALUES (?, ?)";
+    32	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    33	      {
+    34	         ps.setInt(1, eventoId);
+    35	         ps.setInt(2, visualizadorId);
+    36	         ps.executeUpdate();
+    37	      }
+    38	      catch (SQLException e)
+    39	      {
+    40	         throw new PersistenciaException("Erro ao gravar o compartilhamento.", e);
+    41	      }
+    42	   }
+    43	
+    44	   @Override
+    45	   public boolean remover(int eventoId, int visualizadorId)
+    46	   {
+    47	      String sql = "DELETE FROM compartilhamento WHERE evento_id = ? AND visualizador_id = ?";
+    48	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    49	      {
+    50	         ps.setInt(1, eventoId);
+    51	         ps.setInt(2, visualizadorId);
+    52	         return ps.executeUpdate() > 0;
+    53	      }
+    54	      catch (SQLException e)
+    55	      {
+    56	         throw new PersistenciaException("Erro ao remover o compartilhamento.", e);
+    57	      }
+    58	   }
+    59	
+    60	   @Override
+    61	   public boolean existe(int eventoId, int visualizadorId)
+    62	   {
+    63	      String sql = "SELECT 1 FROM compartilhamento WHERE evento_id = ? AND visualizador_id = ?";
+    64	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    65	      {
+    66	         ps.setInt(1, eventoId);
+    67	         ps.setInt(2, visualizadorId);
+    68	         try (ResultSet rs = ps.executeQuery())
+    69	         {
+    70	            return rs.next();
+    71	         }
+    72	      }
+    73	      catch (SQLException e)
+    74	      {
+    75	         throw new PersistenciaException("Erro ao consultar o compartilhamento.", e);
+    76	      }
+    77	   }
+    78	
+    79	   @Override
+    80	   public List<Compartilhamento> listarDoEvento(int eventoId)
+    81	   {
+    82	      String sql = "SELECT c.evento_id, c.visualizador_id, u.nome, u.login, c.criado_em "
+    83	         + "FROM compartilhamento c JOIN usuario u ON u.id = c.visualizador_id "
+    84	         + "WHERE c.evento_id = ? ORDER BY u.nome COLLATE NOCASE, u.id";
+    85	      List<Compartilhamento> lista = new ArrayList<>();
+    86	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    87	      {
+    88	         ps.setInt(1, eventoId);
+    89	         try (ResultSet rs = ps.executeQuery())
+    90	         {
+    91	            while (rs.next())
+    92	            {
+    93	               Compartilhamento compartilhamento = new Compartilhamento(rs.getInt(1), rs.getInt(2));
+    94	               compartilhamento.setVisualizadorNome(rs.getString(3));
+    95	               compartilhamento.setVisualizadorLogin(rs.getString(4));
+    96	               compartilhamento.setCriadoEm(UtilSql.lerDataHora(rs.getString(5)));
+    97	               lista.add(compartilhamento);
+    98	            }
+    99	         }
+   100	         return lista;
+   101	      }
+   102	      catch (SQLException e)
+   103	      {
+   104	         throw new PersistenciaException("Erro ao listar os compartilhamentos.", e);
+   105	      }
+   106	   }
+   107	}
+
+===== src/main/java/br/edu/faeterj/eventos/repository/jdbc/JdbcEventoRepository.java =====
+     1	package br.edu.faeterj.eventos.repository.jdbc;
+     2	
+     3	import java.sql.Connection;
+     4	import java.sql.PreparedStatement;
+     5	import java.sql.ResultSet;
+     6	import java.sql.SQLException;
+     7	import java.util.ArrayList;
+     8	import java.util.List;
+     9	import java.util.Optional;
+    10	
+    11	import br.edu.faeterj.eventos.config.Conexao;
+    12	import br.edu.faeterj.eventos.entity.Evento;
+    13	import br.edu.faeterj.eventos.entity.FiltroEvento;
+    14	import br.edu.faeterj.eventos.exception.PersistenciaException;
+    15	import br.edu.faeterj.eventos.repository.EventoRepository;
+    16	
+    17	/**
+    18	 * Implementação JDBC de EventoRepository. Datas gravadas em ISO (yyyy-MM-dd),
+    19	 * o que permite comparar intervalos como texto.
+    20	 */
+    21	public class JdbcEventoRepository implements EventoRepository
+    22	{
+    23	   private static final String SELECAO =
+    24	      "SELECT e.id, e.nome, e.data, e.local, e.descricao, e.autor_id, u.nome AS autor_nome, e.criado_em "
+    25	      + "FROM evento e JOIN usuario u ON u.id = e.autor_id";
+    26	   private static final String ORDEM = " ORDER BY e.data, e.nome COLLATE NOCASE, e.id";
+    27	
+    28	   private Conexao conexao;
+    29	
+    30	   public JdbcEventoRepository(Conexao conexao)
+    31	   {
+    32	      this.conexao = conexao;
+    33	   }
+    34	
+    35	   @Override
+    36	   public Evento inserir(Evento evento)
+    37	   {
+    38	      String sql = "INSERT INTO evento (nome, data, local, descricao, autor_id) VALUES (?, ?, ?, ?, ?) RETURNING id";
+    39	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    40	      {
+    41	         ps.setString(1, evento.getNome());
+    42	         ps.setString(2, evento.getData().toString());
+    43	         ps.setString(3, evento.getLocal());
+    44	         ps.setString(4, evento.getDescricao());
+    45	         ps.setInt(5, evento.getAutorId());
+    46	         int id;
+    47	         try (ResultSet rs = ps.executeQuery())
+    48	         {
+    49	            rs.next();
+    50	            id = rs.getInt(1);
+    51	         }
+    52	         return buscarPorId(id).orElseThrow();
+    53	      }
+    54	      catch (SQLException e)
+    55	      {
+    56	         throw new PersistenciaException("Erro ao gravar o evento.", e);
+    57	      }
+    58	   }
+    59	
+    60	   @Override
+    61	   public void atualizar(Evento evento)
+    62	   {
+    63	      String sql = "UPDATE evento SET nome = ?, data = ?, local = ?, descricao = ? WHERE id = ?";
+    64	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    65	      {
+    66	         ps.setString(1, evento.getNome());
+    67	         ps.setString(2, evento.getData().toString());
+    68	         ps.setString(3, evento.getLocal());
+    69	         ps.setString(4, evento.getDescricao());
+    70	         ps.setInt(5, evento.getId());
+    71	         ps.executeUpdate();
+    72	      }
+    73	      catch (SQLException e)
+    74	      {
+    75	         throw new PersistenciaException("Erro ao atualizar o evento.", e);
+    76	      }
+    77	   }
+    78	
+    79	   @Override
+    80	   public void excluir(int id)
+    81	   {
+    82	      String sql = "DELETE FROM evento WHERE id = ?";
+    83	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    84	      {
+    85	         ps.setInt(1, id);
+    86	         ps.executeUpdate();
+    87	      }
+    88	      catch (SQLException e)
+    89	      {
+    90	         throw new PersistenciaException("Erro ao excluir o evento.", e);
+    91	      }
+    92	   }
+    93	
+    94	   @Override
+    95	   public Optional<Evento> buscarPorId(int id)
+    96	   {
+    97	      List<Evento> lista = consultar(SELECAO + " WHERE e.id = ?", List.of(id));
+    98	      return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+    99	   }
+   100	
+   101	   @Override
+   102	   public List<Evento> listarDoAutor(int autorId, FiltroEvento filtro)
+   103	   {
+   104	      StringBuilder sql = new StringBuilder(SELECAO + " WHERE e.autor_id = ?");
+   105	      List<Object> parametros = new ArrayList<>();
+   106	      parametros.add(autorId);
+   107	      aplicarFiltro(filtro, false, sql, parametros);
+   108	      sql.append(ORDEM);
+   109	      return consultar(sql.toString(), parametros);
+   110	   }
+   111	
+   112	   @Override
+   113	   public List<Evento> listarCompartilhadosCom(int visualizadorId, FiltroEvento filtro)
+   114	   {
+   115	      StringBuilder sql = new StringBuilder(SELECAO
+   116	         + " JOIN compartilhamento c ON c.evento_id = e.id WHERE c.visualizador_id = ?");
+   117	      List<Object> parametros = new ArrayList<>();
+   118	      parametros.add(visualizadorId);
+   119	      aplicarFiltro(filtro, true, sql, parametros);
+   120	      sql.append(ORDEM);
+   121	      return consultar(sql.toString(), parametros);
+   122	   }
+   123	
+   124	   @Override
+   125	   public int contarDoAutor(int autorId)
+   126	   {
+   127	      String sql = "SELECT COUNT(*) FROM evento WHERE autor_id = ?";
+   128	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   129	      {
+   130	         ps.setInt(1, autorId);
+   131	         try (ResultSet rs = ps.executeQuery())
+   132	         {
+   133	            return rs.next() ? rs.getInt(1) : 0;
+   134	         }
+   135	      }
+   136	      catch (SQLException e)
+   137	      {
+   138	         throw new PersistenciaException("Erro ao contar eventos.", e);
+   139	      }
+   140	   }
+   141	
+   142	   /** Acrescenta ao SQL só trechos fixos com "?"; os valores vão como parâmetros. */
+   143	   private static void aplicarFiltro(FiltroEvento filtro, boolean incluirAutor, StringBuilder sql, List<Object> parametros)
+   144	   {
+   145	      if (filtro == null)
+   146	         return;
+   147	      if (UtilSql.temTexto(filtro.getNome()))
+   148	      {
+   149	         sql.append(" AND e.nome").append(UtilSql.LIKE);
+   150	         parametros.add(UtilSql.padraoContem(filtro.getNome()));
+   151	      }
+   152	      if (filtro.getDataInicio() != null)
+   153	      {
+   154	         sql.append(" AND e.data >= ?");
+   155	         parametros.add(filtro.getDataInicio().toString());
+   156	      }
+   157	      if (filtro.getDataFim() != null)
+   158	      {
+   159	         sql.append(" AND e.data <= ?");
+   160	         parametros.add(filtro.getDataFim().toString());
+   161	      }
+   162	      if (UtilSql.temTexto(filtro.getLocal()))
+   163	      {
+   164	         sql.append(" AND e.local").append(UtilSql.LIKE);
+   165	         parametros.add(UtilSql.padraoContem(filtro.getLocal()));
+   166	      }
+   167	      if (incluirAutor && UtilSql.temTexto(filtro.getAutor()))
+   168	      {
+   169	         sql.append(" AND u.nome").append(UtilSql.LIKE);
+   170	         parametros.add(UtilSql.padraoContem(filtro.getAutor()));
+   171	      }
+   172	   }
+   173	
+   174	   private List<Evento> consultar(String sql, List<Object> parametros)
+   175	   {
+   176	      List<Evento> eventos = new ArrayList<>();
+   177	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   178	      {
+   179	         UtilSql.preencher(ps, parametros);
+   180	         try (ResultSet rs = ps.executeQuery())
+   181	         {
+   182	            while (rs.next())
+   183	               eventos.add(mapear(rs));
+   184	         }
+   185	         return eventos;
+   186	      }
+   187	      catch (SQLException e)
+   188	      {
+   189	         throw new PersistenciaException("Erro ao consultar eventos.", e);
+   190	      }
+   191	   }
+   192	
+   193	   private static Evento mapear(ResultSet rs) throws SQLException
+   194	   {
+   195	      Evento evento = new Evento();
+   196	      evento.setId(rs.getInt("id"));
+   197	      evento.setNome(rs.getString("nome"));
+   198	      evento.setData(UtilSql.lerData(rs.getString("data")));
+   199	      evento.setLocal(rs.getString("local"));
+   200	      evento.setDescricao(rs.getString("descricao"));
+   201	      evento.setAutorId(rs.getInt("autor_id"));
+   202	      evento.setAutorNome(rs.getString("autor_nome"));
+   203	      evento.setCriadoEm(UtilSql.lerDataHora(rs.getString("criado_em")));
+   204	      return evento;
+   205	   }
+   206	}
+
+===== src/main/java/br/edu/faeterj/eventos/repository/jdbc/JdbcMidiaRepository.java =====
+     1	package br.edu.faeterj.eventos.repository.jdbc;
+     2	
+     3	import java.sql.Connection;
+     4	import java.sql.PreparedStatement;
+     5	import java.sql.ResultSet;
+     6	import java.sql.SQLException;
+     7	import java.util.ArrayList;
+     8	import java.util.List;
+     9	import java.util.Optional;
+    10	
+    11	import br.edu.faeterj.eventos.config.Conexao;
+    12	import br.edu.faeterj.eventos.entity.Midia;
+    13	import br.edu.faeterj.eventos.entity.TipoMidia;
+    14	import br.edu.faeterj.eventos.exception.PersistenciaException;
+    15	import br.edu.faeterj.eventos.repository.MidiaRepository;
+    16	
+    17	/**
+    18	 * Implementação JDBC de MidiaRepository. O conteúdo binário (BLOB) fica em
+    19	 * midia_conteudo e só é lido por buscarConteudo.
+    20	 */
+    21	public class JdbcMidiaRepository implements MidiaRepository
+    22	{
+    23	   private static final String COLUNAS =
+    24	      "id, evento_id, tipo, nome_original, tipo_mime, tamanho, sha256, miniatura, criado_em";
+    25	
+    26	   private Conexao conexao;
+    27	
+    28	   public JdbcMidiaRepository(Conexao conexao)
+    29	   {
+    30	      this.conexao = conexao;
+    31	   }
+    32	
+    33	   @Override
+    34	   public Midia inserir(Midia midia, byte conteudo[])
+    35	   {
+    36	      return conexao.emTransacao(() ->
+    37	      {
+    38	         int id = inserirDados(midia);
+    39	         inserirConteudo(id, conteudo);
+    40	         return buscarPorId(id).orElseThrow();
+    41	      });
+    42	   }
+    43	
+    44	   private int inserirDados(Midia midia) throws SQLException
+    45	   {
+    46	      String sql = "INSERT INTO midia (evento_id, tipo, nome_original, tipo_mime, tamanho, sha256, miniatura) "
+    47	         + "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id";
+    48	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    49	      {
+    50	         ps.setInt(1, midia.getEventoId());
+    51	         ps.setString(2, midia.getTipo().name());
+    52	         ps.setString(3, midia.getNomeOriginal());
+    53	         ps.setString(4, midia.getTipoMime());
+    54	         ps.setLong(5, midia.getTamanho());
+    55	         ps.setString(6, midia.getSha256());
+    56	         ps.setBytes(7, midia.getMiniatura());
+    57	         try (ResultSet rs = ps.executeQuery())
+    58	         {
+    59	            rs.next();
+    60	            return rs.getInt(1);
+    61	         }
+    62	      }
+    63	   }
+    64	
+    65	   private void inserirConteudo(int midiaId, byte conteudo[]) throws SQLException
+    66	   {
+    67	      String sql = "INSERT INTO midia_conteudo (midia_id, conteudo) VALUES (?, ?)";
+    68	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    69	      {
+    70	         ps.setInt(1, midiaId);
+    71	         ps.setBytes(2, conteudo);
+    72	         ps.executeUpdate();
+    73	      }
+    74	   }
+    75	
+    76	   @Override
+    77	   public List<Midia> listarDoEvento(int eventoId)
+    78	   {
+    79	      return consultar("SELECT " + COLUNAS + " FROM midia WHERE evento_id = ? ORDER BY tipo, id", eventoId);
+    80	   }
+    81	
+    82	   @Override
+    83	   public Optional<Midia> buscarPorId(int id)
+    84	   {
+    85	      List<Midia> lista = consultar("SELECT " + COLUNAS + " FROM midia WHERE id = ?", id);
+    86	      return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+    87	   }
+    88	
+    89	   @Override
+    90	   public Optional<byte[]> buscarConteudo(int midiaId)
+    91	   {
+    92	      String sql = "SELECT conteudo FROM midia_conteudo WHERE midia_id = ?";
+    93	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    94	      {
+    95	         ps.setInt(1, midiaId);
+    96	         try (ResultSet rs = ps.executeQuery())
+    97	         {
+    98	            return rs.next() ? Optional.of(rs.getBytes(1)) : Optional.empty();
+    99	         }
+   100	      }
+   101	      catch (SQLException e)
+   102	      {
+   103	         throw new PersistenciaException("Erro ao ler o conteúdo da mídia.", e);
+   104	      }
+   105	   }
+   106	
+   107	   @Override
+   108	   public void excluir(int id)
+   109	   {
+   110	      String sql = "DELETE FROM midia WHERE id = ?";
+   111	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   112	      {
+   113	         ps.setInt(1, id);
+   114	         ps.executeUpdate();
+   115	      }
+   116	      catch (SQLException e)
+   117	      {
+   118	         throw new PersistenciaException("Erro ao excluir a mídia.", e);
+   119	      }
+   120	   }
+   121	
+   122	   private List<Midia> consultar(String sql, int parametro)
+   123	   {
+   124	      List<Midia> midias = new ArrayList<>();
+   125	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   126	      {
+   127	         ps.setInt(1, parametro);
+   128	         try (ResultSet rs = ps.executeQuery())
+   129	         {
+   130	            while (rs.next())
+   131	               midias.add(mapear(rs));
+   132	         }
+   133	         return midias;
+   134	      }
+   135	      catch (SQLException e)
+   136	      {
+   137	         throw new PersistenciaException("Erro ao consultar mídias.", e);
+   138	      }
+   139	   }
+   140	
+   141	   private static Midia mapear(ResultSet rs) throws SQLException
+   142	   {
+   143	      Midia midia = Midia.nova(TipoMidia.valueOf(rs.getString("tipo")));
+   144	      midia.setId(rs.getInt("id"));
+   145	      midia.setEventoId(rs.getInt("evento_id"));
+   146	      midia.setNomeOriginal(rs.getString("nome_original"));
+   147	      midia.setTipoMime(rs.getString("tipo_mime"));
+   148	      midia.setTamanho(rs.getLong("tamanho"));
+   149	      midia.setSha256(rs.getString("sha256"));
+   150	      midia.setMiniatura(rs.getBytes("miniatura"));
+   151	      midia.setCriadoEm(UtilSql.lerDataHora(rs.getString("criado_em")));
+   152	      return midia;
+   153	   }
+   154	}
+
+===== src/main/java/br/edu/faeterj/eventos/repository/jdbc/JdbcUsuarioRepository.java =====
+     1	package br.edu.faeterj.eventos.repository.jdbc;
+     2	
+     3	import java.sql.Connection;
+     4	import java.sql.PreparedStatement;
+     5	import java.sql.ResultSet;
+     6	import java.sql.SQLException;
+     7	import java.util.ArrayList;
+     8	import java.util.List;
+     9	import java.util.Optional;
+    10	
+    11	import br.edu.faeterj.eventos.config.Conexao;
+    12	import br.edu.faeterj.eventos.entity.FiltroUsuario;
+    13	import br.edu.faeterj.eventos.entity.Perfil;
+    14	import br.edu.faeterj.eventos.entity.Usuario;
+    15	import br.edu.faeterj.eventos.exception.PersistenciaException;
+    16	import br.edu.faeterj.eventos.repository.UsuarioRepository;
+    17	
+    18	/**
+    19	 * Implementação JDBC de UsuarioRepository. Todo SQL usa PreparedStatement;
+    20	 * nenhum valor digitado pelo usuário é concatenado no comando.
+    21	 */
+    22	public class JdbcUsuarioRepository implements UsuarioRepository
+    23	{
+    24	   private static final String COLUNAS = "id, nome, login, senha_hash, perfil, ativo, criado_em";
+    25	
+    26	   private Conexao conexao;
+    27	
+    28	   public JdbcUsuarioRepository(Conexao conexao)
+    29	   {
+    30	      this.conexao = conexao;
+    31	   }
+    32	
+    33	   @Override
+    34	   public Usuario inserir(Usuario usuario)
+    35	   {
+    36	      String sql = "INSERT INTO usuario (nome, login, senha_hash, perfil, ativo) VALUES (?, ?, ?, ?, ?) RETURNING id";
+    37	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    38	      {
+    39	         ps.setString(1, usuario.getNome());
+    40	         ps.setString(2, usuario.getLogin());
+    41	         ps.setString(3, usuario.getSenhaHash());
+    42	         ps.setString(4, usuario.getPerfil().name());
+    43	         ps.setInt(5, usuario.isAtivo() ? 1 : 0);
+    44	         int id;
+    45	         try (ResultSet rs = ps.executeQuery())
+    46	         {
+    47	            rs.next();
+    48	            id = rs.getInt(1);
+    49	         }
+    50	         return buscarPorId(id).orElseThrow();
+    51	      }
+    52	      catch (SQLException e)
+    53	      {
+    54	         throw new PersistenciaException("Erro ao gravar o usuário.", e);
+    55	      }
+    56	   }
+    57	
+    58	   @Override
+    59	   public void atualizar(Usuario usuario)
+    60	   {
+    61	      String sql = "UPDATE usuario SET nome = ?, login = ?, perfil = ?, ativo = ? WHERE id = ?";
+    62	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    63	      {
+    64	         ps.setString(1, usuario.getNome());
+    65	         ps.setString(2, usuario.getLogin());
+    66	         ps.setString(3, usuario.getPerfil().name());
+    67	         ps.setInt(4, usuario.isAtivo() ? 1 : 0);
+    68	         ps.setInt(5, usuario.getId());
+    69	         ps.executeUpdate();
+    70	      }
+    71	      catch (SQLException e)
+    72	      {
+    73	         throw new PersistenciaException("Erro ao atualizar o usuário.", e);
+    74	      }
+    75	   }
+    76	
+    77	   @Override
+    78	   public void atualizarSenha(int id, String senhaHash)
+    79	   {
+    80	      String sql = "UPDATE usuario SET senha_hash = ? WHERE id = ?";
+    81	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    82	      {
+    83	         ps.setString(1, senhaHash);
+    84	         ps.setInt(2, id);
+    85	         ps.executeUpdate();
+    86	      }
+    87	      catch (SQLException e)
+    88	      {
+    89	         throw new PersistenciaException("Erro ao atualizar a senha.", e);
+    90	      }
+    91	   }
+    92	
+    93	   @Override
+    94	   public void excluir(int id)
+    95	   {
+    96	      String sql = "DELETE FROM usuario WHERE id = ?";
+    97	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+    98	      {
+    99	         ps.setInt(1, id);
+   100	         ps.executeUpdate();
+   101	      }
+   102	      catch (SQLException e)
+   103	      {
+   104	         throw new PersistenciaException("Erro ao excluir o usuário.", e);
+   105	      }
+   106	   }
+   107	
+   108	   @Override
+   109	   public Optional<Usuario> buscarPorId(int id)
+   110	   {
+   111	      List<Usuario> lista = consultar("SELECT " + COLUNAS + " FROM usuario WHERE id = ?", List.of(id));
+   112	      return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+   113	   }
+   114	
+   115	   @Override
+   116	   public Optional<Usuario> buscarPorLogin(String login)
+   117	   {
+   118	      // a coluna login é COLLATE NOCASE: a comparação ignora maiúsculas
+   119	      List<Usuario> lista = consultar("SELECT " + COLUNAS + " FROM usuario WHERE login = ?", List.of(login));
+   120	      return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+   121	   }
+   122	
+   123	   @Override
+   124	   public List<Usuario> listar(FiltroUsuario filtro)
+   125	   {
+   126	      StringBuilder sql = new StringBuilder("SELECT " + COLUNAS + " FROM usuario WHERE 1 = 1");
+   127	      List<Object> parametros = new ArrayList<>();
+   128	      if (UtilSql.temTexto(filtro.getNome()))
+   129	      {
+   130	         sql.append(" AND nome").append(UtilSql.LIKE);
+   131	         parametros.add(UtilSql.padraoContem(filtro.getNome()));
+   132	      }
+   133	      if (UtilSql.temTexto(filtro.getLogin()))
+   134	      {
+   135	         sql.append(" AND login").append(UtilSql.LIKE);
+   136	         parametros.add(UtilSql.padraoContem(filtro.getLogin()));
+   137	      }
+   138	      if (filtro.getPerfil() != null)
+   139	      {
+   140	         sql.append(" AND perfil = ?");
+   141	         parametros.add(filtro.getPerfil().name());
+   142	      }
+   143	      sql.append(" ORDER BY nome COLLATE NOCASE, id");
+   144	      return consultar(sql.toString(), parametros);
+   145	   }
+   146	
+   147	   @Override
+   148	   public boolean existeLogin(String login, int ignorarId)
+   149	   {
+   150	      String sql = "SELECT 1 FROM usuario WHERE login = ? AND id <> ?";
+   151	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   152	      {
+   153	         ps.setString(1, login);
+   154	         ps.setInt(2, ignorarId);
+   155	         try (ResultSet rs = ps.executeQuery())
+   156	         {
+   157	            return rs.next();
+   158	         }
+   159	      }
+   160	      catch (SQLException e)
+   161	      {
+   162	         throw new PersistenciaException("Erro ao verificar o login.", e);
+   163	      }
+   164	   }
+   165	
+   166	   @Override
+   167	   public int contarAdministradoresAtivos()
+   168	   {
+   169	      return contar("SELECT COUNT(*) FROM usuario WHERE perfil = ? AND ativo = 1", List.of(Perfil.ADMINISTRADOR.name()));
+   170	   }
+   171	
+   172	   @Override
+   173	   public List<Usuario> listarVisualizadoresAtivos()
+   174	   {
+   175	      String sql = "SELECT " + COLUNAS + " FROM usuario WHERE perfil = ? AND ativo = 1 ORDER BY nome COLLATE NOCASE, id";
+   176	      return consultar(sql, List.of(Perfil.VISUALIZADOR.name()));
+   177	   }
+   178	
+   179	   @Override
+   180	   public int contar()
+   181	   {
+   182	      return contar("SELECT COUNT(*) FROM usuario", List.of());
+   183	   }
+   184	
+   185	   private int contar(String sql, List<Object> parametros)
+   186	   {
+   187	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   188	      {
+   189	         UtilSql.preencher(ps, parametros);
+   190	         try (ResultSet rs = ps.executeQuery())
+   191	         {
+   192	            return rs.next() ? rs.getInt(1) : 0;
+   193	         }
+   194	      }
+   195	      catch (SQLException e)
+   196	      {
+   197	         throw new PersistenciaException("Erro ao contar usuários.", e);
+   198	      }
+   199	   }
+   200	
+   201	   private List<Usuario> consultar(String sql, List<Object> parametros)
+   202	   {
+   203	      List<Usuario> usuarios = new ArrayList<>();
+   204	      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+   205	      {
+   206	         UtilSql.preencher(ps, parametros);
+   207	         try (ResultSet rs = ps.executeQuery())
+   208	         {
+   209	            while (rs.next())
+   210	               usuarios.add(mapear(rs));
+   211	         }
+   212	         return usuarios;
+   213	      }
+   214	      catch (SQLException e)
+   215	      {
+   216	         throw new PersistenciaException("Erro ao consultar usuários.", e);
+   217	      }
+   218	   }
+   219	
+   220	   private static Usuario mapear(ResultSet rs) throws SQLException
+   221	   {
+   222	      Usuario usuario = new Usuario();
+   223	      usuario.setId(rs.getInt("id"));
+   224	      usuario.setNome(rs.getString("nome"));
+   225	      usuario.setLogin(rs.getString("login"));
+   226	      usuario.setSenhaHash(rs.getString("senha_hash"));
+   227	      usuario.setPerfil(Perfil.valueOf(rs.getString("perfil")));
+   228	      usuario.setAtivo(rs.getInt("ativo") == 1);
+   229	      usuario.setCriadoEm(UtilSql.lerDataHora(rs.getString("criado_em")));
+   230	      return usuario;
+   231	   }
+   232	}
+
+===== src/main/java/br/edu/faeterj/eventos/repository/jdbc/UtilSql.java =====
+     1	package br.edu.faeterj.eventos.repository.jdbc;
+     2	
+     3	import java.sql.PreparedStatement;
+     4	import java.sql.SQLException;
+     5	import java.time.LocalDate;
+     6	import java.time.LocalDateTime;
+     7	import java.time.format.DateTimeFormatter;
+     8	import java.util.List;
+     9	
+    10	/**
+    11	 * Apoio aos repositórios JDBC: escape de curingas do LIKE, preenchimento de
+    12	 * parâmetros e conversão das datas gravadas em texto pelo SQLite.
+    13	 */
+    14	public final class UtilSql
+    15	{
+    16	   /** Trecho padrão usado em todo filtro por parte do texto. */
+    17	   public static final String LIKE = " LIKE ? ESCAPE '\\'";
+    18	
+    19	   private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    20	
+    21	   private UtilSql()
+    22	   {
+    23	   }
+    24	
+    25	   /** Escapa \, % e _ para que sejam procurados literalmente num LIKE com ESCAPE '\'. */
+    26	   public static String escaparLike(String texto)
+    27	   {
+    28	      StringBuilder resultado = new StringBuilder(texto.length() + 8);
+    29	      for (int i = 0; i < texto.length(); i++)
+    30	      {
+    31	         char c = texto.charAt(i);
+    32	         if (c == '\\' || c == '%' || c == '_')
+    33	            resultado.append('\\');
+    34	         resultado.append(c);
+    35	      }
+    36	      return resultado.toString();
+    37	   }
+    38	
+    39	   /** Padrão "contém" para LIKE, com o texto aparado e escapado. */
+    40	   public static String padraoContem(String texto)
+    41	   {
+    42	      return "%" + escaparLike(texto.trim()) + "%";
+    43	   }
+    44	
+    45	   public static boolean temTexto(String texto)
+    46	   {
+    47	      return texto != null && !texto.isBlank();
+    48	   }
+    49	
+    50	   /** Preenche os parâmetros na ordem, conforme o tipo de cada valor. */
+    51	   public static void preencher(PreparedStatement comando, List<Object> parametros) throws SQLException
+    52	   {
+    53	      for (int i = 0; i < parametros.size(); i++)
+    54	      {
+    55	         Object valor = parametros.get(i);
+    56	         if (valor instanceof Integer inteiro)
+    57	            comando.setInt(i + 1, inteiro);
+    58	         else if (valor instanceof Long longo)
+    59	            comando.setLong(i + 1, longo);
+    60	         else if (valor instanceof byte[] bytes)
+    61	            comando.setBytes(i + 1, bytes);
+    62	         else if (valor == null)
+    63	            comando.setObject(i + 1, null);
+    64	         else
+    65	            comando.setString(i + 1, valor.toString());
+    66	      }
+    67	   }
+    68	
+    69	   public static LocalDate lerData(String texto)
+    70	   {
+    71	      return texto == null ? null : LocalDate.parse(texto);
+    72	   }
+    73	
+    74	   public static LocalDateTime lerDataHora(String texto)
+    75	   {
+    76	      return texto == null ? null : LocalDateTime.parse(texto, FORMATO_DATA_HORA);
+    77	   }
+    78	}
+
+===== src/main/java/br/edu/faeterj/eventos/security/ControleTentativas.java =====
+     1	package br.edu.faeterj.eventos.security;
+     2	
+     3	import java.time.Clock;
+     4	import java.time.Duration;
+     5	import java.time.Instant;
+     6	import java.util.HashMap;
+     7	import java.util.Locale;
+     8	import java.util.Map;
+     9	
+    10	/**
+    11	 * Bloqueio temporário de login após falhas seguidas (guia 9.2): na 5ª falha,
+    12	 * o login fica bloqueado por 5 minutos. Fica em memória: reiniciar a
+    13	 * aplicação libera os bloqueios.
+    14	 */
+    15	public class ControleTentativas
+    16	{
+    17	   public static final int MAXIMO_FALHAS = 5;
+    18	   public static final Duration DURACAO_BLOQUEIO = Duration.ofMinutes(5);
+    19	
+    20	   private Clock relogio;
+    21	   private Map<String, Integer> falhas;
+    22	   private Map<String, Instant> bloqueadosAte;
+    23	
+    24	   public ControleTentativas(Clock relogio)
+    25	   {
+    26	      this.relogio = relogio;
+    27	      this.falhas = new HashMap<>();
+    28	      this.bloqueadosAte = new HashMap<>();
+    29	   }
+    30	
+    31	   public synchronized boolean estaBloqueado(String login)
+    32	   {
+    33	      String chave = chave(login);
+    34	      Instant ate = bloqueadosAte.get(chave);
+    35	      if (ate == null)
+    36	         return false;
+    37	
+    38	      if (relogio.instant().isBefore(ate))
+    39	         return true;
+    40	
+    41	      bloqueadosAte.remove(chave);
+    42	      return false;
+    43	   }
+    44	
+    45	   public synchronized void registrarFalha(String login)
+    46	   {
+    47	      String chave = chave(login);
+    48	      int quantidade = falhas.getOrDefault(chave, 0) + 1;
+    49	      if (quantidade >= MAXIMO_FALHAS)
+    50	      {
+    51	         bloqueadosAte.put(chave, relogio.instant().plus(DURACAO_BLOQUEIO));
+    52	         falhas.remove(chave);
+    53	      }
+    54	      else
+    55	      {
+    56	         falhas.put(chave, quantidade);
+    57	      }
+    58	   }
+    59	
+    60	   public synchronized void registrarSucesso(String login)
+    61	   {
+    62	      String chave = chave(login);
+    63	      falhas.remove(chave);
+    64	      bloqueadosAte.remove(chave);
+    65	   }
+    66	
+    67	   private static String chave(String login)
+    68	   {
+    69	      return login == null ? "" : login.trim().toLowerCase(Locale.ROOT);
+    70	   }
+    71	}
+
+===== src/main/java/br/edu/faeterj/eventos/security/GeradorHashSenha.java =====
+     1	package br.edu.faeterj.eventos.security;
+     2	
+     3	import java.security.MessageDigest;
+     4	import java.security.NoSuchAlgorithmException;
+     5	import java.security.SecureRandom;
+     6	import java.security.spec.InvalidKeySpecException;
+     7	import java.util.Base64;
+     8	
+     9	import javax.crypto.SecretKeyFactory;
+    10	import javax.crypto.spec.PBEKeySpec;
+    11	
+    12	/**
+    13	 * Gera e confere hashes de senha com PBKDF2-HMAC-SHA256 e salt aleatório
+    14	 * (recomendação OWASP: 600.000 iterações). Formato gravado no banco:
+    15	 * {@code pbkdf2$iteracoes$saltBase64$hashBase64}. A senha nunca é gravada.
+    16	 */
+    17	public class GeradorHashSenha
+    18	{
+    19	   public static final String ALGORITMO = "PBKDF2WithHmacSHA256";
+    20	   public static final String PREFIXO = "pbkdf2";
+    21	   public static final int TAMANHO_SALT = 16;
+    22	   public static final int TAMANHO_HASH_BITS = 256;
+    23	   public static final int ITERACOES_PADRAO = 600000;
+    24	
+    25	   /** Teto de iterações aceito na verificação, contra valores absurdos no banco. */
+    26	   private static final int ITERACOES_MAXIMAS = 10000000;
+    27	   private static final String SEPARADOR = "$";
+    28	
+    29	   private int iteracoes;
+    30	   private SecureRandom aleatorio;
+    31	
+    32	   public GeradorHashSenha(int iteracoes)
+    33	   {
+    34	      if (iteracoes < 1)
+    35	         throw new IllegalArgumentException("Número de iterações deve ser positivo.");
+    36	      this.iteracoes = iteracoes;
+    37	      this.aleatorio = new SecureRandom();
+    38	   }
+    39	
+    40	   public int getIteracoes()
+    41	   {
+    42	      return iteracoes;
+    43	   }
+    44	
+    45	   /** Gera o hash de uma senha não vazia, com salt novo a cada chamada. */
+    46	   public String gerarHash(char senha[])
+    47	   {
+    48	      if (senha == null || senha.length == 0)
+    49	         throw new IllegalArgumentException("Senha vazia.");
+    50	
+    51	      byte salt[] = new byte[TAMANHO_SALT];
+    52	      aleatorio.nextBytes(salt);
+    53	      byte hash[] = derivar(senha, salt, iteracoes, TAMANHO_HASH_BITS);
+    54	      return PREFIXO + SEPARADOR + iteracoes + SEPARADOR + codificar(salt) + SEPARADOR + codificar(hash);
+    55	   }
+    56	
+    57	   /**
+    58	    * Confere a senha contra o valor armazenado, usando as iterações e o salt
+    59	    * gravados nele. Valores malformados resultam em false, nunca em exceção.
+    60	    * A comparação é feita em tempo constante.
+    61	    */
+    62	   public boolean verificar(char senha[], String armazenado)
+    63	   {
+    64	      if (senha == null || senha.length == 0 || armazenado == null)
+    65	         return false;
+    66	
+    67	      String partes[] = armazenado.split("\\$");
+    68	      if (partes.length != 4 || !PREFIXO.equals(partes[0]))
+    69	         return false;
+    70	
+    71	      try
+    72	      {
+    73	         int iteracoesGravadas = Integer.parseInt(partes[1]);
+    74	         if (iteracoesGravadas < 1 || iteracoesGravadas > ITERACOES_MAXIMAS)
+    75	            return false;
+    76	
+    77	         byte salt[] = Base64.getDecoder().decode(partes[2]);
+    78	         byte esperado[] = Base64.getDecoder().decode(partes[3]);
+    79	         if (salt.length == 0 || esperado.length == 0)
+    80	            return false;
+    81	
+    82	         byte obtido[] = derivar(senha, salt, iteracoesGravadas, esperado.length * 8);
+    83	         return MessageDigest.isEqual(esperado, obtido);
+    84	      }
+    85	      catch (IllegalArgumentException e)
+    86	      {
+    87	         // número ou Base64 inválido: tratado como senha incorreta
+    88	         return false;
+    89	      }
+    90	   }
+    91	
+    92	   private byte[] derivar(char senha[], byte salt[], int quantidadeIteracoes, int tamanhoBits)
+    93	   {
+    94	      PBEKeySpec especificacao = new PBEKeySpec(senha, salt, quantidadeIteracoes, tamanhoBits);
+    95	      try
+    96	      {
+    97	         SecretKeyFactory fabrica = SecretKeyFactory.getInstance(ALGORITMO);
+    98	         return fabrica.generateSecret(especificacao).getEncoded();
+    99	      }
+   100	      catch (NoSuchAlgorithmException | InvalidKeySpecException e)
+   101	      {
+   102	         throw new IllegalStateException("Algoritmo de hash de senha indisponível na JVM.", e);
+   103	      }
+   104	      finally
+   105	      {
+   106	         especificacao.clearPassword();
+   107	      }
+   108	   }
+   109	
+   110	   private static String codificar(byte dados[])
+   111	   {
+   112	      return Base64.getEncoder().encodeToString(dados);
+   113	   }
+   114	}
+
+===== src/main/java/br/edu/faeterj/eventos/security/Sessao.java =====
+     1	package br.edu.faeterj.eventos.security;
+     2	
+     3	import br.edu.faeterj.eventos.entity.Usuario;
+     4	import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+     5	
+     6	/**
+     7	 * Usuário autenticado na instalação. Os controllers leem o usuário daqui e o
+     8	 * repassam aos services, que decidem as permissões. "Sair" encerra a sessão e
+     9	 * permite entrar com outra conta na mesma instalação (PDF 3.5).
+    10	 */
+    11	public class Sessao
+    12	{
+    13	   private Usuario usuario;
+    14	
+    15	   public synchronized void iniciar(Usuario usuario)
+    16	   {
+    17	      this.usuario = usuario;
+    18	   }
+    19	
+    20	   public synchronized void encerrar()
+    21	   {
+    22	      this.usuario = null;
+    23	   }
+    24	
+    25	   public synchronized boolean isAutenticado()
+    26	   {
+    27	      return usuario != null;
+    28	   }
+    29	
+    30	   public synchronized Usuario getUsuario()
+    31	   {
+    32	      if (usuario == null)
+    33	         throw new AcessoNegadoException("Sessão encerrada. Entre novamente.");
+    34	      return usuario;
+    35	   }
+    36	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/AutenticacaoService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.util.Arrays;
+     4	import java.util.Optional;
+     5	import java.util.logging.Logger;
+     6	
+     7	import br.edu.faeterj.eventos.entity.Usuario;
+     8	import br.edu.faeterj.eventos.exception.RegraNegocioException;
+     9	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    10	import br.edu.faeterj.eventos.repository.UsuarioRepository;
+    11	import br.edu.faeterj.eventos.security.ControleTentativas;
+    12	import br.edu.faeterj.eventos.security.GeradorHashSenha;
+    13	
+    14	/**
+    15	 * Login. A mensagem de erro é sempre a mesma ("Login ou senha inválidos."),
+    16	 * para não revelar se o login existe ou se a conta está inativa. Quando o login
+    17	 * não existe, a senha é conferida contra um hash fictício, para o tempo de
+    18	 * resposta ficar parecido com o de um login existente.
+    19	 */
+    20	public class AutenticacaoService
+    21	{
+    22	   public static final String MENSAGEM_INVALIDO = "Login ou senha inválidos.";
+    23	   public static final String MENSAGEM_CAMPOS = "Informe login e senha.";
+    24	   public static final String MENSAGEM_BLOQUEIO = "Muitas tentativas sem sucesso. Aguarde alguns minutos e tente de novo.";
+    25	
+    26	   private static final Logger LOG = Logger.getLogger(AutenticacaoService.class.getName());
+    27	
+    28	   private UsuarioRepository usuarios;
+    29	   private GeradorHashSenha gerador;
+    30	   private ControleTentativas tentativas;
+    31	   private String hashFicticio;
+    32	
+    33	   public AutenticacaoService(UsuarioRepository usuarios, GeradorHashSenha gerador, ControleTentativas tentativas)
+    34	   {
+    35	      this.usuarios = usuarios;
+    36	      this.gerador = gerador;
+    37	      this.tentativas = tentativas;
+    38	   }
+    39	
+    40	   /** Devolve o usuário autenticado; a senha recebida é zerada ao final. */
+    41	   public Usuario autenticar(String login, char senha[])
+    42	   {
+    43	      try
+    44	      {
+    45	         String loginLimpo = login == null ? "" : login.trim();
+    46	         if (loginLimpo.isEmpty() || senha == null || senha.length == 0)
+    47	            throw new ValidacaoException(MENSAGEM_CAMPOS);
+    48	
+    49	         if (tentativas.estaBloqueado(loginLimpo))
+    50	            throw new RegraNegocioException(MENSAGEM_BLOQUEIO);
+    51	
+    52	         Optional<Usuario> encontrado = usuarios.buscarPorLogin(loginLimpo);
+    53	         boolean senhaConfere;
+    54	         if (encontrado.isPresent())
+    55	            senhaConfere = gerador.verificar(senha, encontrado.get().getSenhaHash());
+    56	         else
+    57	         {
+    58	            gerador.verificar(senha, getHashFicticio());
+    59	            senhaConfere = false;
+    60	         }
+    61	
+    62	         if (!senhaConfere || !encontrado.get().isAtivo())
+    63	         {
+    64	            tentativas.registrarFalha(loginLimpo);
+    65	            LOG.info("Tentativa de login sem sucesso para o login '" + paraLog(loginLimpo) + "'.");
+    66	            throw new ValidacaoException(MENSAGEM_INVALIDO);
+    67	         }
+    68	
+    69	         tentativas.registrarSucesso(loginLimpo);
+    70	         LOG.info("Login realizado: '" + paraLog(loginLimpo) + "'.");
+    71	         return encontrado.get();
+    72	      }
+    73	      finally
+    74	      {
+    75	         if (senha != null)
+    76	            Arrays.fill(senha, '\0');
+    77	      }
+    78	   }
+    79	
+    80	   private synchronized String getHashFicticio()
+    81	   {
+    82	      if (hashFicticio == null)
+    83	         hashFicticio = gerador.gerarHash("senha-ficticia-para-tempo-constante".toCharArray());
+    84	      return hashFicticio;
+    85	   }
+    86	
+    87	   /** Evita quebra de linha no log (injeção de linhas falsas). */
+    88	   private static String paraLog(String texto)
+    89	   {
+    90	      return texto.replaceAll("[\\r\\n\\t]", "_");
+    91	   }
+    92	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/AutorizacaoService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import br.edu.faeterj.eventos.entity.Evento;
+     4	import br.edu.faeterj.eventos.entity.Perfil;
+     5	import br.edu.faeterj.eventos.entity.Usuario;
+     6	import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+     7	import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+     8	
+     9	/**
+    10	 * Regras centrais de permissão (matriz do PDF 2.4). Todos os services chamam
+    11	 * estas regras antes de acessar dados; esconder botões na tela é só conforto.
+    12	 * Usuário nulo ou inativo não tem permissão nenhuma.
+    13	 */
+    14	public class AutorizacaoService
+    15	{
+    16	   public static final String MENSAGEM_NEGADO = "Operação não permitida para o seu perfil.";
+    17	
+    18	   private CompartilhamentoRepository compartilhamentos;
+    19	
+    20	   public AutorizacaoService(CompartilhamentoRepository compartilhamentos)
+    21	   {
+    22	      this.compartilhamentos = compartilhamentos;
+    23	   }
+    24	
+    25	   public boolean podeGerenciarUsuarios(Usuario usuario)
+    26	   {
+    27	      return temPerfil(usuario, Perfil.ADMINISTRADOR);
+    28	   }
+    29	
+    30	   public boolean podeCriarEvento(Usuario usuario)
+    31	   {
+    32	      return temPerfil(usuario, Perfil.AUTOR);
+    33	   }
+    34	
+    35	   /** Editar, excluir, gerenciar mídias e compartilhar: só o autor dono do evento. */
+    36	   public boolean podeAlterarEvento(Usuario usuario, Evento evento)
+    37	   {
+    38	      return evento != null && temPerfil(usuario, Perfil.AUTOR) && evento.getAutorId() == usuario.getId();
+    39	   }
+    40	
+    41	   /**
+    42	    * Autor vê os próprios eventos; visualizador vê os compartilhados com ele
+    43	    * (consultado no banco a cada chamada, sem cache, para a revogação valer na hora).
+    44	    * Administrador não acessa conteúdo de eventos.
+    45	    */
+    46	   public boolean podeVerEvento(Usuario usuario, Evento evento)
+    47	   {
+    48	      if (evento == null || !ativo(usuario))
+    49	         return false;
+    50	      if (usuario.getPerfil() == Perfil.AUTOR)
+    51	         return evento.getAutorId() == usuario.getId();
+    52	      if (usuario.getPerfil() == Perfil.VISUALIZADOR)
+    53	         return compartilhamentos.existe(evento.getId(), usuario.getId());
+    54	      return false;
+    55	   }
+    56	
+    57	   /** Qualquer usuário ativo pode trocar a própria senha. */
+    58	   public boolean podeAlterarPropriaSenha(Usuario usuario)
+    59	   {
+    60	      return ativo(usuario);
+    61	   }
+    62	
+    63	   public void exigirGerenciarUsuarios(Usuario usuario)
+    64	   {
+    65	      if (!podeGerenciarUsuarios(usuario))
+    66	         throw new AcessoNegadoException(MENSAGEM_NEGADO);
+    67	   }
+    68	
+    69	   public void exigirCriarEvento(Usuario usuario)
+    70	   {
+    71	      if (!podeCriarEvento(usuario))
+    72	         throw new AcessoNegadoException(MENSAGEM_NEGADO);
+    73	   }
+    74	
+    75	   public void exigirPerfil(Usuario usuario, Perfil perfil)
+    76	   {
+    77	      if (!temPerfil(usuario, perfil))
+    78	         throw new AcessoNegadoException(MENSAGEM_NEGADO);
+    79	   }
+    80	
+    81	   private static boolean temPerfil(Usuario usuario, Perfil perfil)
+    82	   {
+    83	      return ativo(usuario) && usuario.getPerfil() == perfil;
+    84	   }
+    85	
+    86	   private static boolean ativo(Usuario usuario)
+    87	   {
+    88	      return usuario != null && usuario.isAtivo();
+    89	   }
+    90	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/CompartilhamentoService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.util.ArrayList;
+     4	import java.util.HashSet;
+     5	import java.util.List;
+     6	import java.util.Set;
+     7	
+     8	import br.edu.faeterj.eventos.entity.Compartilhamento;
+     9	import br.edu.faeterj.eventos.entity.Evento;
+    10	import br.edu.faeterj.eventos.entity.Perfil;
+    11	import br.edu.faeterj.eventos.entity.Usuario;
+    12	import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+    13	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    14	import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+    15	import br.edu.faeterj.eventos.repository.EventoRepository;
+    16	import br.edu.faeterj.eventos.repository.UsuarioRepository;
+    17	
+    18	/**
+    19	 * Compartilhamento e revogação (guia 7.5). Só o autor dono do evento concede ou
+    20	 * revoga acesso, e só para visualizadores ativos. A duplicidade é barrada aqui
+    21	 * e também pela chave primária composta no banco.
+    22	 */
+    23	public class CompartilhamentoService
+    24	{
+    25	   static final String SO_VISUALIZADORES = "Só é possível compartilhar com visualizadores ativos.";
+    26	
+    27	   private CompartilhamentoRepository compartilhamentos;
+    28	   private EventoRepository eventos;
+    29	   private UsuarioRepository usuarios;
+    30	   private AutorizacaoService autorizacao;
+    31	
+    32	   public CompartilhamentoService(CompartilhamentoRepository compartilhamentos, EventoRepository eventos,
+    33	                                  UsuarioRepository usuarios, AutorizacaoService autorizacao)
+    34	   {
+    35	      this.compartilhamentos = compartilhamentos;
+    36	      this.eventos = eventos;
+    37	      this.usuarios = usuarios;
+    38	      this.autorizacao = autorizacao;
+    39	   }
+    40	
+    41	   public void compartilhar(Usuario atual, int eventoId, int visualizadorId)
+    42	   {
+    43	      exigirDono(atual, eventoId);
+    44	      Usuario destino = usuarios.buscarPorId(visualizadorId).orElse(null);
+    45	      if (destino == null || destino.getPerfil() != Perfil.VISUALIZADOR || !destino.isAtivo())
+    46	         throw new ValidacaoException(SO_VISUALIZADORES);
+    47	      if (compartilhamentos.existe(eventoId, visualizadorId))
+    48	         throw new ValidacaoException("Este evento já está compartilhado com esse usuário.");
+    49	      compartilhamentos.inserir(eventoId, visualizadorId);
+    50	   }
+    51	
+    52	   /** Remove o acesso; como nada é guardado em cache, vale na próxima consulta do visualizador. */
+    53	   public void revogar(Usuario atual, int eventoId, int visualizadorId)
+    54	   {
+    55	      exigirDono(atual, eventoId);
+    56	      if (!compartilhamentos.remover(eventoId, visualizadorId))
+    57	         throw new NaoEncontradoException("Compartilhamento não encontrado.");
+    58	   }
+    59	
+    60	   /** Quem tem acesso ao evento (consulta do autor, guia 7.5). */
+    61	   public List<Compartilhamento> listar(Usuario atual, int eventoId)
+    62	   {
+    63	      exigirDono(atual, eventoId);
+    64	      return compartilhamentos.listarDoEvento(eventoId);
+    65	   }
+    66	
+    67	   /** Visualizadores ativos que ainda não receberam o evento. */
+    68	   public List<Usuario> listarDisponiveis(Usuario atual, int eventoId)
+    69	   {
+    70	      exigirDono(atual, eventoId);
+    71	      Set<Integer> comAcesso = new HashSet<>();
+    72	      for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(eventoId))
+    73	         comAcesso.add(compartilhamento.getVisualizadorId());
+    74	
+    75	      List<Usuario> disponiveis = new ArrayList<>();
+    76	      for (Usuario visualizador : usuarios.listarVisualizadoresAtivos())
+    77	      {
+    78	         if (!comAcesso.contains(visualizador.getId()))
+    79	            disponiveis.add(visualizador);
+    80	      }
+    81	      return disponiveis;
+    82	   }
+    83	
+    84	   private Evento exigirDono(Usuario atual, int eventoId)
+    85	   {
+    86	      Evento evento = eventos.buscarPorId(eventoId).orElse(null);
+    87	      if (!autorizacao.podeAlterarEvento(atual, evento))
+    88	         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);
+    89	      return evento;
+    90	   }
+    91	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/EventoService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.time.DateTimeException;
+     4	import java.time.LocalDate;
+     5	import java.time.format.DateTimeFormatter;
+     6	import java.time.format.ResolverStyle;
+     7	import java.util.List;
+     8	
+     9	import br.edu.faeterj.eventos.entity.Evento;
+    10	import br.edu.faeterj.eventos.entity.FiltroEvento;
+    11	import br.edu.faeterj.eventos.entity.Perfil;
+    12	import br.edu.faeterj.eventos.entity.Usuario;
+    13	import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+    14	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    15	import br.edu.faeterj.eventos.repository.EventoRepository;
+    16	
+    17	/**
+    18	 * Regras de eventos (guia 7.4). O autor vem sempre da sessão. Quem não pode ver
+    19	 * ou alterar um evento recebe "Evento não encontrado.", para não confirmar que
+    20	 * um evento privado existe.
+    21	 */
+    22	public class EventoService
+    23	{
+    24	   public static final String FORMATO_DATA = "dd/MM/uuuu";
+    25	   public static final int TAMANHO_MAXIMO_NOME = 120;
+    26	   public static final int TAMANHO_MAXIMO_LOCAL = 120;
+    27	   public static final int TAMANHO_MAXIMO_DESCRICAO = 2000;
+    28	   public static final int ANO_MINIMO = 1900;
+    29	   public static final int ANO_MAXIMO = 2100;
+    30	   public static final String NAO_ENCONTRADO = "Evento não encontrado.";
+    31	
+    32	   /** STRICT rejeita datas impossíveis como 31/02 (o modo padrão ajustaria para 28/02). */
+    33	   private static final DateTimeFormatter FORMATADOR =
+    34	      DateTimeFormatter.ofPattern(FORMATO_DATA).withResolverStyle(ResolverStyle.STRICT);
+    35	
+    36	   private EventoRepository eventos;
+    37	   private AutorizacaoService autorizacao;
+    38	
+    39	   public EventoService(EventoRepository eventos, AutorizacaoService autorizacao)
+    40	   {
+    41	      this.eventos = eventos;
+    42	      this.autorizacao = autorizacao;
+    43	   }
+    44	
+    45	   /** Converte dd/mm/aaaa, rejeitando datas inexistentes e fora de 1900–2100. */
+    46	   public static LocalDate converterData(String texto)
+    47	   {
+    48	      String limpo = texto == null ? "" : texto.trim();
+    49	      if (limpo.isEmpty())
+    50	         throw new ValidacaoException("Informe a data do evento.");
+    51	      LocalDate data;
+    52	      try
+    53	      {
+    54	         data = LocalDate.parse(limpo, FORMATADOR);
+    55	      }
+    56	      catch (DateTimeException e)
+    57	      {
+    58	         throw new ValidacaoException("Data inválida. Use o formato dd/mm/aaaa.");
+    59	      }
+    60	      validarAno(data);
+    61	      return data;
+    62	   }
+    63	
+    64	   /** Para filtros: campo vazio (ou só a máscara "__/__/____") significa "sem data". */
+    65	   public static LocalDate converterDataOpcional(String texto)
+    66	   {
+    67	      if (texto == null || texto.replaceAll("[\\s/_]", "").isEmpty())
+    68	         return null;
+    69	      return converterData(texto);
+    70	   }
+    71	
+    72	   public static String formatarData(LocalDate data)
+    73	   {
+    74	      return data == null ? "" : data.format(FORMATADOR);
+    75	   }
+    76	
+    77	   /** Valida os campos de um evento (também usado na importação). */
+    78	   public void validar(String nome, LocalDate data, String local, String descricao)
+    79	   {
+    80	      exigirTexto(nome, "Informe o nome do evento.");
+    81	      if (nome.trim().length() > TAMANHO_MAXIMO_NOME)
+    82	         throw new ValidacaoException("O nome do evento deve ter no máximo " + TAMANHO_MAXIMO_NOME + " caracteres.");
+    83	      if (data == null)
+    84	         throw new ValidacaoException("Informe a data do evento.");
+    85	      validarAno(data);
+    86	      exigirTexto(local, "Informe o local do evento.");
+    87	      if (local.trim().length() > TAMANHO_MAXIMO_LOCAL)
+    88	         throw new ValidacaoException("O local do evento deve ter no máximo " + TAMANHO_MAXIMO_LOCAL + " caracteres.");
+    89	      if (descricao != null && descricao.trim().length() > TAMANHO_MAXIMO_DESCRICAO)
+    90	         throw new ValidacaoException("A descrição deve ter no máximo " + TAMANHO_MAXIMO_DESCRICAO + " caracteres.");
+    91	   }
+    92	
+    93	   public Evento criar(Usuario atual, String nome, String data, String local, String descricao)
+    94	   {
+    95	      autorizacao.exigirCriarEvento(atual);
+    96	      exigirTexto(nome, "Informe o nome do evento.");
+    97	      LocalDate dataValida = converterData(data);
+    98	      validar(nome, dataValida, local, descricao);
+    99	      Evento evento = new Evento(nome.trim(), dataValida, local.trim(), normalizarDescricao(descricao), atual.getId());
+   100	      return eventos.inserir(evento);
+   101	   }
+   102	
+   103	   public Evento atualizar(Usuario atual, int eventoId, String nome, String data, String local, String descricao)
+   104	   {
+   105	      Evento evento = buscarParaAlteracao(atual, eventoId);
+   106	      exigirTexto(nome, "Informe o nome do evento.");
+   107	      LocalDate dataValida = converterData(data);
+   108	      validar(nome, dataValida, local, descricao);
+   109	      evento.setNome(nome.trim());
+   110	      evento.setData(dataValida);
+   111	      evento.setLocal(local.trim());
+   112	      evento.setDescricao(normalizarDescricao(descricao));
+   113	      eventos.atualizar(evento);
+   114	      return evento;
+   115	   }
+   116	
+   117	   /** Exclui o evento; mídias e compartilhamentos saem em cascata no banco. */
+   118	   public void excluir(Usuario atual, int eventoId)
+   119	   {
+   120	      buscarParaAlteracao(atual, eventoId);
+   121	      eventos.excluir(eventoId);
+   122	   }
+   123	
+   124	   public List<Evento> listarDoAutor(Usuario atual, FiltroEvento filtro)
+   125	   {
+   126	      autorizacao.exigirPerfil(atual, Perfil.AUTOR);
+   127	      FiltroEvento valido = validarFiltro(filtro);
+   128	      return eventos.listarDoAutor(atual.getId(), valido);
+   129	   }
+   130	
+   131	   public List<Evento> listarCompartilhados(Usuario atual, FiltroEvento filtro)
+   132	   {
+   133	      autorizacao.exigirPerfil(atual, Perfil.VISUALIZADOR);
+   134	      FiltroEvento valido = validarFiltro(filtro);
+   135	      return eventos.listarCompartilhadosCom(atual.getId(), valido);
+   136	   }
+   137	
+   138	   public Evento buscarParaVisualizacao(Usuario atual, int eventoId)
+   139	   {
+   140	      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADO));
+   141	      if (!autorizacao.podeVerEvento(atual, evento))
+   142	         throw new NaoEncontradoException(NAO_ENCONTRADO);
+   143	      return evento;
+   144	   }
+   145	
+   146	   public Evento buscarParaAlteracao(Usuario atual, int eventoId)
+   147	   {
+   148	      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -> new NaoEncontradoException(NAO_ENCONTRADO));
+   149	      if (!autorizacao.podeAlterarEvento(atual, evento))
+   150	         throw new NaoEncontradoException(NAO_ENCONTRADO);
+   151	      return evento;
+   152	   }
+   153	
+   154	   private static FiltroEvento validarFiltro(FiltroEvento filtro)
+   155	   {
+   156	      if (filtro == null)
+   157	         return new FiltroEvento();
+   158	      if (filtro.getDataInicio() != null && filtro.getDataFim() != null
+   159	         && filtro.getDataInicio().isAfter(filtro.getDataFim()))
+   160	         throw new ValidacaoException("A data inicial não pode ser posterior à data final.");
+   161	      return filtro;
+   162	   }
+   163	
+   164	   private static void validarAno(LocalDate data)
+   165	   {
+   166	      if (data.getYear() < ANO_MINIMO || data.getYear() > ANO_MAXIMO)
+   167	         throw new ValidacaoException("A data deve estar entre os anos " + ANO_MINIMO + " e " + ANO_MAXIMO + ".");
+   168	   }
+   169	
+   170	   private static void exigirTexto(String texto, String mensagem)
+   171	   {
+   172	      if (texto == null || texto.isBlank())
+   173	         throw new ValidacaoException(mensagem);
+   174	   }
+   175	
+   176	   private static String normalizarDescricao(String descricao)
+   177	   {
+   178	      if (descricao == null || descricao.isBlank())
+   179	         return null;
+   180	      return descricao.trim();
+   181	   }
+   182	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/ExportacaoService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.io.IOException;
+     4	import java.io.InputStream;
+     5	import java.io.OutputStream;
+     6	import java.time.LocalDate;
+     7	import java.time.format.DateTimeParseException;
+     8	import java.util.ArrayList;
+     9	import java.util.List;
+    10	import java.util.Optional;
+    11	
+    12	import br.edu.faeterj.eventos.config.Conexao;
+    13	import br.edu.faeterj.eventos.entity.Compartilhamento;
+    14	import br.edu.faeterj.eventos.entity.Evento;
+    15	import br.edu.faeterj.eventos.entity.FiltroEvento;
+    16	import br.edu.faeterj.eventos.entity.Midia;
+    17	import br.edu.faeterj.eventos.entity.Perfil;
+    18	import br.edu.faeterj.eventos.entity.Usuario;
+    19	import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+    20	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    21	import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+    22	import br.edu.faeterj.eventos.repository.EventoRepository;
+    23	import br.edu.faeterj.eventos.repository.MidiaRepository;
+    24	import br.edu.faeterj.eventos.repository.UsuarioRepository;
+    25	import br.edu.faeterj.eventos.service.exportacao.EventoExportado;
+    26	import br.edu.faeterj.eventos.service.exportacao.Exportador;
+    27	import br.edu.faeterj.eventos.service.exportacao.MidiaExportada;
+    28	
+    29	/**
+    30	 * Exportação e importação de eventos (guia 11). O autor exporta os próprios
+    31	 * eventos, com mídias e a lista de visualizadores por login. A importação valida
+    32	 * tudo com as mesmas regras do cadastro e roda numa única transação: um erro em
+    33	 * qualquer registro desfaz a importação inteira.
+    34	 */
+    35	public class ExportacaoService
+    36	{
+    37	   private EventoRepository eventos;
+    38	   private MidiaRepository midias;
+    39	   private CompartilhamentoRepository compartilhamentos;
+    40	   private UsuarioRepository usuarios;
+    41	   private EventoService eventoService;
+    42	   private MidiaService midiaService;
+    43	   private AutorizacaoService autorizacao;
+    44	   private Conexao conexao;
+    45	
+    46	   public ExportacaoService(EventoRepository eventos, MidiaRepository midias, CompartilhamentoRepository compartilhamentos,
+    47	                            UsuarioRepository usuarios, EventoService eventoService, MidiaService midiaService,
+    48	                            AutorizacaoService autorizacao, Conexao conexao)
+    49	   {
+    50	      this.eventos = eventos;
+    51	      this.midias = midias;
+    52	      this.compartilhamentos = compartilhamentos;
+    53	      this.usuarios = usuarios;
+    54	      this.eventoService = eventoService;
+    55	      this.midiaService = midiaService;
+    56	      this.autorizacao = autorizacao;
+    57	      this.conexao = conexao;
+    58	   }
+    59	
+    60	   /** Exporta os eventos indicados (lista vazia = todos os eventos do autor). */
+    61	   public void exportar(Usuario atual, List<Integer> eventoIds, Exportador exportador, OutputStream saida) throws IOException
+    62	   {
+    63	      autorizacao.exigirPerfil(atual, Perfil.AUTOR);
+    64	      List<Evento> selecionados = new ArrayList<>();
+    65	      if (eventoIds == null || eventoIds.isEmpty())
+    66	         selecionados.addAll(eventos.listarDoAutor(atual.getId(), new FiltroEvento()));
+    67	      else
+    68	      {
+    69	         for (int id : eventoIds)
+    70	         {
+    71	            Evento evento = eventos.buscarPorId(id).orElse(null);
+    72	            if (!autorizacao.podeAlterarEvento(atual, evento))
+    73	               throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);
+    74	            selecionados.add(evento);
+    75	         }
+    76	      }
+    77	
+    78	      List<EventoExportado> dados = new ArrayList<>();
+    79	      for (Evento evento : selecionados)
+    80	         dados.add(paraExportacao(evento));
+    81	      exportador.exportar(dados, saida);
+    82	   }
+    83	
+    84	   private EventoExportado paraExportacao(Evento evento)
+    85	   {
+    86	      EventoExportado exportado = new EventoExportado(evento.getNome(), evento.getData().toString(), evento.getLocal(),
+    87	         evento.getDescricao());
+    88	      for (Midia midia : midias.listarDoEvento(evento.getId()))
+    89	      {
+    90	         byte conteudo[] = midias.buscarConteudo(midia.getId())
+    91	            .orElseThrow(() -> new NaoEncontradoException(MidiaService.MIDIA_NAO_ENCONTRADA));
+    92	         exportado.getMidias().add(new MidiaExportada(midia.getTipo(), midia.getNomeOriginal(), midia.getTipoMime(), conteudo));
+    93	      }
+    94	      for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(evento.getId()))
+    95	         exportado.getLoginsCompartilhados().add(compartilhamento.getVisualizadorLogin());
+    96	      return exportado;
+    97	   }
+    98	
+    99	   /**
+   100	    * Importa os eventos do arquivo para o autor autenticado, com novos
+   101	    * identificadores. Compartilhamentos são religados pelo login; logins que não
+   102	    * são de visualizadores ativos viram avisos no relatório.
+   103	    */
+   104	   public RelatorioImportacao importar(Usuario atual, Exportador exportador, InputStream entrada) throws IOException
+   105	   {
+   106	      autorizacao.exigirCriarEvento(atual);
+   107	      List<EventoExportado> lidos = exportador.importar(entrada);
+   108	
+   109	      return conexao.emTransacao(() ->
+   110	      {
+   111	         RelatorioImportacao relatorio = new RelatorioImportacao();
+   112	         int numero = 0;
+   113	         for (EventoExportado lido : lidos)
+   114	         {
+   115	            numero++;
+   116	            importarEvento(atual, lido, numero, relatorio);
+   117	         }
+   118	         return relatorio;
+   119	      });
+   120	   }
+   121	
+   122	   private void importarEvento(Usuario atual, EventoExportado lido, int numero, RelatorioImportacao relatorio)
+   123	   {
+   124	      String identificacao = "Evento " + numero + " (" + abreviar(lido.getNome()) + "): ";
+   125	      LocalDate data;
+   126	      try
+   127	      {
+   128	         data = LocalDate.parse(lido.getData());
+   129	      }
+   130	      catch (DateTimeParseException e)
+   131	      {
+   132	         throw new ValidacaoException(identificacao + "data inválida no arquivo.");
+   133	      }
+   134	
+   135	      Evento novo;
+   136	      try
+   137	      {
+   138	         eventoService.validar(lido.getNome(), data, lido.getLocal(), lido.getDescricao());
+   139	         String descricao = lido.getDescricao() == null || lido.getDescricao().isBlank() ? null : lido.getDescricao().trim();
+   140	         novo = eventos.inserir(new Evento(lido.getNome().trim(), data, lido.getLocal().trim(), descricao, atual.getId()));
+   141	         relatorio.contarEvento();
+   142	
+   143	         for (MidiaExportada midiaLida : lido.getMidias())
+   144	         {
+   145	            Midia midia = midiaService.preparar(midiaLida.getNomeOriginal(), midiaLida.getConteudo());
+   146	            if (midia.getTipo() != midiaLida.getTipo())
+   147	               throw new ValidacaoException("o tipo declarado da mídia não confere com o arquivo.");
+   148	            midia.setEventoId(novo.getId());
+   149	            midias.inserir(midia, midiaLida.getConteudo());
+   150	            relatorio.contarMidia();
+   151	         }
+   152	      }
+   153	      catch (ValidacaoException e)
+   154	      {
+   155	         throw new ValidacaoException(identificacao + e.getMessage());
+   156	      }
+   157	
+   158	      for (String login : lido.getLoginsCompartilhados())
+   159	         religar(novo, login, relatorio);
+   160	   }
+   161	
+   162	   private void religar(Evento evento, String login, RelatorioImportacao relatorio)
+   163	   {
+   164	      Optional<Usuario> destino = login == null ? Optional.empty() : usuarios.buscarPorLogin(login.trim());
+   165	      if (destino.isPresent() && destino.get().getPerfil() == Perfil.VISUALIZADOR && destino.get().isAtivo())
+   166	      {
+   167	         if (!compartilhamentos.existe(evento.getId(), destino.get().getId()))
+   168	            compartilhamentos.inserir(evento.getId(), destino.get().getId());
+   169	         relatorio.contarCompartilhamento();
+   170	      }
+   171	      else
+   172	      {
+   173	         relatorio.avisar("Login '" + abreviar(login) + "' ignorado: não é um visualizador ativo.");
+   174	      }
+   175	   }
+   176	
+   177	   /** Texto vindo do arquivo, limpo para aparecer em mensagens. */
+   178	   private static String abreviar(String texto)
+   179	   {
+   180	      if (texto == null)
+   181	         return "";
+   182	      String limpo = texto.replaceAll("\\p{Cntrl}", " ").trim();
+   183	      return limpo.length() > 40 ? limpo.substring(0, 40) + "…" : limpo;
+   184	   }
+   185	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/GeradorMiniatura.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.awt.Graphics2D;
+     4	import java.awt.RenderingHints;
+     5	import java.awt.image.BufferedImage;
+     6	import java.io.ByteArrayOutputStream;
+     7	import java.io.IOException;
+     8	import java.io.UncheckedIOException;
+     9	
+    10	import javax.imageio.ImageIO;
+    11	
+    12	/**
+    13	 * Gera a miniatura (PNG, lado maior de até 200 px, proporção mantida) gravada
+    14	 * junto com a imagem, para listar mídias sem carregar as imagens inteiras.
+    15	 */
+    16	public class GeradorMiniatura
+    17	{
+    18	   public static final int LADO_MAXIMO = 200;
+    19	
+    20	   public byte[] gerar(BufferedImage imagem)
+    21	   {
+    22	      int largura = imagem.getWidth();
+    23	      int altura = imagem.getHeight();
+    24	      double escala = Math.min(1.0, Math.min((double) LADO_MAXIMO / largura, (double) LADO_MAXIMO / altura));
+    25	      int larguraFinal = Math.max(1, (int) Math.round(largura * escala));
+    26	      int alturaFinal = Math.max(1, (int) Math.round(altura * escala));
+    27	
+    28	      // reduções sucessivas pela metade evitam o serrilhado de uma redução grande de uma vez
+    29	      BufferedImage atual = imagem;
+    30	      while (atual.getWidth() / 2 >= larguraFinal && atual.getHeight() / 2 >= alturaFinal)
+    31	         atual = redimensionar(atual, atual.getWidth() / 2, atual.getHeight() / 2);
+    32	      atual = redimensionar(atual, larguraFinal, alturaFinal);
+    33	
+    34	      ByteArrayOutputStream saida = new ByteArrayOutputStream();
+    35	      try
+    36	      {
+    37	         ImageIO.write(atual, "png", saida);
+    38	      }
+    39	      catch (IOException e)
+    40	      {
+    41	         throw new UncheckedIOException("Falha ao gerar a miniatura.", e);
+    42	      }
+    43	      return saida.toByteArray();
+    44	   }
+    45	
+    46	   private static BufferedImage redimensionar(BufferedImage origem, int largura, int altura)
+    47	   {
+    48	      BufferedImage destino = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
+    49	      Graphics2D g = destino.createGraphics();
+    50	      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    51	      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+    52	      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    53	      g.drawImage(origem, 0, 0, largura, altura, null);
+    54	      g.dispose();
+    55	      return destino;
+    56	   }
+    57	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/MidiaService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.awt.image.BufferedImage;
+     4	import java.io.ByteArrayInputStream;
+     5	import java.io.IOException;
+     6	import java.nio.file.Files;
+     7	import java.nio.file.Path;
+     8	import java.nio.file.StandardOpenOption;
+     9	import java.security.MessageDigest;
+    10	import java.security.NoSuchAlgorithmException;
+    11	import java.util.HexFormat;
+    12	import java.util.Iterator;
+    13	import java.util.List;
+    14	import java.util.logging.Level;
+    15	import java.util.logging.Logger;
+    16	
+    17	import javax.imageio.ImageIO;
+    18	import javax.imageio.ImageReadParam;
+    19	import javax.imageio.ImageReader;
+    20	import javax.imageio.stream.ImageInputStream;
+    21	
+    22	import br.edu.faeterj.eventos.config.ArquivosTemporarios;
+    23	import br.edu.faeterj.eventos.entity.Evento;
+    24	import br.edu.faeterj.eventos.entity.Imagem;
+    25	import br.edu.faeterj.eventos.entity.Midia;
+    26	import br.edu.faeterj.eventos.entity.TipoMidia;
+    27	import br.edu.faeterj.eventos.entity.Usuario;
+    28	import br.edu.faeterj.eventos.entity.Video;
+    29	import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+    30	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    31	import br.edu.faeterj.eventos.repository.EventoRepository;
+    32	import br.edu.faeterj.eventos.repository.MidiaRepository;
+    33	
+    34	/**
+    35	 * Regras de mídias (guia 9.4 e 10). O arquivo é tratado como entrada não
+    36	 * confiável: tipo pela extensão, tamanho antes de ler, assinatura (magic bytes),
+    37	 * dimensões lidas do cabeçalho antes de decodificar e decodificação com
+    38	 * subamostragem. Leitura e remoção conferem a permissão no evento dono da mídia.
+    39	 */
+    40	public class MidiaService
+    41	{
+    42	   public static final int DIMENSAO_MAXIMA_IMAGEM = 12000;
+    43	   public static final long MAXIMO_PIXELS = 40000000L;
+    44	   public static final int TAMANHO_MAXIMO_NOME = 255;
+    45	
+    46	   static final String MIDIA_NAO_ENCONTRADA = "Mídia não encontrada.";
+    47	   static final String CONTEUDO_INVALIDO = "O conteúdo do arquivo não corresponde a uma imagem JPEG/PNG ou a um vídeo MP4.";
+    48	   static final String IMAGEM_ILEGIVEL = "Não foi possível ler a imagem: o arquivo está corrompido ou incompleto.";
+    49	
+    50	   private static final Logger LOG = Logger.getLogger(MidiaService.class.getName());
+    51	
+    52	   private MidiaRepository midias;
+    53	   private EventoRepository eventos;
+    54	   private AutorizacaoService autorizacao;
+    55	   private GeradorMiniatura geradorMiniatura;
+    56	   private ArquivosTemporarios temporarios;
+    57	
+    58	   public MidiaService(MidiaRepository midias, EventoRepository eventos, AutorizacaoService autorizacao,
+    59	                       GeradorMiniatura geradorMiniatura, ArquivosTemporarios temporarios)
+    60	   {
+    61	      this.midias = midias;
+    62	      this.eventos = eventos;
+    63	      this.autorizacao = autorizacao;
+    64	      this.geradorMiniatura = geradorMiniatura;
+    65	      this.temporarios = temporarios;
+    66	   }
+    67	
+    68	   /**
+    69	    * Valida o arquivo e monta a mídia (tipo, MIME, tamanho, SHA-256 e miniatura),
+    70	    * sem gravar nada. Também usado pela importação.
+    71	    */
+    72	   public Midia preparar(String nomeArquivo, byte conteudo[])
+    73	   {
+    74	      Midia midia = tipoPara(nomeArquivo);
+    75	      if (conteudo == null || conteudo.length == 0)
+    76	         throw new ValidacaoException("O arquivo está vazio.");
+    77	      validarTamanho(midia, conteudo.length);
+    78	      if (!midia.formatoValido(conteudo))
+    79	         throw new ValidacaoException(CONTEUDO_INVALIDO);
+    80	
+    81	      if (midia.getTipo() == TipoMidia.IMAGEM)
+    82	         midia.setMiniatura(geradorMiniatura.gerar(lerImagem(conteudo)));
+    83	
+    84	      midia.setNomeOriginal(nomeDeExibicao(nomeArquivo));
+    85	      midia.setTipoMime(midia.mimePara(conteudo));
+    86	      midia.setTamanho(conteudo.length);
+    87	      midia.setSha256(sha256(conteudo));
+    88	      return midia;
+    89	   }
+    90	
+    91	   /** Lê o arquivo do disco conferindo o tamanho antes, para não carregar arquivos enormes. */
+    92	   public Midia adicionar(Usuario atual, int eventoId, Path arquivo)
+    93	   {
+    94	      exigirAlteracao(atual, eventoId);
+    95	      String nome = arquivo.getFileName() == null ? "" : arquivo.getFileName().toString();
+    96	      Midia tipo = tipoPara(nome);
+    97	      byte conteudo[];
+    98	      try
+    99	      {
+   100	         long tamanho = Files.size(arquivo);
+   101	         if (tamanho == 0)
+   102	            throw new ValidacaoException("O arquivo está vazio.");
+   103	         validarTamanho(tipo, tamanho);
+   104	         conteudo = Files.readAllBytes(arquivo);
+   105	      }
+   106	      catch (IOException e)
+   107	      {
+   108	         LOG.log(Level.WARNING, "Falha ao ler o arquivo de mídia selecionado", e);
+   109	         throw new ValidacaoException("Não foi possível ler o arquivo selecionado.");
+   110	      }
+   111	      return adicionar(atual, eventoId, nome, conteudo);
+   112	   }
+   113	
+   114	   public Midia adicionar(Usuario atual, int eventoId, String nomeArquivo, byte conteudo[])
+   115	   {
+   116	      exigirAlteracao(atual, eventoId);
+   117	      Midia midia = preparar(nomeArquivo, conteudo);
+   118	      midia.setEventoId(eventoId);
+   119	      return midias.inserir(midia, conteudo);
+   120	   }
+   121	
+   122	   public List<Midia> listar(Usuario atual, int eventoId)
+   123	   {
+   124	      Evento evento = eventos.buscarPorId(eventoId).orElse(null);
+   125	      if (!autorizacao.podeVerEvento(atual, evento))
+   126	         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);
+   127	      return midias.listarDoEvento(eventoId);
+   128	   }
+   129	
+   130	   public byte[] obterConteudo(Usuario atual, int midiaId)
+   131	   {
+   132	      obterVisivel(atual, midiaId);
+   133	      return midias.buscarConteudo(midiaId).orElseThrow(() -> new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));
+   134	   }
+   135	
+   136	   public void remover(Usuario atual, int midiaId)
+   137	   {
+   138	      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -> new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));
+   139	      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);
+   140	      if (!autorizacao.podeAlterarEvento(atual, evento))
+   141	         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);
+   142	      midias.excluir(midiaId);
+   143	   }
+   144	
+   145	   /**
+   146	    * Grava o conteúdo num arquivo temporário com nome gerado pela aplicação
+   147	    * (nunca o nome original), para abrir no player do sistema.
+   148	    */
+   149	   public Path extrairParaArquivoTemporario(Usuario atual, int midiaId)
+   150	   {
+   151	      Midia midia = obterVisivel(atual, midiaId);
+   152	      byte conteudo[] = midias.buscarConteudo(midiaId).orElseThrow(() -> new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));
+   153	      String extensao = midia.getTipo() == TipoMidia.VIDEO ? "mp4"
+   154	         : (Imagem.MIME_PNG.equals(midia.getTipoMime()) ? "png" : "jpg");
+   155	      try
+   156	      {
+   157	         Path destino = temporarios.criar(extensao);
+   158	         Files.write(destino, conteudo, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+   159	         destino.toFile().deleteOnExit();
+   160	         return destino;
+   161	      }
+   162	      catch (IOException e)
+   163	      {
+   164	         LOG.log(Level.WARNING, "Falha ao gravar o arquivo temporário da mídia", e);
+   165	         throw new ValidacaoException("Não foi possível preparar o arquivo para reprodução.");
+   166	      }
+   167	   }
+   168	
+   169	   private Midia obterVisivel(Usuario atual, int midiaId)
+   170	   {
+   171	      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -> new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));
+   172	      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);
+   173	      if (!autorizacao.podeVerEvento(atual, evento))
+   174	         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);
+   175	      return midia;
+   176	   }
+   177	
+   178	   private Evento exigirAlteracao(Usuario atual, int eventoId)
+   179	   {
+   180	      Evento evento = eventos.buscarPorId(eventoId).orElse(null);
+   181	      if (!autorizacao.podeAlterarEvento(atual, evento))
+   182	         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);
+   183	      return evento;
+   184	   }
+   185	
+   186	   private static Midia tipoPara(String nomeArquivo)
+   187	   {
+   188	      Midia midia = Midia.paraArquivo(nomeArquivo);
+   189	      if (midia == null)
+   190	         throw new ValidacaoException("Formato não suportado. Use JPEG, PNG ou MP4.");
+   191	      return midia;
+   192	   }
+   193	
+   194	   private static void validarTamanho(Midia midia, long tamanho)
+   195	   {
+   196	      if (tamanho > midia.getTamanhoMaximo())
+   197	      {
+   198	         long megabytes = midia.getTamanhoMaximo() / (1024 * 1024);
+   199	         String tipo = midia instanceof Video ? "vídeos" : "imagens";
+   200	         throw new ValidacaoException("Arquivo acima do limite de " + megabytes + " MB para " + tipo + ".");
+   201	      }
+   202	   }
+   203	
+   204	   /**
+   205	    * Decodifica a imagem (o ImageIO valida o arquivo de verdade, não só a
+   206	    * assinatura). Confere as dimensões no cabeçalho antes e lê com
+   207	    * subamostragem, já que só a miniatura é necessária aqui.
+   208	    */
+   209	   private static BufferedImage lerImagem(byte conteudo[])
+   210	   {
+   211	      try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(conteudo)))
+   212	      {
+   213	         Iterator<ImageReader> leitores = ImageIO.getImageReaders(entrada);
+   214	         if (!leitores.hasNext())
+   215	            throw new ValidacaoException(IMAGEM_ILEGIVEL);
+   216	         ImageReader leitor = leitores.next();
+   217	         try
+   218	         {
+   219	            leitor.setInput(entrada, true, true);
+   220	            int largura = leitor.getWidth(0);
+   221	            int altura = leitor.getHeight(0);
+   222	            if (largura > DIMENSAO_MAXIMA_IMAGEM || altura > DIMENSAO_MAXIMA_IMAGEM
+   223	               || (long) largura * altura > MAXIMO_PIXELS)
+   224	               throw new ValidacaoException("A imagem tem dimensões acima do permitido (até "
+   225	                  + DIMENSAO_MAXIMA_IMAGEM + " pixels por lado e 40 megapixels).");
+   226	
+   227	            ImageReadParam parametros = leitor.getDefaultReadParam();
+   228	            int periodo = Math.max(1, Math.max(largura, altura) / (GeradorMiniatura.LADO_MAXIMO * 2));
+   229	            parametros.setSourceSubsampling(periodo, periodo, 0, 0);
+   230	            BufferedImage imagem = leitor.read(0, parametros);
+   231	            if (imagem == null)
+   232	               throw new ValidacaoException(IMAGEM_ILEGIVEL);
+   233	            return imagem;
+   234	         }
+   235	         finally
+   236	         {
+   237	            leitor.dispose();
+   238	         }
+   239	      }
+   240	      catch (IOException | IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException e)
+   241	      {
+   242	         LOG.log(Level.FINE, "Imagem rejeitada na decodificação", e);
+   243	         throw new ValidacaoException(IMAGEM_ILEGIVEL);
+   244	      }
+   245	   }
+   246	
+   247	   /** Guarda só o nome do arquivo (sem pastas e sem caracteres de controle), apenas para exibição. */
+   248	   static String nomeDeExibicao(String nomeArquivo)
+   249	   {
+   250	      String nome = nomeArquivo == null ? "" : nomeArquivo;
+   251	      int barra = Math.max(nome.lastIndexOf('/'), nome.lastIndexOf('\\'));
+   252	      nome = nome.substring(barra + 1).replaceAll("\\p{Cntrl}", "").trim();
+   253	      if (nome.length() > TAMANHO_MAXIMO_NOME)
+   254	         nome = nome.substring(nome.length() - TAMANHO_MAXIMO_NOME);
+   255	      return nome.isEmpty() ? "arquivo" : nome;
+   256	   }
+   257	
+   258	   static String sha256(byte conteudo[])
+   259	   {
+   260	      try
+   261	      {
+   262	         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
+   263	      }
+   264	      catch (NoSuchAlgorithmException e)
+   265	      {
+   266	         throw new IllegalStateException("SHA-256 indisponível na JVM.", e);
+   267	      }
+   268	   }
+   269	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/RelatorioImportacao.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.util.ArrayList;
+     4	import java.util.List;
+     5	
+     6	/**
+     7	 * Resumo mostrado ao final da importação: o que entrou e o que foi ignorado.
+     8	 */
+     9	public class RelatorioImportacao
+    10	{
+    11	   private int eventos;
+    12	   private int midias;
+    13	   private int compartilhamentos;
+    14	   private List<String> avisos;
+    15	
+    16	   public RelatorioImportacao()
+    17	   {
+    18	      this.avisos = new ArrayList<>();
+    19	   }
+    20	
+    21	   public void contarEvento()
+    22	   {
+    23	      eventos++;
+    24	   }
+    25	
+    26	   public void contarMidia()
+    27	   {
+    28	      midias++;
+    29	   }
+    30	
+    31	   public void contarCompartilhamento()
+    32	   {
+    33	      compartilhamentos++;
+    34	   }
+    35	
+    36	   public void avisar(String aviso)
+    37	   {
+    38	      avisos.add(aviso);
+    39	   }
+    40	
+    41	   public int getEventos()
+    42	   {
+    43	      return eventos;
+    44	   }
+    45	
+    46	   public int getMidias()
+    47	   {
+    48	      return midias;
+    49	   }
+    50	
+    51	   public int getCompartilhamentos()
+    52	   {
+    53	      return compartilhamentos;
+    54	   }
+    55	
+    56	   public List<String> getAvisos()
+    57	   {
+    58	      return avisos;
+    59	   }
+    60	
+    61	   /** Texto para o diálogo final, por exemplo "Importação concluída: 2 eventos, 3 mídias e 1 compartilhamento." */
+    62	   public String resumo()
+    63	   {
+    64	      StringBuilder texto = new StringBuilder("Importação concluída: ");
+    65	      texto.append(plural(eventos, "evento", "eventos")).append(", ");
+    66	      texto.append(plural(midias, "mídia", "mídias")).append(" e ");
+    67	      texto.append(plural(compartilhamentos, "compartilhamento", "compartilhamentos")).append('.');
+    68	      if (!avisos.isEmpty())
+    69	      {
+    70	         texto.append("\n\nAvisos:");
+    71	         for (String aviso : avisos)
+    72	            texto.append("\n- ").append(aviso);
+    73	      }
+    74	      return texto.toString();
+    75	   }
+    76	
+    77	   private static String plural(int quantidade, String singular, String plural)
+    78	   {
+    79	      return quantidade + " " + (quantidade == 1 ? singular : plural);
+    80	   }
+    81	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/UsuarioService.java =====
+     1	package br.edu.faeterj.eventos.service;
+     2	
+     3	import java.util.Arrays;
+     4	import java.util.List;
+     5	import java.util.regex.Pattern;
+     6	
+     7	import br.edu.faeterj.eventos.entity.FiltroUsuario;
+     8	import br.edu.faeterj.eventos.entity.Perfil;
+     9	import br.edu.faeterj.eventos.entity.Usuario;
+    10	import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+    11	import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+    12	import br.edu.faeterj.eventos.exception.RegraNegocioException;
+    13	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    14	import br.edu.faeterj.eventos.repository.EventoRepository;
+    15	import br.edu.faeterj.eventos.repository.UsuarioRepository;
+    16	import br.edu.faeterj.eventos.security.GeradorHashSenha;
+    17	
+    18	/**
+    19	 * Regras de contas de usuário (guia 7.3). Operações administrativas exigem o
+    20	 * perfil Administrador; troca de senha e de nome próprios valem para todos.
+    21	 * As senhas chegam como char[] e são zeradas ao final de cada operação.
+    22	 */
+    23	public class UsuarioService
+    24	{
+    25	   public static final int TAMANHO_MINIMO_SENHA = 8;
+    26	   public static final int TAMANHO_MAXIMO_SENHA = 128;
+    27	   public static final int TAMANHO_MAXIMO_NOME = 100;
+    28	   public static final Pattern PADRAO_LOGIN = Pattern.compile("^[A-Za-z0-9._-]{3,30}$");
+    29	
+    30	   static final String LOGIN_DUPLICADO = "Já existe um usuário com este login.";
+    31	   static final String ULTIMO_ADMINISTRADOR = "É preciso manter pelo menos um administrador ativo.";
+    32	
+    33	   private UsuarioRepository usuarios;
+    34	   private EventoRepository eventos;
+    35	   private GeradorHashSenha gerador;
+    36	   private AutorizacaoService autorizacao;
+    37	
+    38	   public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos, GeradorHashSenha gerador,
+    39	                         AutorizacaoService autorizacao)
+    40	   {
+    41	      this.usuarios = usuarios;
+    42	      this.eventos = eventos;
+    43	      this.gerador = gerador;
+    44	      this.autorizacao = autorizacao;
+    45	   }
+    46	
+    47	   public List<Usuario> listar(Usuario atual, FiltroUsuario filtro)
+    48	   {
+    49	      autorizacao.exigirGerenciarUsuarios(atual);
+    50	      return usuarios.listar(filtro == null ? new FiltroUsuario() : filtro);
+    51	   }
+    52	
+    53	   public Usuario buscar(Usuario atual, int id)
+    54	   {
+    55	      autorizacao.exigirGerenciarUsuarios(atual);
+    56	      return obter(id);
+    57	   }
+    58	
+    59	   public Usuario criar(Usuario atual, String nome, String login, Perfil perfil, char senha[])
+    60	   {
+    61	      try
+    62	      {
+    63	         autorizacao.exigirGerenciarUsuarios(atual);
+    64	         String nomeValido = validarNome(nome);
+    65	         String loginValido = validarLogin(login);
+    66	         validarPerfil(perfil);
+    67	         validarSenha(senha);
+    68	         if (usuarios.existeLogin(loginValido, 0))
+    69	            throw new ValidacaoException(LOGIN_DUPLICADO);
+    70	
+    71	         Usuario novo = new Usuario(nomeValido, loginValido, perfil);
+    72	         novo.setSenhaHash(gerador.gerarHash(senha));
+    73	         return usuarios.inserir(novo);
+    74	      }
+    75	      finally
+    76	      {
+    77	         limpar(senha);
+    78	      }
+    79	   }
+    80	
+    81	   public Usuario atualizar(Usuario atual, int id, String nome, String login, Perfil perfil)
+    82	   {
+    83	      autorizacao.exigirGerenciarUsuarios(atual);
+    84	      Usuario usuario = obter(id);
+    85	      String nomeValido = validarNome(nome);
+    86	      String loginValido = validarLogin(login);
+    87	      validarPerfil(perfil);
+    88	
+    89	      if (id == atual.getId() && perfil != usuario.getPerfil())
+    90	         throw new RegraNegocioException("Você não pode alterar o seu próprio perfil.");
+    91	      if (perfil != Perfil.ADMINISTRADOR)
+    92	         garantirOutroAdministrador(usuario);
+    93	      if (usuarios.existeLogin(loginValido, id))
+    94	         throw new ValidacaoException(LOGIN_DUPLICADO);
+    95	
+    96	      usuario.setNome(nomeValido);
+    97	      usuario.setLogin(loginValido);
+    98	      usuario.setPerfil(perfil);
+    99	      usuarios.atualizar(usuario);
+   100	      if (id == atual.getId())
+   101	      {
+   102	         atual.setNome(nomeValido);
+   103	         atual.setLogin(loginValido);
+   104	      }
+   105	      return usuario;
+   106	   }
+   107	
+   108	   public void excluir(Usuario atual, int id)
+   109	   {
+   110	      autorizacao.exigirGerenciarUsuarios(atual);
+   111	      Usuario usuario = obter(id);
+   112	      if (id == atual.getId())
+   113	         throw new RegraNegocioException("Você não pode excluir a sua própria conta.");
+   114	      garantirOutroAdministrador(usuario);
+   115	      if (usuario.getPerfil() == Perfil.AUTOR && eventos.contarDoAutor(id) > 0)
+   116	         throw new RegraNegocioException("Este autor possui eventos cadastrados. Desative a conta em vez de excluí-la.");
+   117	
+   118	      // compartilhamentos de um visualizador saem em cascata no banco
+   119	      usuarios.excluir(id);
+   120	   }
+   121	
+   122	   public void alterarSituacao(Usuario atual, int id, boolean ativo)
+   123	   {
+   124	      autorizacao.exigirGerenciarUsuarios(atual);
+   125	      Usuario usuario = obter(id);
+   126	      if (!ativo)
+   127	      {
+   128	         if (id == atual.getId())
+   129	            throw new RegraNegocioException("Você não pode desativar a sua própria conta.");
+   130	         garantirOutroAdministrador(usuario);
+   131	      }
+   132	      usuario.setAtivo(ativo);
+   133	      usuarios.atualizar(usuario);
+   134	   }
+   135	
+   136	   public void redefinirSenha(Usuario atual, int id, char novaSenha[])
+   137	   {
+   138	      try
+   139	      {
+   140	         autorizacao.exigirGerenciarUsuarios(atual);
+   141	         obter(id);
+   142	         validarSenha(novaSenha);
+   143	         usuarios.atualizarSenha(id, gerador.gerarHash(novaSenha));
+   144	      }
+   145	      finally
+   146	      {
+   147	         limpar(novaSenha);
+   148	      }
+   149	   }
+   150	
+   151	   public void alterarPropriaSenha(Usuario atual, char senhaAtual[], char novaSenha[])
+   152	   {
+   153	      try
+   154	      {
+   155	         if (!autorizacao.podeAlterarPropriaSenha(atual))
+   156	            throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);
+   157	         Usuario gravado = obter(atual.getId());
+   158	         if (!gerador.verificar(senhaAtual, gravado.getSenhaHash()))
+   159	            throw new ValidacaoException("Senha atual incorreta.");
+   160	         validarSenha(novaSenha);
+   161	         usuarios.atualizarSenha(atual.getId(), gerador.gerarHash(novaSenha));
+   162	      }
+   163	      finally
+   164	      {
+   165	         limpar(senhaAtual);
+   166	         limpar(novaSenha);
+   167	      }
+   168	   }
+   169	
+   170	   public Usuario alterarProprioNome(Usuario atual, String nome)
+   171	   {
+   172	      if (!autorizacao.podeAlterarPropriaSenha(atual))
+   173	         throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);
+   174	      String nomeValido = validarNome(nome);
+   175	      Usuario gravado = obter(atual.getId());
+   176	      gravado.setNome(nomeValido);
+   177	      usuarios.atualizar(gravado);
+   178	      atual.setNome(nomeValido);
+   179	      return gravado;
+   180	   }
+   181	
+   182	   /** Impede que a operação deixe o sistema sem nenhum administrador ativo. */
+   183	   private void garantirOutroAdministrador(Usuario alvo)
+   184	   {
+   185	      if (alvo.getPerfil() == Perfil.ADMINISTRADOR && alvo.isAtivo() && usuarios.contarAdministradoresAtivos() <= 1)
+   186	         throw new RegraNegocioException(ULTIMO_ADMINISTRADOR);
+   187	   }
+   188	
+   189	   private Usuario obter(int id)
+   190	   {
+   191	      return usuarios.buscarPorId(id).orElseThrow(() -> new NaoEncontradoException("Usuário não encontrado."));
+   192	   }
+   193	
+   194	   static String validarNome(String nome)
+   195	   {
+   196	      String limpo = nome == null ? "" : nome.trim();
+   197	      if (limpo.isEmpty())
+   198	         throw new ValidacaoException("Informe o nome.");
+   199	      if (limpo.length() > TAMANHO_MAXIMO_NOME)
+   200	         throw new ValidacaoException("O nome deve ter no máximo " + TAMANHO_MAXIMO_NOME + " caracteres.");
+   201	      return limpo;
+   202	   }
+   203	
+   204	   static String validarLogin(String login)
+   205	   {
+   206	      String limpo = login == null ? "" : login.trim();
+   207	      if (limpo.isEmpty())
+   208	         throw new ValidacaoException("Informe o login.");
+   209	      if (!PADRAO_LOGIN.matcher(limpo).matches())
+   210	         throw new ValidacaoException("Login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.");
+   211	      return limpo;
+   212	   }
+   213	
+   214	   private static void validarPerfil(Perfil perfil)
+   215	   {
+   216	      if (perfil == null)
+   217	         throw new ValidacaoException("Selecione o perfil.");
+   218	   }
+   219	
+   220	   static void validarSenha(char senha[])
+   221	   {
+   222	      if (senha == null || senha.length < TAMANHO_MINIMO_SENHA)
+   223	         throw new ValidacaoException("A senha deve ter pelo menos " + TAMANHO_MINIMO_SENHA + " caracteres.");
+   224	      if (senha.length > TAMANHO_MAXIMO_SENHA)
+   225	         throw new ValidacaoException("A senha deve ter no máximo " + TAMANHO_MAXIMO_SENHA + " caracteres.");
+   226	   }
+   227	
+   228	   private static void limpar(char senha[])
+   229	   {
+   230	      if (senha != null)
+   231	         Arrays.fill(senha, '\0');
+   232	   }
+   233	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/EntradaLimitada.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import java.io.FilterInputStream;
+     4	import java.io.IOException;
+     5	import java.io.InputStream;
+     6	
+     7	/**
+     8	 * Fluxo de entrada que falha ao passar de um limite de bytes lidos, para um
+     9	 * arquivo de importação enorme não esgotar a memória.
+    10	 */
+    11	public class EntradaLimitada extends FilterInputStream
+    12	{
+    13	   /** Lançada quando o arquivo passa do limite. */
+    14	   public static class LimiteExcedidoException extends IOException
+    15	   {
+    16	      private static final long serialVersionUID = 1L;
+    17	
+    18	      public LimiteExcedidoException()
+    19	      {
+    20	         super("Limite de tamanho do arquivo excedido.");
+    21	      }
+    22	   }
+    23	
+    24	   private long limite;
+    25	   private long lidos;
+    26	
+    27	   public EntradaLimitada(InputStream entrada, long limite)
+    28	   {
+    29	      super(entrada);
+    30	      this.limite = limite;
+    31	   }
+    32	
+    33	   @Override
+    34	   public int read() throws IOException
+    35	   {
+    36	      int valor = super.read();
+    37	      if (valor != -1)
+    38	         contar(1);
+    39	      return valor;
+    40	   }
+    41	
+    42	   @Override
+    43	   public int read(byte destino[], int deslocamento, int quantidade) throws IOException
+    44	   {
+    45	      int lidosAgora = super.read(destino, deslocamento, quantidade);
+    46	      if (lidosAgora > 0)
+    47	         contar(lidosAgora);
+    48	      return lidosAgora;
+    49	   }
+    50	
+    51	   @Override
+    52	   public long skip(long quantidade) throws IOException
+    53	   {
+    54	      long pulados = super.skip(quantidade);
+    55	      contar(pulados);
+    56	      return pulados;
+    57	   }
+    58	
+    59	   private void contar(long quantidade) throws IOException
+    60	   {
+    61	      lidos += quantidade;
+    62	      if (lidos > limite)
+    63	         throw new LimiteExcedidoException();
+    64	   }
+    65	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/EventoExportado.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import java.util.ArrayList;
+     4	import java.util.List;
+     5	
+     6	/**
+     7	 * Evento no formato de troca: dados, mídias com conteúdo e os logins dos
+     8	 * visualizadores com acesso (religados pelo login na importação).
+     9	 */
+    10	public class EventoExportado
+    11	{
+    12	   private String nome;
+    13	   private String data;
+    14	   private String local;
+    15	   private String descricao;
+    16	   private List<MidiaExportada> midias;
+    17	   private List<String> loginsCompartilhados;
+    18	
+    19	   public EventoExportado(String nome, String data, String local, String descricao)
+    20	   {
+    21	      this.nome = nome;
+    22	      this.data = data;
+    23	      this.local = local;
+    24	      this.descricao = descricao;
+    25	      this.midias = new ArrayList<>();
+    26	      this.loginsCompartilhados = new ArrayList<>();
+    27	   }
+    28	
+    29	   public String getNome()
+    30	   {
+    31	      return nome;
+    32	   }
+    33	
+    34	   public void setNome(String nome)
+    35	   {
+    36	      this.nome = nome;
+    37	   }
+    38	
+    39	   /** Data em ISO (yyyy-MM-dd). */
+    40	   public String getData()
+    41	   {
+    42	      return data;
+    43	   }
+    44	
+    45	   public void setData(String data)
+    46	   {
+    47	      this.data = data;
+    48	   }
+    49	
+    50	   public String getLocal()
+    51	   {
+    52	      return local;
+    53	   }
+    54	
+    55	   public void setLocal(String local)
+    56	   {
+    57	      this.local = local;
+    58	   }
+    59	
+    60	   public String getDescricao()
+    61	   {
+    62	      return descricao;
+    63	   }
+    64	
+    65	   public void setDescricao(String descricao)
+    66	   {
+    67	      this.descricao = descricao;
+    68	   }
+    69	
+    70	   public List<MidiaExportada> getMidias()
+    71	   {
+    72	      return midias;
+    73	   }
+    74	
+    75	   public List<String> getLoginsCompartilhados()
+    76	   {
+    77	      return loginsCompartilhados;
+    78	   }
+    79	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/Exportador.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import java.io.IOException;
+     4	import java.io.InputStream;
+     5	import java.io.OutputStream;
+     6	import java.util.List;
+     7	
+     8	/**
+     9	 * Formato de exportação/importação de eventos. O ExportacaoService recebe um
+    10	 * Exportador sem saber qual é (como o laço que chamava mostrar() sem saber a
+    11	 * forma): JSON em texto ou binário próprio.
+    12	 *
+    13	 * O arquivo importado é entrada não confiável: qualquer problema de estrutura
+    14	 * resulta em ValidacaoException com {@link #ARQUIVO_INVALIDO}.
+    15	 */
+    16	public interface Exportador
+    17	{
+    18	   String ARQUIVO_INVALIDO = "Arquivo de importação inválido ou corrompido.";
+    19	   String ARQUIVO_GRANDE = "O arquivo de importação passa do limite de 1 GB.";
+    20	   long TAMANHO_MAXIMO_ARQUIVO = 1L * 1024 * 1024 * 1024;
+    21	   int MAXIMO_EVENTOS = 10000;
+    22	   int MAXIMO_MIDIAS_POR_EVENTO = 1000;
+    23	   int MAXIMO_COMPARTILHAMENTOS = 10000;
+    24	
+    25	   /** Grava os eventos na saída; não fecha a saída. */
+    26	   void exportar(List<EventoExportado> eventos, OutputStream saida) throws IOException;
+    27	
+    28	   /** Lê e valida a estrutura do arquivo; as regras de negócio ficam no service. */
+    29	   List<EventoExportado> importar(InputStream entrada) throws IOException;
+    30	
+    31	   /** Extensão do arquivo, sem ponto. */
+    32	   String getExtensao();
+    33	
+    34	   /** Descrição para o seletor de arquivos. */
+    35	   String getDescricao();
+    36	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/ExportadorBinario.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import java.io.BufferedInputStream;
+     4	import java.io.BufferedOutputStream;
+     5	import java.io.DataInputStream;
+     6	import java.io.DataOutputStream;
+     7	import java.io.EOFException;
+     8	import java.io.IOException;
+     9	import java.io.InputStream;
+    10	import java.io.OutputStream;
+    11	import java.io.UTFDataFormatException;
+    12	import java.nio.charset.StandardCharsets;
+    13	import java.util.ArrayList;
+    14	import java.util.List;
+    15	
+    16	import br.edu.faeterj.eventos.entity.TipoMidia;
+    17	import br.edu.faeterj.eventos.entity.Video;
+    18	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    19	
+    20	/**
+    21	 * Exportação em binário próprio (.gevt), escrito com DataOutputStream.
+    22	 * Não usa a serialização nativa do Java (ObjectInputStream), que é uma
+    23	 * vulnerabilidade conhecida de desserialização (CWE-502).
+    24	 *
+    25	 * <pre>
+    26	 * cabeçalho:  "GEVT" (4 bytes) | versão (int) | quantidade de eventos (int)
+    27	 * por evento: nome (UTF) | data ISO (UTF) | local (UTF) | descrição (UTF, vazia = sem) |
+    28	 *             qtd mídias (int) | [tipo (UTF) | nome (UTF) | mime (UTF) | tamanho (long) | bytes]
+    29	 *             qtd compartilhamentos (int) | [login (UTF)]
+    30	 * </pre>
+    31	 *
+    32	 * Na leitura: confere assinatura e versão, rejeita quantidades e tamanhos
+    33	 * negativos ou acima dos limites, fim de arquivo antecipado e bytes sobrando.
+    34	 */
+    35	public class ExportadorBinario implements Exportador
+    36	{
+    37	   public static final String ASSINATURA = "GEVT";
+    38	   public static final int VERSAO = 1;
+    39	
+    40	   @Override
+    41	   public String getExtensao()
+    42	   {
+    43	      return "gevt";
+    44	   }
+    45	
+    46	   @Override
+    47	   public String getDescricao()
+    48	   {
+    49	      return "Binário do Gerenciador de Eventos (*.gevt)";
+    50	   }
+    51	
+    52	   @Override
+    53	   public void exportar(List<EventoExportado> eventos, OutputStream saida) throws IOException
+    54	   {
+    55	      DataOutputStream dados = new DataOutputStream(new BufferedOutputStream(saida));
+    56	      dados.write(ASSINATURA.getBytes(StandardCharsets.US_ASCII));
+    57	      dados.writeInt(VERSAO);
+    58	      dados.writeInt(eventos.size());
+    59	      for (EventoExportado evento : eventos)
+    60	      {
+    61	         dados.writeUTF(evento.getNome());
+    62	         dados.writeUTF(evento.getData());
+    63	         dados.writeUTF(evento.getLocal());
+    64	         dados.writeUTF(evento.getDescricao() == null ? "" : evento.getDescricao());
+    65	
+    66	         dados.writeInt(evento.getMidias().size());
+    67	         for (MidiaExportada midia : evento.getMidias())
+    68	         {
+    69	            dados.writeUTF(midia.getTipo().name());
+    70	            dados.writeUTF(midia.getNomeOriginal());
+    71	            dados.writeUTF(midia.getTipoMime());
+    72	            dados.writeLong(midia.getConteudo().length);
+    73	            dados.write(midia.getConteudo());
+    74	         }
+    75	
+    76	         dados.writeInt(evento.getLoginsCompartilhados().size());
+    77	         for (String login : evento.getLoginsCompartilhados())
+    78	            dados.writeUTF(login);
+    79	      }
+    80	      dados.flush();
+    81	   }
+    82	
+    83	   @Override
+    84	   public List<EventoExportado> importar(InputStream entrada) throws IOException
+    85	   {
+    86	      DataInputStream dados = new DataInputStream(new BufferedInputStream(new EntradaLimitada(entrada, TAMANHO_MAXIMO_ARQUIVO)));
+    87	      try
+    88	      {
+    89	         byte assinatura[] = new byte[ASSINATURA.length()];
+    90	         dados.readFully(assinatura);
+    91	         if (!ASSINATURA.equals(new String(assinatura, StandardCharsets.US_ASCII)) || dados.readInt() != VERSAO)
+    92	            throw invalido();
+    93	
+    94	         int quantidadeEventos = lerQuantidade(dados, MAXIMO_EVENTOS);
+    95	         List<EventoExportado> eventos = new ArrayList<>();
+    96	         for (int i = 0; i < quantidadeEventos; i++)
+    97	            eventos.add(lerEvento(dados));
+    98	
+    99	         if (dados.read() != -1)
+   100	            throw invalido();
+   101	         return eventos;
+   102	      }
+   103	      catch (EntradaLimitada.LimiteExcedidoException e)
+   104	      {
+   105	         throw new ValidacaoException(ARQUIVO_GRANDE);
+   106	      }
+   107	      catch (EOFException | UTFDataFormatException | IllegalArgumentException e)
+   108	      {
+   109	         // fim antecipado, texto corrompido ou tipo de mídia desconhecido
+   110	         throw invalido();
+   111	      }
+   112	   }
+   113	
+   114	   private static EventoExportado lerEvento(DataInputStream dados) throws IOException
+   115	   {
+   116	      String nome = dados.readUTF();
+   117	      String data = dados.readUTF();
+   118	      String local = dados.readUTF();
+   119	      String descricao = dados.readUTF();
+   120	      EventoExportado evento = new EventoExportado(nome, data, local, descricao.isEmpty() ? null : descricao);
+   121	
+   122	      int quantidadeMidias = lerQuantidade(dados, MAXIMO_MIDIAS_POR_EVENTO);
+   123	      for (int i = 0; i < quantidadeMidias; i++)
+   124	      {
+   125	         TipoMidia tipo = TipoMidia.valueOf(dados.readUTF());
+   126	         String nomeOriginal = dados.readUTF();
+   127	         String mime = dados.readUTF();
+   128	         long tamanho = dados.readLong();
+   129	         if (tamanho <= 0 || tamanho > Video.TAMANHO_MAXIMO)
+   130	            throw invalido();
+   131	         byte conteudo[] = new byte[(int) tamanho];
+   132	         dados.readFully(conteudo);
+   133	         evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));
+   134	      }
+   135	
+   136	      int quantidadeLogins = lerQuantidade(dados, MAXIMO_COMPARTILHAMENTOS);
+   137	      for (int i = 0; i < quantidadeLogins; i++)
+   138	         evento.getLoginsCompartilhados().add(dados.readUTF());
+   139	      return evento;
+   140	   }
+   141	
+   142	   private static int lerQuantidade(DataInputStream dados, int maximo) throws IOException
+   143	   {
+   144	      int quantidade = dados.readInt();
+   145	      if (quantidade < 0 || quantidade > maximo)
+   146	         throw invalido();
+   147	      return quantidade;
+   148	   }
+   149	
+   150	   private static ValidacaoException invalido()
+   151	   {
+   152	      return new ValidacaoException(ARQUIVO_INVALIDO);
+   153	   }
+   154	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/ExportadorJson.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import java.io.IOException;
+     4	import java.io.InputStream;
+     5	import java.io.InputStreamReader;
+     6	import java.io.OutputStream;
+     7	import java.io.OutputStreamWriter;
+     8	import java.io.Reader;
+     9	import java.nio.charset.StandardCharsets;
+    10	import java.security.MessageDigest;
+    11	import java.security.NoSuchAlgorithmException;
+    12	import java.util.ArrayList;
+    13	import java.util.Base64;
+    14	import java.util.HexFormat;
+    15	import java.util.List;
+    16	
+    17	import com.google.gson.JsonArray;
+    18	import com.google.gson.JsonElement;
+    19	import com.google.gson.JsonObject;
+    20	import com.google.gson.JsonParseException;
+    21	import com.google.gson.JsonParser;
+    22	import com.google.gson.JsonPrimitive;
+    23	import com.google.gson.Strictness;
+    24	import com.google.gson.stream.JsonReader;
+    25	import com.google.gson.stream.JsonToken;
+    26	import com.google.gson.stream.JsonWriter;
+    27	
+    28	import br.edu.faeterj.eventos.entity.TipoMidia;
+    29	import br.edu.faeterj.eventos.entity.Video;
+    30	import br.edu.faeterj.eventos.exception.ValidacaoException;
+    31	
+    32	/**
+    33	 * Exportação em texto (JSON, UTF-8), legível e versionado. As mídias vão em
+    34	 * Base64 com tamanho e SHA-256, conferidos na importação.
+    35	 *
+    36	 * <pre>
+    37	 * { "formato": "gerenciador-eventos", "versao": 1, "eventos": [
+    38	 *    { "nome": ..., "data": "2026-12-20", "local": ..., "descricao": ...,
+    39	 *      "midias": [ { "tipo": "IMAGEM", "nomeOriginal": ..., "tipoMime": ...,
+    40	 *                    "tamanho": 123, "sha256": ..., "conteudoBase64": ... } ],
+    41	 *      "compartilhadoCom": [ "visu1" ] } ] }
+    42	 * </pre>
+    43	 */
+    44	public class ExportadorJson implements Exportador
+    45	{
+    46	   public static final String FORMATO = "gerenciador-eventos";
+    47	   public static final int VERSAO = 1;
+    48	
+    49	   @Override
+    50	   public String getExtensao()
+    51	   {
+    52	      return "json";
+    53	   }
+    54	
+    55	   @Override
+    56	   public String getDescricao()
+    57	   {
+    58	      return "Texto JSON (*.json)";
+    59	   }
+    60	
+    61	   @Override
+    62	   public void exportar(List<EventoExportado> eventos, OutputStream saida) throws IOException
+    63	   {
+    64	      JsonWriter escritor = new JsonWriter(new OutputStreamWriter(saida, StandardCharsets.UTF_8));
+    65	      escritor.setIndent("  ");
+    66	      escritor.setHtmlSafe(false);
+    67	      escritor.beginObject();
+    68	      escritor.name("formato").value(FORMATO);
+    69	      escritor.name("versao").value(VERSAO);
+    70	      escritor.name("eventos").beginArray();
+    71	      for (EventoExportado evento : eventos)
+    72	         escreverEvento(escritor, evento);
+    73	      escritor.endArray();
+    74	      escritor.endObject();
+    75	      escritor.flush();
+    76	   }
+    77	
+    78	   private static void escreverEvento(JsonWriter escritor, EventoExportado evento) throws IOException
+    79	   {
+    80	      escritor.beginObject();
+    81	      escritor.name("nome").value(evento.getNome());
+    82	      escritor.name("data").value(evento.getData());
+    83	      escritor.name("local").value(evento.getLocal());
+    84	      if (evento.getDescricao() != null)
+    85	         escritor.name("descricao").value(evento.getDescricao());
+    86	      escritor.name("midias").beginArray();
+    87	      for (MidiaExportada midia : evento.getMidias())
+    88	      {
+    89	         escritor.beginObject();
+    90	         escritor.name("tipo").value(midia.getTipo().name());
+    91	         escritor.name("nomeOriginal").value(midia.getNomeOriginal());
+    92	         escritor.name("tipoMime").value(midia.getTipoMime());
+    93	         escritor.name("tamanho").value(midia.getConteudo().length);
+    94	         escritor.name("sha256").value(sha256(midia.getConteudo()));
+    95	         escritor.name("conteudoBase64").value(Base64.getEncoder().encodeToString(midia.getConteudo()));
+    96	         escritor.endObject();
+    97	      }
+    98	      escritor.endArray();
+    99	      escritor.name("compartilhadoCom").beginArray();
+   100	      for (String login : evento.getLoginsCompartilhados())
+   101	         escritor.value(login);
+   102	      escritor.endArray();
+   103	      escritor.endObject();
+   104	   }
+   105	
+   106	   @Override
+   107	   public List<EventoExportado> importar(InputStream entrada) throws IOException
+   108	   {
+   109	      Reader leitor = new InputStreamReader(new EntradaLimitada(entrada, TAMANHO_MAXIMO_ARQUIVO), StandardCharsets.UTF_8);
+   110	      try
+   111	      {
+   112	         JsonReader leitorJson = new JsonReader(leitor);
+   113	         leitorJson.setStrictness(Strictness.STRICT);
+   114	         JsonElement raiz = JsonParser.parseReader(leitorJson);
+   115	         if (leitorJson.peek() != JsonToken.END_DOCUMENT)
+   116	            throw invalido();
+   117	         return lerRaiz(raiz);
+   118	      }
+   119	      catch (JsonParseException e)
+   120	      {
+   121	         if (e.getCause() instanceof EntradaLimitada.LimiteExcedidoException)
+   122	            throw new ValidacaoException(ARQUIVO_GRANDE);
+   123	         throw invalido();
+   124	      }
+   125	      catch (EntradaLimitada.LimiteExcedidoException e)
+   126	      {
+   127	         throw new ValidacaoException(ARQUIVO_GRANDE);
+   128	      }
+   129	      catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException | ClassCastException e)
+   130	      {
+   131	         // tipos errados (número no lugar de texto, Base64 inválido, enum desconhecido...)
+   132	         throw invalido();
+   133	      }
+   134	   }
+   135	
+   136	   private static List<EventoExportado> lerRaiz(JsonElement raiz)
+   137	   {
+   138	      if (!raiz.isJsonObject())
+   139	         throw invalido();
+   140	      JsonObject objeto = raiz.getAsJsonObject();
+   141	      if (!FORMATO.equals(texto(objeto, "formato", true)) || inteiro(objeto, "versao") != VERSAO)
+   142	         throw invalido();
+   143	
+   144	      JsonArray lista = lista(objeto, "eventos", true, MAXIMO_EVENTOS);
+   145	      List<EventoExportado> eventos = new ArrayList<>();
+   146	      for (JsonElement elemento : lista)
+   147	         eventos.add(lerEvento(objetoDe(elemento)));
+   148	      return eventos;
+   149	   }
+   150	
+   151	   private static EventoExportado lerEvento(JsonObject objeto)
+   152	   {
+   153	      EventoExportado evento = new EventoExportado(texto(objeto, "nome", true), texto(objeto, "data", true),
+   154	         texto(objeto, "local", true), texto(objeto, "descricao", false));
+   155	
+   156	      JsonArray midias = lista(objeto, "midias", false, MAXIMO_MIDIAS_POR_EVENTO);
+   157	      if (midias != null)
+   158	      {
+   159	         for (JsonElement elemento : midias)
+   160	            evento.getMidias().add(lerMidia(objetoDe(elemento)));
+   161	      }
+   162	
+   163	      JsonArray logins = lista(objeto, "compartilhadoCom", false, MAXIMO_COMPARTILHAMENTOS);
+   164	      if (logins != null)
+   165	      {
+   166	         for (JsonElement elemento : logins)
+   167	         {
+   168	            if (!elemento.isJsonPrimitive() || !elemento.getAsJsonPrimitive().isString())
+   169	               throw invalido();
+   170	            evento.getLoginsCompartilhados().add(elemento.getAsString());
+   171	         }
+   172	      }
+   173	      return evento;
+   174	   }
+   175	
+   176	   private static MidiaExportada lerMidia(JsonObject objeto)
+   177	   {
+   178	      TipoMidia tipo = TipoMidia.valueOf(texto(objeto, "tipo", true));
+   179	      String nome = texto(objeto, "nomeOriginal", true);
+   180	      String mime = texto(objeto, "tipoMime", true);
+   181	      JsonElement tamanhoJson = objeto.get("tamanho");
+   182	      if (tamanhoJson == null || !tamanhoJson.isJsonPrimitive() || !tamanhoJson.getAsJsonPrimitive().isNumber())
+   183	         throw invalido();
+   184	      long tamanho = tamanhoJson.getAsLong();
+   185	      if (tamanho <= 0 || tamanho > Video.TAMANHO_MAXIMO)
+   186	         throw invalido();
+   187	
+   188	      byte conteudo[] = Base64.getDecoder().decode(texto(objeto, "conteudoBase64", true));
+   189	      if (conteudo.length != tamanho || !sha256(conteudo).equals(texto(objeto, "sha256", true)))
+   190	         throw invalido();
+   191	      return new MidiaExportada(tipo, nome, mime, conteudo);
+   192	   }
+   193	
+   194	   private static String texto(JsonObject objeto, String campo, boolean obrigatorio)
+   195	   {
+   196	      JsonElement elemento = objeto.get(campo);
+   197	      if (elemento == null || elemento.isJsonNull())
+   198	      {
+   199	         if (obrigatorio)
+   200	            throw invalido();
+   201	         return null;
+   202	      }
+   203	      if (!elemento.isJsonPrimitive() || !elemento.getAsJsonPrimitive().isString())
+   204	         throw invalido();
+   205	      return elemento.getAsString();
+   206	   }
+   207	
+   208	   private static int inteiro(JsonObject objeto, String campo)
+   209	   {
+   210	      JsonElement elemento = objeto.get(campo);
+   211	      if (elemento == null || !elemento.isJsonPrimitive())
+   212	         throw invalido();
+   213	      JsonPrimitive primitivo = elemento.getAsJsonPrimitive();
+   214	      if (!primitivo.isNumber())
+   215	         throw invalido();
+   216	      return primitivo.getAsInt();
+   217	   }
+   218	
+   219	   private static JsonArray lista(JsonObject objeto, String campo, boolean obrigatorio, int maximo)
+   220	   {
+   221	      JsonElement elemento = objeto.get(campo);
+   222	      if (elemento == null || elemento.isJsonNull())
+   223	      {
+   224	         if (obrigatorio)
+   225	            throw invalido();
+   226	         return null;
+   227	      }
+   228	      if (!elemento.isJsonArray() || elemento.getAsJsonArray().size() > maximo)
+   229	         throw invalido();
+   230	      return elemento.getAsJsonArray();
+   231	   }
+   232	
+   233	   private static JsonObject objetoDe(JsonElement elemento)
+   234	   {
+   235	      if (!elemento.isJsonObject())
+   236	         throw invalido();
+   237	      return elemento.getAsJsonObject();
+   238	   }
+   239	
+   240	   private static ValidacaoException invalido()
+   241	   {
+   242	      return new ValidacaoException(ARQUIVO_INVALIDO);
+   243	   }
+   244	
+   245	   static String sha256(byte conteudo[])
+   246	   {
+   247	      try
+   248	      {
+   249	         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
+   250	      }
+   251	      catch (NoSuchAlgorithmException e)
+   252	      {
+   253	         throw new IllegalStateException("SHA-256 indisponível na JVM.", e);
+   254	      }
+   255	   }
+   256	}
+
+===== src/main/java/br/edu/faeterj/eventos/service/exportacao/MidiaExportada.java =====
+     1	package br.edu.faeterj.eventos.service.exportacao;
+     2	
+     3	import br.edu.faeterj.eventos.entity.TipoMidia;
+     4	
+     5	/**
+     6	 * Mídia no formato de troca, com o conteúdo binário completo.
+     7	 */
+     8	public class MidiaExportada
+     9	{
+    10	   private TipoMidia tipo;
+    11	   private String nomeOriginal;
+    12	   private String tipoMime;
+    13	   private byte conteudo[];
+    14	
+    15	   public MidiaExportada(TipoMidia tipo, String nomeOriginal, String tipoMime, byte conteudo[])
+    16	   {
+    17	      this.tipo = tipo;
+    18	      this.nomeOriginal = nomeOriginal;
+    19	      this.tipoMime = tipoMime;
+    20	      this.conteudo = conteudo;
+    21	   }
+    22	
+    23	   public TipoMidia getTipo()
+    24	   {
+    25	      return tipo;
+    26	   }
+    27	
+    28	   public String getNomeOriginal()
+    29	   {
+    30	      return nomeOriginal;
+    31	   }
+    32	
+    33	   public String getTipoMime()
+    34	   {
+    35	      return tipoMime;
+    36	   }
+    37	
+    38	   public byte[] getConteudo()
+    39	   {
+    40	      return conteudo;
+    41	   }
+    42	}

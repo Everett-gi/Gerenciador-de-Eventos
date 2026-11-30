@@ -52,7 +52,7 @@ class UsuarioServiceTest
       admin = usuario(1, "Administrador", "admin", Perfil.ADMINISTRADOR);
       autor1 = usuario(2, "Ana Autora", "autor1", Perfil.AUTOR);
       visu1 = usuario(4, "Carla", "visu1", Perfil.VISUALIZADOR);
-      admin.setSenhaHash(gerador.gerarHash("Demo@2026".toCharArray()));
+      when(usuarios.buscarSenhaHash(1)).thenReturn(Optional.of(gerador.gerarHash("Demo@2026".toCharArray())));
       when(usuarios.buscarPorId(1)).thenReturn(Optional.of(admin));
       when(usuarios.buscarPorId(2)).thenReturn(Optional.of(autor1));
       when(usuarios.buscarPorId(4)).thenReturn(Optional.of(visu1));
@@ -261,7 +261,7 @@ class UsuarioServiceTest
    @Test
    void qualquerPerfilAlteraAPropriaSenha()
    {
-      visu1.setSenhaHash(gerador.gerarHash("Demo@2026".toCharArray()));
+      when(usuarios.buscarSenhaHash(4)).thenReturn(Optional.of(gerador.gerarHash("Demo@2026".toCharArray())));
 
       servico.alterarPropriaSenha(visu1, "Demo@2026".toCharArray(), "OutraSenha9".toCharArray());
 

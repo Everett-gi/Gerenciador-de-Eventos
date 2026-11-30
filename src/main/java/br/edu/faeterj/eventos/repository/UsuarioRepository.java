@@ -9,9 +9,15 @@ import br.edu.faeterj.eventos.entity.Usuario;
 /**
  * Persistência de usuários. Não aplica regras de negócio nem permissões:
  * isso é papel do UsuarioService.
+ *
+ * O hash da senha só é lido em buscarPorLogin (autenticação) e em
+ * buscarSenhaHash (troca de senha); as demais consultas devolvem o usuário sem ele.
  */
 public interface UsuarioRepository
 {
+   /** Hash da senha gravado para o usuário, usado só para conferir a senha atual. */
+   Optional<String> buscarSenhaHash(int id);
+
    /** Grava um novo usuário e devolve-o com id e data de criação. */
    Usuario inserir(Usuario usuario);
 
