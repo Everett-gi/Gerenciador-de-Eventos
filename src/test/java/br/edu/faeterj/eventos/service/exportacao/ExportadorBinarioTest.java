@@ -94,6 +94,18 @@ class ExportadorBinarioTest
    }
 
    @Test
+   void somaDasMidiasAcimaDoLimiteRejeitadaAntesDeAlocar() throws Exception
+   {
+      byte arquivo[] = exportar(DadosExportacao.exemplo());
+      ExportadorBinario comLimitePequeno = new ExportadorBinario(20);
+
+      assertThatThrownBy(() -> comLimitePequeno.importar(new ByteArrayInputStream(arquivo)))
+         .isInstanceOf(ValidacaoException.class)
+         .hasMessage(Exportador.MIDIAS_DEMAIS);
+      assertThat(new ExportadorBinario(25).importar(new ByteArrayInputStream(arquivo))).hasSize(2);
+   }
+
+   @Test
    void lixoDepoisDoFimRejeitado() throws Exception
    {
       byte arquivo[] = exportar(DadosExportacao.exemplo());

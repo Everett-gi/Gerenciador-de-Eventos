@@ -30,12 +30,26 @@ import br.edu.faeterj.eventos.exception.ValidacaoException;
  * </pre>
  *
  * Na leitura: confere assinatura e versão, rejeita quantidades e tamanhos
- * negativos ou acima dos limites, fim de arquivo antecipado e bytes sobrando.
+ * negativos ou acima dos limites (inclusive a soma das mídias, conferida antes de
+ * alocar cada uma), fim de arquivo antecipado e bytes sobrando.
  */
 public class ExportadorBinario implements Exportador
 {
    public static final String ASSINATURA = "GEVT";
    public static final int VERSAO = 1;
+
+   private long maximoBytesMidias;
+
+   public ExportadorBinario()
+   {
+      this(MAXIMO_BYTES_MIDIAS);
+   }
+
+   /** Teto da soma das mídias ajustável (usado nos testes). */
+   ExportadorBinario(long maximoBytesMidias)
+   {
+      this.maximoBytesMidias = maximoBytesMidias;
+   }
 
    @Override
    public String getExtensao()
@@ -93,8 +107,9 @@ public class ExportadorBinario implements Exportador
 
          int quantidadeEventos = lerQuantidade(dados, MAXIMO_EVENTOS);
          List<EventoExportado> eventos = new ArrayList<>();
+         long totalMidias[] = { 0 };
          for (int i = 0; i < quantidadeEventos; i++)
-            eventos.add(lerEvento(dados));
+            eventos.add(lerEvento(dados, totalMidias));
 
          if (dados.read() != -1)
             throw invalido();
@@ -111,7 +126,7 @@ public class ExportadorBinario implements Exportador
       }
    }
 
-   private static EventoExportado lerEvento(DataInputStream dados) throws IOException
+   private EventoExportado lerEvento(DataInputStream dados, long totalMidias[]) throws IOException
    {
       String nome = dados.readUTF();
       String data = dados.readUTF();
@@ -128,6 +143,9 @@ public class ExportadorBinario implements Exportador
          long tamanho = dados.readLong();
          if (tamanho <= 0 || tamanho > Video.TAMANHO_MAXIMO)
             throw invalido();
+         totalMidias[0] += tamanho;
+         if (totalMidias[0] > maximoBytesMidias)
+            throw new ValidacaoException(MIDIAS_DEMAIS);
          byte conteudo[] = new byte[(int) tamanho];
          dados.readFully(conteudo);
          evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));

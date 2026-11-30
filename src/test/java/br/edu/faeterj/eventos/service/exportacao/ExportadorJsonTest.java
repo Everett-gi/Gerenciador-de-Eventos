@@ -88,6 +88,35 @@ class ExportadorJsonTest
    }
 
    @Test
+   void somaDasMidiasAcimaDoLimiteRejeitada() throws Exception
+   {
+      byte arquivo[] = exportar(DadosExportacao.exemplo());
+      ExportadorJson comLimitePequeno = new ExportadorJson(20);
+
+      assertThatThrownBy(() -> comLimitePequeno.importar(new ByteArrayInputStream(arquivo)))
+         .isInstanceOf(ValidacaoException.class)
+         .hasMessage(Exportador.MIDIAS_DEMAIS);
+      assertThat(new ExportadorJson(25).importar(new ByteArrayInputStream(arquivo))).hasSize(2);
+   }
+
+   @Test
+   void cabecalhoPrecisaVirAntesDosEventos()
+   {
+      String json = "{\"eventos\":[],\"formato\":\"gerenciador-eventos\",\"versao\":1}";
+
+      assertInvalido(json.getBytes(StandardCharsets.UTF_8));
+   }
+
+   @Test
+   void camposDesconhecidosSaoIgnorados() throws Exception
+   {
+      String json = "{\"formato\":\"gerenciador-eventos\",\"versao\":1,\"geradoPor\":{\"app\":\"x\"},"
+         + "\"eventos\":[{\"nome\":\"Festa\",\"data\":\"2026-05-01\",\"local\":\"Rio\",\"extra\":[1,2]}]}";
+
+      assertThat(exportador.importar(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)))).hasSize(1);
+   }
+
+   @Test
    void eventoSemMidiasNemCompartilhamentosAceito() throws Exception
    {
       String json = "{\"formato\":\"gerenciador-eventos\",\"versao\":1,\"eventos\":[{\"nome\":\"Festa\",\"data\":\"2026-05-01\",\"local\":\"Rio\"}]}";

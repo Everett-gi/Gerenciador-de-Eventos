@@ -17,7 +17,10 @@ public interface Exportador
 {
    String ARQUIVO_INVALIDO = "Arquivo de importação inválido ou corrompido.";
    String ARQUIVO_GRANDE = "O arquivo de importação passa do limite de 1 GB.";
+   String MIDIAS_DEMAIS = "As mídias do arquivo passam do limite total de 512 MB por importação.";
    long TAMANHO_MAXIMO_ARQUIVO = 1L * 1024 * 1024 * 1024;
+   /** Teto da soma das mídias de uma importação, para não esgotar a memória (a importação é atômica). */
+   long MAXIMO_BYTES_MIDIAS = 512L * 1024 * 1024;
    int MAXIMO_EVENTOS = 10000;
    int MAXIMO_MIDIAS_POR_EVENTO = 1000;
    int MAXIMO_COMPARTILHAMENTOS = 10000;
