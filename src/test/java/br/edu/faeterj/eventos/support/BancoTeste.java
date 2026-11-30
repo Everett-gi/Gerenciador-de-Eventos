@@ -4,6 +4,7 @@ import java.nio.file.Path;
 
 import br.edu.faeterj.eventos.config.Configuracao;
 import br.edu.faeterj.eventos.config.Conexao;
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
 import br.edu.faeterj.eventos.config.InicializadorBanco;
 
 /**
@@ -22,6 +23,14 @@ public final class BancoTeste
    public static Configuracao configuracao(Path diretorio)
    {
       return new Configuracao(diretorio, ITERACOES_TESTE);
+   }
+
+   /** Aplicação completa (sem tela) num banco novo, já com os dados de demonstração. */
+   public static ContextoAplicacao criarContexto(Path diretorio)
+   {
+      ContextoAplicacao contexto = new ContextoAplicacao(configuracao(diretorio));
+      contexto.inicializarBanco(false);
+      return contexto;
    }
 
    /** Conexão com o schema já aplicado. */
