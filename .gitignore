@@ -36,3 +36,6 @@ Thumbs.db
 
 # Área de trabalho dos agentes (superpowers)
 .superpowers/
+
+# Worktrees temporários dos subagentes do Claude Code
+.claude/worktrees/
