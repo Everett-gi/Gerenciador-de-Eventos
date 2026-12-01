@@ -80,11 +80,19 @@ Os dois instaladores foram gerados de novo depois dessas correções, com a mesm
 
 ## 4. Reinstalação do `.deb` corrigido e desinstalação
 
-PENDENTE: exige `sudo` no WSL (o usuário roda os comandos).
+Feita em 01/12/2026 pelo autor (exige `sudo`), com o `.deb` gerado do código final; resultado conferido pelo
+agente em `/var/log/dpkg.log` e `/var/log/apt/term.log`.
 
 ```bash
 sudo apt install -y "/mnt/c/dev/Gerenciador de eventos/entrega/instalador/gerenciador-eventos_1.0.0_amd64.deb"
-dpkg -l gerenciador-eventos          # esperado: ii
 sudo apt remove -y gerenciador-eventos
-ls ~/.gerenciador-eventos            # esperado: dados preservados
 ```
+
+| Passo | Resultado |
+|---|---|
+| Instalar por cima do pacote meio configurado (seção 3.1) | O `prerm` antigo falhou de novo (`xdg-desktop-menu`, código 3); o `dpkg` usou o do pacote novo ("trying script from the new package instead ... it looks like that went OK") e seguiu. O `postinst` novo mostrou "Aviso: menu de aplicativos não encontrado; atalho copiado para /usr/share/applications." e o pacote terminou no estado `installed` (`ii`) |
+| Desinstalar (`apt remove`) | Sem erro: "Removing gerenciador-eventos (1.0.0) ...". `/opt/gerenciador-eventos` e o atalho em `/usr/share/applications` foram removidos. O `dpkg` deixa o registro `rc` (removido, configuração residual), normal no `remove`; `sudo apt purge gerenciador-eventos` apaga esse registro |
+| Dados do usuário | `~/.gerenciador-eventos` preservada (`eventos.db`, `logs/`, `tmp/`), como documentado no README |
+
+Com isso o `.deb` instala, atualiza um pacote quebrado da versão anterior e desinstala sem erro também em sistemas
+sem menu de aplicativos, como o Ubuntu do WSL.
