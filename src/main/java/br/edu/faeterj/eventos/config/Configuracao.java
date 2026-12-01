@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Properties;
 
 import br.edu.faeterj.eventos.security.GeradorHashSenha;
@@ -85,11 +87,22 @@ public class Configuracao
          Files.createDirectories(getDiretorioDados());
          Files.createDirectories(getDiretorioLogs());
          Files.createDirectories(getDiretorioTemporario());
+         restringirAoDono(getDiretorioDados());
       }
       catch (IOException e)
       {
          throw new UncheckedIOException("Não foi possível criar a pasta de dados " + diretorioDados, e);
       }
+   }
+
+   /**
+    * Em sistemas POSIX (Linux), só o dono entra na pasta de dados: banco, logs e vídeos temporários
+    * ficam fora do alcance de outras contas do computador. No Windows a pasta do usuário já é privada.
+    */
+   private static void restringirAoDono(Path pasta) throws IOException
+   {
+      if (Files.getFileStore(pasta).supportsFileAttributeView(PosixFileAttributeView.class))
+         Files.setPosixFilePermissions(pasta, PosixFilePermissions.fromString("rwx------"));
    }
 
    public Path getDiretorioDados()

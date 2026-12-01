@@ -7,6 +7,10 @@
 
 set -e
 
+# Rodam como root: PATH fixo, para não executar ferramentas de um PATH herdado (auditoria 2, A-12).
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
 ATALHO=/opt/gerenciador-eventos/lib/gerenciador-eventos-GerenciadorEventos.desktop
 
 case "$1" in
