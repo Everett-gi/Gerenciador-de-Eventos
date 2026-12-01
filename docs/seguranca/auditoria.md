@@ -70,7 +70,7 @@ Depois das correções e exclusões: **0 apontamentos** (`mvn verify -Pseguranca
 
 | Verificação | Resultado | Onde |
 |---|---|---|
-| Desserialização nativa (`ObjectInputStream`, CWE-502) | Não usada | `git grep ObjectInputStream` vazio; formato binário próprio com `DataInputStream` |
+| Desserialização nativa (`ObjectInputStream`, CWE-502) | Não usada | `git grep -n "new ObjectInputStream" -- src/main` vazio (o nome só aparece no comentário que explica a decisão); formato binário próprio com `DataInputStream` |
 | Mensagens de erro ao usuário | Sem stack trace nem detalhe técnico | `Mensagens` (teste `ComponentesTest#erroInesperadoNaoVazaDetalheTecnico`); detalhe vai para o log |
 | Enumeração de logins | Mesma mensagem para login inexistente, senha errada e conta inativa; tempo semelhante (hash fictício) | `AutenticacaoServiceTest`, `CaixaPretaIT` CB-02 a CB-04 |
 | Força bruta no login | Bloqueio de 5 minutos após 5 falhas | `ControleTentativasTest`, `CaixaPretaIT#cb42` |

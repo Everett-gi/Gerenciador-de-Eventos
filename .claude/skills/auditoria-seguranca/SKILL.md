@@ -37,8 +37,8 @@ python scripts/seguranca/verificar-dependencias-osv.py        # gera docs/relato
 git grep -nIiE "(password|senha|secret|token|api[_-]?key)\s*[=:]" -- ':!docs' ':!*Test.java' ':!*IT.java'
 git grep -nIE "(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC )?PRIVATE KEY)"
 git ls-files | grep -E "\.(db|env|key|pem)$"                   # deve ficar vazio
-git grep -n "ObjectInputStream" -- src/main                     # CWE-502: deve ficar vazio
-git grep -nE "\"[^\"]*(SELECT|INSERT|UPDATE|DELETE)[^\"]*\"\s*\+" -- src/main   # SQL concatenado: deve ficar vazio
+git grep -n "new ObjectInputStream" -- src/main                 # CWE-502: deve ficar vazio (só há um comentário explicando que não é usado)
+git grep -nE "\"[^\"]*(SELECT|INSERT|UPDATE|DELETE)[^\"]*\"\s*\+" -- src/main   # SQL concatenado: só pode aparecer com constantes (COLUNAS, SELECAO, ORDEM), nunca com variável de entrada
 python scripts/ia/consultar-modelo.py <modelo-outro-fornecedor> <prompt-auditoria.txt> <resposta.json> 12000 "auditoria seguranca"
 ```
 O banco de demonstração deve ter só hashes: `SELECT login, substr(senha_hash,1,7) FROM usuario;` retorna `pbkdf2$` para todas as linhas (qualquer cliente SQLite, só leitura, em cópia do banco).
