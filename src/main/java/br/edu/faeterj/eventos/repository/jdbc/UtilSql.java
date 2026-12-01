@@ -4,6 +4,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -71,8 +73,18 @@ public final class UtilSql
       return texto == null ? null : LocalDate.parse(texto);
    }
 
+   /** Data e hora gravadas pelo datetime('now') do SQLite (UTC), convertidas para o fuso do computador. */
    public static LocalDateTime lerDataHora(String texto)
    {
-      return texto == null ? null : LocalDateTime.parse(texto, FORMATO_DATA_HORA);
+      return lerDataHora(texto, ZoneId.systemDefault());
+   }
+
+   /** Converte a data e hora em UTC gravada no banco para o fuso informado. */
+   public static LocalDateTime lerDataHora(String texto, ZoneId zona)
+   {
+      if (texto == null)
+         return null;
+      return LocalDateTime.parse(texto, FORMATO_DATA_HORA).atOffset(ZoneOffset.UTC)
+         .atZoneSameInstant(zona).toLocalDateTime();
    }
 }

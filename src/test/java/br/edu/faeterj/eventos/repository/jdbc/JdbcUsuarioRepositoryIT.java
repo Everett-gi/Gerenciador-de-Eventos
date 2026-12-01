@@ -2,8 +2,11 @@ package br.edu.faeterj.eventos.repository.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +46,16 @@ class JdbcUsuarioRepositoryIT
       assertThat(repositorio.buscarSenhaHash(criado.getId())).contains("pbkdf2$1$AAAA$AAAA");
       assertThat(lido.isAtivo()).isTrue();
       assertThat(lido.getCriadoEm()).isNotNull();
+   }
+
+   /** O banco grava em UTC; o que a tela recebe é a hora local de agora (achado no teste do .deb). */
+   @Test
+   void criadoEmVemNoHorarioLocal()
+   {
+      Usuario criado = Fabrica.usuario(repositorio, "Ana Autora", "autor1", Perfil.AUTOR);
+
+      Usuario lido = repositorio.buscarPorId(criado.getId()).orElseThrow();
+      assertThat(lido.getCriadoEm()).isCloseTo(LocalDateTime.now(), within(2, ChronoUnit.MINUTES));
    }
 
    @Test
