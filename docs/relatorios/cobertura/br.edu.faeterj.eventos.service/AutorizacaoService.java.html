@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AutorizacaoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service</a> &gt; <span class="el_source">AutorizacaoService.java</span></div><h1>AutorizacaoService.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service;
+
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+
+/**
+ * Regras centrais de permissão (matriz do PDF 2.4). Todos os services chamam
+ * estas regras antes de acessar dados; esconder botões na tela é só conforto.
+ * Usuário nulo ou inativo não tem permissão nenhuma.
+ */
+public class AutorizacaoService
+{
+   public static final String MENSAGEM_NEGADO = &quot;Operação não permitida para o seu perfil.&quot;;
+
+   private CompartilhamentoRepository compartilhamentos;
+
+   public AutorizacaoService(CompartilhamentoRepository compartilhamentos)
+<span class="fc" id="L21">   {</span>
+<span class="fc" id="L22">      this.compartilhamentos = compartilhamentos;</span>
+<span class="fc" id="L23">   }</span>
+
+   public boolean podeGerenciarUsuarios(Usuario usuario)
+   {
+<span class="fc" id="L27">      return temPerfil(usuario, Perfil.ADMINISTRADOR);</span>
+   }
+
+   public boolean podeCriarEvento(Usuario usuario)
+   {
+<span class="fc" id="L32">      return temPerfil(usuario, Perfil.AUTOR);</span>
+   }
+
+   /** Editar, excluir, gerenciar mídias e compartilhar: só o autor dono do evento. */
+   public boolean podeAlterarEvento(Usuario usuario, Evento evento)
+   {
+<span class="fc bfc" id="L38" title="All 6 branches covered.">      return evento != null &amp;&amp; temPerfil(usuario, Perfil.AUTOR) &amp;&amp; evento.getAutorId() == usuario.getId();</span>
+   }
+
+   /**
+    * Autor vê os próprios eventos; visualizador vê os compartilhados com ele
+    * (consultado no banco a cada chamada, sem cache, para a revogação valer na hora).
+    * Administrador não acessa conteúdo de eventos.
+    */
+   public boolean podeVerEvento(Usuario usuario, Evento evento)
+   {
+<span class="fc bfc" id="L48" title="All 4 branches covered.">      if (evento == null || !ativo(usuario))</span>
+<span class="fc" id="L49">         return false;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">      if (usuario.getPerfil() == Perfil.AUTOR)</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">         return evento.getAutorId() == usuario.getId();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">      if (usuario.getPerfil() == Perfil.VISUALIZADOR)</span>
+<span class="fc" id="L53">         return compartilhamentos.existe(evento.getId(), usuario.getId());</span>
+<span class="fc" id="L54">      return false;</span>
+   }
+
+   /** Qualquer usuário ativo pode trocar a própria senha. */
+   public boolean podeAlterarPropriaSenha(Usuario usuario)
+   {
+<span class="fc" id="L60">      return ativo(usuario);</span>
+   }
+
+   public void exigirGerenciarUsuarios(Usuario usuario)
+   {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">      if (!podeGerenciarUsuarios(usuario))</span>
+<span class="fc" id="L66">         throw new AcessoNegadoException(MENSAGEM_NEGADO);</span>
+<span class="fc" id="L67">   }</span>
+
+   public void exigirCriarEvento(Usuario usuario)
+   {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">      if (!podeCriarEvento(usuario))</span>
+<span class="fc" id="L72">         throw new AcessoNegadoException(MENSAGEM_NEGADO);</span>
+<span class="fc" id="L73">   }</span>
+
+   public void exigirPerfil(Usuario usuario, Perfil perfil)
+   {
+<span class="fc bfc" id="L77" title="All 2 branches covered.">      if (!temPerfil(usuario, perfil))</span>
+<span class="fc" id="L78">         throw new AcessoNegadoException(MENSAGEM_NEGADO);</span>
+<span class="fc" id="L79">   }</span>
+
+   private static boolean temPerfil(Usuario usuario, Perfil perfil)
+   {
+<span class="fc bfc" id="L83" title="All 4 branches covered.">      return ativo(usuario) &amp;&amp; usuario.getPerfil() == perfil;</span>
+   }
+
+   private static boolean ativo(Usuario usuario)
+   {
+<span class="fc bfc" id="L88" title="All 4 branches covered.">      return usuario != null &amp;&amp; usuario.isAtivo();</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

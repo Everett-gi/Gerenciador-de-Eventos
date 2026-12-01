@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoSobre.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoSobre.java</span></div><h1>DialogoSobre.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSeparator;
+
+import br.edu.faeterj.eventos.config.Configuracao;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Imagens;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Tela Sobre: nome, versão (lida do pom.xml), integrantes, disciplina,
+ * professor e tecnologias, vindos de sobre.properties.
+ */
+public class DialogoSobre extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+
+   private int linha;
+
+   public DialogoSobre(Window dono)
+   {
+<span class="fc" id="L41">      super(dono, &quot;Sobre o Gerenciador de Eventos&quot;, ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L42">      setName(&quot;dialogoSobre&quot;);</span>
+<span class="fc" id="L43">      Properties sobre = carregar();</span>
+
+<span class="fc" id="L45">      JPanel conteudo = new JPanel(new BorderLayout(0, 16));</span>
+<span class="fc" id="L46">      conteudo.setBorder(BorderFactory.createEmptyBorder(24, 28, 16, 28));</span>
+
+<span class="fc" id="L48">      JPanel cabecalho = new JPanel(new BorderLayout(18, 0));</span>
+<span class="fc" id="L49">      cabecalho.add(new JLabel(Imagens.getLogo(88)), BorderLayout.WEST);</span>
+<span class="fc" id="L50">      JPanel titulos = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L51">      JLabel nome = new JLabel(sobre.getProperty(&quot;aplicacao&quot;, &quot;Gerenciador de Eventos&quot;));</span>
+<span class="fc" id="L52">      nome.setName(&quot;rotuloNomeAplicacao&quot;);</span>
+<span class="fc" id="L53">      nome.setFont(Tema.fonte(Font.BOLD, 22f));</span>
+<span class="fc" id="L54">      JLabel versao = new JLabel(&quot;Versão &quot; + Configuracao.getVersao());</span>
+<span class="fc" id="L55">      versao.setName(&quot;rotuloVersao&quot;);</span>
+<span class="fc" id="L56">      versao.setForeground(Tema.COR_PRIMARIA);</span>
+<span class="fc" id="L57">      versao.setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="fc" id="L58">      JLabel descricao = new JLabel(&quot;&lt;html&gt;&lt;div style='width:300px'&gt;&quot; + sobre.getProperty(&quot;descricao&quot;, &quot;&quot;) + &quot;&lt;/div&gt;&lt;/html&gt;&quot;);</span>
+<span class="fc" id="L59">      descricao.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L60">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L61">      c.gridx = 0;</span>
+<span class="fc" id="L62">      c.anchor = GridBagConstraints.WEST;</span>
+<span class="fc" id="L63">      titulos.add(nome, c);</span>
+<span class="fc" id="L64">      titulos.add(versao, c);</span>
+<span class="fc" id="L65">      c.insets = new Insets(6, 0, 0, 0);</span>
+<span class="fc" id="L66">      titulos.add(descricao, c);</span>
+<span class="fc" id="L67">      cabecalho.add(titulos, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L69">      JPanel dados = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L70">      adicionar(dados, &quot;Integrante&quot;, sobre.getProperty(&quot;integrantes&quot;, &quot;&quot;), &quot;rotuloIntegrantes&quot;);</span>
+<span class="fc" id="L71">      adicionar(dados, &quot;Disciplina&quot;, sobre.getProperty(&quot;disciplina&quot;, &quot;&quot;), &quot;rotuloDisciplina&quot;);</span>
+<span class="fc" id="L72">      adicionar(dados, &quot;Professor&quot;, sobre.getProperty(&quot;professor&quot;, &quot;&quot;), &quot;rotuloProfessor&quot;);</span>
+<span class="fc" id="L73">      adicionar(dados, &quot;Instituição&quot;, sobre.getProperty(&quot;instituicao&quot;, &quot;&quot;), &quot;rotuloInstituicao&quot;);</span>
+<span class="fc" id="L74">      adicionar(dados, &quot;Ano&quot;, sobre.getProperty(&quot;ano&quot;, &quot;&quot;), &quot;rotuloAno&quot;);</span>
+<span class="fc" id="L75">      adicionar(dados, &quot;Tecnologias&quot;, &quot;&lt;html&gt;&lt;div style='width:330px'&gt;&quot; + sobre.getProperty(&quot;tecnologias&quot;, &quot;&quot;)</span>
+         + &quot;&lt;/div&gt;&lt;/html&gt;&quot;, &quot;rotuloTecnologias&quot;);
+<span class="fc" id="L77">      adicionar(dados, &quot;Ícones&quot;, &quot;&lt;html&gt;&lt;div style='width:330px'&gt;Material Design Icons (Apache 2.0) via Ikonli; &quot;</span>
+         + &quot;logo e ilustrações criados para o projeto.&lt;/div&gt;&lt;/html&gt;&quot;, &quot;rotuloCreditos&quot;);
+
+<span class="fc" id="L80">      JPanel centro = new JPanel(new BorderLayout(0, 12));</span>
+<span class="fc" id="L81">      centro.add(new JSeparator(), BorderLayout.NORTH);</span>
+<span class="fc" id="L82">      centro.add(dados, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L84">      JButton fechar = Botoes.primario(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharSobre&quot;);</span>
+<span class="fc" id="L85">      fechar.addActionListener(evento -&gt; dispose());</span>
+<span class="fc" id="L86">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L87">      rodape.add(fechar, BorderLayout.EAST);</span>
+
+<span class="fc" id="L89">      conteudo.add(cabecalho, BorderLayout.NORTH);</span>
+<span class="fc" id="L90">      conteudo.add(centro, BorderLayout.CENTER);</span>
+<span class="fc" id="L91">      conteudo.add(rodape, BorderLayout.SOUTH);</span>
+<span class="fc" id="L92">      setContentPane(conteudo);</span>
+<span class="fc" id="L93">      getRootPane().setDefaultButton(fechar);</span>
+<span class="fc" id="L94">      Janelas.configurar(this);</span>
+<span class="fc" id="L95">      pack();</span>
+<span class="fc" id="L96">      setResizable(false);</span>
+<span class="fc" id="L97">      setLocationRelativeTo(dono);</span>
+<span class="fc" id="L98">   }</span>
+
+   private void adicionar(JPanel painel, String rotulo, String valor, String nome)
+   {
+<span class="fc" id="L102">      JLabel etiqueta = new JLabel(rotulo + &quot;:&quot;);</span>
+<span class="fc" id="L103">      etiqueta.setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="fc" id="L104">      JLabel texto = new JLabel(valor);</span>
+<span class="fc" id="L105">      texto.setName(nome);</span>
+
+<span class="fc" id="L107">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L108">      c.gridx = 0;</span>
+<span class="fc" id="L109">      c.gridy = linha;</span>
+<span class="fc" id="L110">      c.anchor = GridBagConstraints.NORTHWEST;</span>
+<span class="fc" id="L111">      c.insets = new Insets(4, 0, 4, 14);</span>
+<span class="fc" id="L112">      painel.add(etiqueta, c);</span>
+<span class="fc" id="L113">      c.gridx = 1;</span>
+<span class="fc" id="L114">      c.weightx = 1;</span>
+<span class="fc" id="L115">      c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L116">      c.insets = new Insets(4, 0, 4, 0);</span>
+<span class="fc" id="L117">      painel.add(texto, c);</span>
+<span class="fc" id="L118">      linha++;</span>
+<span class="fc" id="L119">   }</span>
+
+   private static Properties carregar()
+   {
+<span class="fc" id="L123">      Properties propriedades = new Properties();</span>
+<span class="fc" id="L124">      try (InputStream entrada = DialogoSobre.class.getResourceAsStream(&quot;/sobre.properties&quot;))</span>
+      {
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">         if (entrada != null)</span>
+<span class="fc" id="L127">            propriedades.load(new InputStreamReader(entrada, StandardCharsets.UTF_8));</span>
+      }
+<span class="nc" id="L129">      catch (IOException e)</span>
+      {
+         // sem o arquivo, a tela mostra só nome e versão
+<span class="fc" id="L132">      }</span>
+<span class="fc" id="L133">      return propriedades;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

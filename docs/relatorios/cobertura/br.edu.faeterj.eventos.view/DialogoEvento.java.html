@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoEvento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoEvento.java</span></div><h1>DialogoEvento.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.CampoData;
+import br.edu.faeterj.eventos.view.componentes.Formulario;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Cadastro e alteração de evento. Com existente == null é um evento novo.
+ * Toda validação (inclusive da data) é do service; erro mantém o diálogo aberto.
+ */
+public class DialogoEvento extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+
+   private static final int MAXIMO_DESCRICAO = 2000;
+
+   private ContextoAplicacao contexto;
+   private Evento existente;
+   private Evento salvo;
+   private JTextField campoNome;
+   private CampoData campoData;
+   private JTextField campoLocal;
+   private JTextArea campoDescricao;
+   private JLabel contador;
+
+   public DialogoEvento(Window dono, ContextoAplicacao contexto, Evento existente)
+   {
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">      super(dono, existente == null ? &quot;Novo evento&quot; : &quot;Editar evento&quot;, ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L52">      this.contexto = contexto;</span>
+<span class="fc" id="L53">      this.existente = existente;</span>
+<span class="fc" id="L54">      setName(&quot;dialogoEvento&quot;);</span>
+
+<span class="fc" id="L56">      JPanel conteudo = new JPanel(new BorderLayout(0, 12));</span>
+<span class="fc" id="L57">      conteudo.setBorder(BorderFactory.createEmptyBorder(16, 20, 14, 20));</span>
+<span class="fc" id="L58">      conteudo.add(criarTitulo(), BorderLayout.NORTH);</span>
+<span class="fc" id="L59">      conteudo.add(criarFormulario(), BorderLayout.CENTER);</span>
+<span class="fc" id="L60">      conteudo.add(criarBotoes(), BorderLayout.SOUTH);</span>
+<span class="fc" id="L61">      setContentPane(conteudo);</span>
+
+<span class="fc" id="L63">      preencher();</span>
+<span class="fc" id="L64">      Janelas.configurar(this);</span>
+<span class="fc" id="L65">      setMinimumSize(new Dimension(460, 420));</span>
+<span class="fc" id="L66">      setSize(520, 470);</span>
+<span class="fc" id="L67">      setLocationRelativeTo(dono);</span>
+<span class="fc" id="L68">   }</span>
+
+   /** True se o evento foi salvo. */
+   public boolean isSalvo()
+   {
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">      return salvo != null;</span>
+   }
+
+   /** O evento salvo (null se o usuário cancelou). */
+   public Evento getEvento()
+   {
+<span class="nc" id="L79">      return salvo;</span>
+   }
+
+   private JLabel criarTitulo()
+   {
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">      JLabel titulo = new JLabel(existente == null ? &quot;Cadastrar evento&quot; : &quot;Alterar evento&quot;);</span>
+<span class="fc" id="L85">      titulo.setFont(Tema.fonte(Font.BOLD, 16f));</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">      titulo.setIcon(Icones.criar(existente == null ? Icones.NOVO : Icones.EDITAR, 20, Tema.COR_PRIMARIA));</span>
+<span class="fc" id="L87">      titulo.setIconTextGap(8);</span>
+<span class="fc" id="L88">      return titulo;</span>
+   }
+
+   private JPanel criarFormulario()
+   {
+<span class="fc" id="L93">      campoNome = new JTextField(28);</span>
+<span class="fc" id="L94">      campoNome.setName(&quot;campoNomeEvento&quot;);</span>
+<span class="fc" id="L95">      campoData = new CampoData();</span>
+<span class="fc" id="L96">      campoData.setName(&quot;campoDataEvento&quot;);</span>
+<span class="fc" id="L97">      campoLocal = new JTextField(28);</span>
+<span class="fc" id="L98">      campoLocal.setName(&quot;campoLocalEvento&quot;);</span>
+<span class="fc" id="L99">      campoDescricao = new JTextArea(6, 28);</span>
+<span class="fc" id="L100">      campoDescricao.setName(&quot;campoDescricaoEvento&quot;);</span>
+<span class="fc" id="L101">      campoDescricao.setLineWrap(true);</span>
+<span class="fc" id="L102">      campoDescricao.setWrapStyleWord(true);</span>
+<span class="fc" id="L103">      JScrollPane rolagem = new JScrollPane(campoDescricao);</span>
+<span class="fc" id="L104">      rolagem.setName(&quot;rolagemDescricaoEvento&quot;);</span>
+<span class="fc" id="L105">      rolagem.setPreferredSize(new Dimension(300, 130));</span>
+
+<span class="fc" id="L107">      contador = new JLabel();</span>
+<span class="fc" id="L108">      contador.setName(&quot;rotuloContadorDescricao&quot;);</span>
+<span class="fc" id="L109">      contador.setFont(Tema.fonte(Font.PLAIN, 11f));</span>
+<span class="fc" id="L110">      campoDescricao.getDocument().addDocumentListener(new DocumentListener()</span>
+<span class="fc" id="L111">      {</span>
+         @Override
+         public void insertUpdate(DocumentEvent evento)
+         {
+<span class="fc" id="L115">            atualizarContador();</span>
+<span class="fc" id="L116">         }</span>
+
+         @Override
+         public void removeUpdate(DocumentEvent evento)
+         {
+<span class="nc" id="L121">            atualizarContador();</span>
+<span class="nc" id="L122">         }</span>
+
+         @Override
+         public void changedUpdate(DocumentEvent evento)
+         {
+<span class="nc" id="L127">            atualizarContador();</span>
+<span class="nc" id="L128">         }</span>
+      });
+
+<span class="fc" id="L131">      JPanel descricao = new JPanel(new BorderLayout(0, 2));</span>
+<span class="fc" id="L132">      descricao.setOpaque(false);</span>
+<span class="fc" id="L133">      descricao.add(rolagem, BorderLayout.CENTER);</span>
+<span class="fc" id="L134">      JPanel rodape = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));</span>
+<span class="fc" id="L135">      rodape.setOpaque(false);</span>
+<span class="fc" id="L136">      rodape.add(contador);</span>
+<span class="fc" id="L137">      descricao.add(rodape, BorderLayout.SOUTH);</span>
+
+<span class="fc" id="L139">      Formulario formulario = new Formulario();</span>
+<span class="fc" id="L140">      formulario.adicionar(&quot;Nome:&quot;, campoNome, 'N');</span>
+<span class="fc" id="L141">      formulario.adicionar(&quot;Data:&quot;, campoData, 'D');</span>
+<span class="fc" id="L142">      formulario.adicionar(&quot;Local:&quot;, campoLocal, 'L');</span>
+<span class="fc" id="L143">      formulario.adicionarExpansivel(&quot;Descrição:&quot;, descricao, 'c');</span>
+<span class="fc" id="L144">      JPanel painel = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L145">      painel.setOpaque(false);</span>
+<span class="fc" id="L146">      painel.add(formulario, BorderLayout.CENTER);</span>
+<span class="fc" id="L147">      return painel;</span>
+   }
+
+   private JPanel criarBotoes()
+   {
+<span class="fc" id="L152">      JButton salvar = Botoes.primario(&quot;Salvar&quot;, Icones.SALVAR, &quot;botaoSalvarEvento&quot;);</span>
+<span class="fc" id="L153">      salvar.addActionListener(evento -&gt; salvar());</span>
+<span class="fc" id="L154">      JButton cancelar = Botoes.criar(&quot;Cancelar&quot;, Icones.CANCELAR, &quot;botaoCancelarEvento&quot;);</span>
+<span class="pc" id="L155">      cancelar.addActionListener(evento -&gt; dispose());</span>
+<span class="fc" id="L156">      getRootPane().setDefaultButton(salvar);</span>
+
+<span class="fc" id="L158">      JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L159">      botoes.setOpaque(false);</span>
+<span class="fc" id="L160">      botoes.add(salvar);</span>
+<span class="fc" id="L161">      botoes.add(cancelar);</span>
+<span class="fc" id="L162">      return botoes;</span>
+   }
+
+   private void preencher()
+   {
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">      if (existente != null)</span>
+      {
+<span class="nc" id="L169">         campoNome.setText(existente.getNome());</span>
+<span class="nc" id="L170">         campoData.setData(existente.getData());</span>
+<span class="nc" id="L171">         campoLocal.setText(existente.getLocal());</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">         campoDescricao.setText(existente.getDescricao() == null ? &quot;&quot; : existente.getDescricao());</span>
+<span class="nc" id="L173">         campoDescricao.setCaretPosition(0);</span>
+      }
+<span class="fc" id="L175">      atualizarContador();</span>
+<span class="fc" id="L176">   }</span>
+
+   private void atualizarContador()
+   {
+<span class="fc" id="L180">      int tamanho = campoDescricao.getText().length();</span>
+<span class="fc" id="L181">      contador.setText(tamanho + &quot;/&quot; + MAXIMO_DESCRICAO);</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">      contador.setForeground(tamanho &gt; MAXIMO_DESCRICAO ? Tema.COR_PERIGO : Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L183">   }</span>
+
+   private void salvar()
+   {
+<span class="fc" id="L187">      String nome = campoNome.getText();</span>
+<span class="fc" id="L188">      String data = campoData.getTextoData();</span>
+<span class="fc" id="L189">      String local = campoLocal.getText();</span>
+<span class="fc" id="L190">      String descricao = campoDescricao.getText();</span>
+      try
+      {
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">         if (existente == null)</span>
+<span class="fc" id="L194">            salvo = contexto.getEventoController().criar(nome, data, local, descricao);</span>
+         else
+<span class="nc" id="L196">            salvo = contexto.getEventoController().atualizar(existente.getId(), nome, data, local, descricao);</span>
+      }
+<span class="nc" id="L198">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L200">         salvo = null;</span>
+<span class="nc" id="L201">         Mensagens.erro(this, e);</span>
+<span class="nc" id="L202">         return;</span>
+<span class="fc" id="L203">      }</span>
+<span class="fc" id="L204">      dispose();</span>
+<span class="fc" id="L205">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

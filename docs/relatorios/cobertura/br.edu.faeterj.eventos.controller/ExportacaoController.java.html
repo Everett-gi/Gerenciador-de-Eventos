@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExportacaoController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.controller</a> &gt; <span class="el_source">ExportacaoController.java</span></div><h1>ExportacaoController.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.controller;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.security.Sessao;
+import br.edu.faeterj.eventos.service.ExportacaoService;
+import br.edu.faeterj.eventos.service.RelatorioImportacao;
+import br.edu.faeterj.eventos.service.exportacao.Exportador;
+import br.edu.faeterj.eventos.service.exportacao.ExportadorBinario;
+import br.edu.faeterj.eventos.service.exportacao.ExportadorJson;
+
+/**
+ * Ações de exportar e importar. Escolhe o formato pela extensão do arquivo
+ * (polimorfismo: o service recebe um Exportador sem saber qual) e transforma
+ * falhas de leitura/gravação em mensagens amigáveis.
+ */
+public class ExportacaoController
+{
+<span class="fc" id="L28">   private static final Logger LOG = Logger.getLogger(ExportacaoController.class.getName());</span>
+
+   private ExportacaoService servico;
+   private Sessao sessao;
+   private List&lt;Exportador&gt; formatos;
+
+   public ExportacaoController(ExportacaoService servico, Sessao sessao)
+<span class="fc" id="L35">   {</span>
+<span class="fc" id="L36">      this.servico = servico;</span>
+<span class="fc" id="L37">      this.sessao = sessao;</span>
+<span class="fc" id="L38">      this.formatos = List.of(new ExportadorJson(), new ExportadorBinario());</span>
+<span class="fc" id="L39">   }</span>
+
+   /** Formatos disponíveis, para os filtros do seletor de arquivos. */
+   public List&lt;Exportador&gt; getFormatos()
+   {
+<span class="nc" id="L44">      return formatos;</span>
+   }
+
+   /** Exporta os eventos (lista vazia = todos do autor) para o arquivo .json ou .gevt. */
+   public void exportar(List&lt;Integer&gt; eventoIds, Path destino)
+   {
+<span class="fc" id="L50">      Exportador exportador = formatoPara(destino);</span>
+<span class="fc" id="L51">      boolean concluido = false;</span>
+<span class="fc" id="L52">      try (OutputStream saida = Files.newOutputStream(destino))</span>
+      {
+<span class="fc" id="L54">         servico.exportar(sessao.getUsuario(), eventoIds, exportador, saida);</span>
+<span class="fc" id="L55">         concluido = true;</span>
+      }
+<span class="nc" id="L57">      catch (IOException e)</span>
+      {
+<span class="nc" id="L59">         LOG.log(Level.WARNING, &quot;Falha ao gravar a exportação&quot;, e);</span>
+<span class="nc" id="L60">         throw new ValidacaoException(&quot;Não foi possível gravar o arquivo de exportação.&quot;);</span>
+      }
+      finally
+      {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">         if (!concluido)</span>
+<span class="fc" id="L65">            apagarIncompleto(destino);</span>
+      }
+<span class="fc" id="L67">   }</span>
+
+   public RelatorioImportacao importar(Path origem)
+   {
+<span class="fc" id="L71">      Exportador exportador = formatoPara(origem);</span>
+<span class="fc" id="L72">      try (InputStream entrada = Files.newInputStream(origem))</span>
+      {
+<span class="fc" id="L74">         return servico.importar(sessao.getUsuario(), exportador, entrada);</span>
+      }
+<span class="nc" id="L76">      catch (IOException e)</span>
+      {
+<span class="nc" id="L78">         LOG.log(Level.WARNING, &quot;Falha ao ler o arquivo de importação&quot;, e);</span>
+<span class="nc" id="L79">         throw new ValidacaoException(&quot;Não foi possível ler o arquivo de importação.&quot;);</span>
+      }
+   }
+
+   private Exportador formatoPara(Path arquivo)
+   {
+<span class="fc" id="L85">      Path nomeArquivo = arquivo.getFileName();</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">      String nome = nomeArquivo == null ? &quot;&quot; : nomeArquivo.toString().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">      for (Exportador formato : formatos)</span>
+      {
+<span class="fc bfc" id="L89" title="All 2 branches covered.">         if (nome.endsWith(&quot;.&quot; + formato.getExtensao()))</span>
+<span class="fc" id="L90">            return formato;</span>
+<span class="fc" id="L91">      }</span>
+<span class="fc" id="L92">      throw new ValidacaoException(&quot;Escolha um arquivo .json ou .gevt.&quot;);</span>
+   }
+
+   private static void apagarIncompleto(Path arquivo)
+   {
+      try
+      {
+<span class="fc" id="L99">         Files.deleteIfExists(arquivo);</span>
+      }
+<span class="nc" id="L101">      catch (IOException e)</span>
+      {
+<span class="nc" id="L103">         LOG.log(Level.FINE, &quot;Não foi possível apagar a exportação incompleta&quot;, e);</span>
+<span class="fc" id="L104">      }</span>
+<span class="fc" id="L105">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoMidias.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoMidias.java</span></div><h1>DialogoMidias.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Desktop;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Midia;
+import br.edu.faeterj.eventos.entity.TipoMidia;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.PainelMiniaturas;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Mídias de um evento: miniaturas, envio de imagens e vídeos, visualização,
+ * reprodução pelo player do sistema e remoção. A validação (formato, tamanho e
+ * assinatura) e as permissões ficam no service.
+ */
+public class DialogoMidias extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+
+   private ContextoAplicacao contexto;
+   private Evento evento;
+   private PainelMiniaturas painel;
+   private JLabel rotuloDetalhes;
+   private JButton botaoAdicionar;
+   private JButton botaoAbrir;
+   private JButton botaoReproduzir;
+   private JButton botaoRemover;
+
+   public DialogoMidias(Window dono, ContextoAplicacao contexto, Evento evento)
+   {
+<span class="fc" id="L56">      super(dono, &quot;Mídias — &quot; + evento.getNome(), ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L57">      this.contexto = contexto;</span>
+<span class="fc" id="L58">      this.evento = evento;</span>
+<span class="fc" id="L59">      setName(&quot;dialogoMidias&quot;);</span>
+
+<span class="fc" id="L61">      JLabel ajuda = new JLabel(&quot;Imagens JPEG ou PNG até 10 MB; vídeos MP4 até 100 MB.&quot;);</span>
+<span class="fc" id="L62">      ajuda.setName(&quot;rotuloAjudaMidias&quot;);</span>
+<span class="fc" id="L63">      ajuda.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L64">      ajuda.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));</span>
+
+<span class="fc" id="L66">      painel = new PainelMiniaturas();</span>
+<span class="pc" id="L67">      painel.setAoAbrir(midia -&gt; abrir(midia));</span>
+<span class="pc" id="L68">      painel.setAoSelecionar(midia -&gt; atualizarEstado());</span>
+
+<span class="fc" id="L70">      rotuloDetalhes = new JLabel(&quot; &quot;);</span>
+<span class="fc" id="L71">      rotuloDetalhes.setName(&quot;rotuloDetalhesMidia&quot;);</span>
+<span class="fc" id="L72">      rotuloDetalhes.setFont(Tema.fonte(Font.PLAIN, 13f));</span>
+<span class="fc" id="L73">      rotuloDetalhes.setBorder(BorderFactory.createEmptyBorder(8, 2, 0, 0));</span>
+
+<span class="fc" id="L75">      JPanel centro = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L76">      centro.setBorder(BorderFactory.createEmptyBorder(14, 16, 4, 16));</span>
+<span class="fc" id="L77">      centro.add(ajuda, BorderLayout.NORTH);</span>
+<span class="fc" id="L78">      centro.add(painel, BorderLayout.CENTER);</span>
+<span class="fc" id="L79">      centro.add(rotuloDetalhes, BorderLayout.SOUTH);</span>
+
+<span class="fc" id="L81">      botaoAdicionar = Botoes.primario(&quot;Adicionar mídias&quot;, Icones.ADICIONAR_MIDIA, &quot;botaoAdicionarMidia&quot;);</span>
+<span class="fc" id="L82">      botaoAdicionar.setMnemonic('A');</span>
+<span class="fc" id="L83">      botaoAdicionar.addActionListener(acao -&gt; adicionar());</span>
+<span class="fc" id="L84">      botaoAbrir = Botoes.criar(&quot;Abrir&quot;, Icones.AMPLIAR, &quot;botaoAbrirMidia&quot;);</span>
+<span class="fc" id="L85">      botaoAbrir.setMnemonic('b');</span>
+<span class="pc" id="L86">      botaoAbrir.addActionListener(acao -&gt; abrir(painel.getSelecionada()));</span>
+<span class="fc" id="L87">      botaoReproduzir = Botoes.criar(&quot;Reproduzir vídeo&quot;, Icones.REPRODUZIR, &quot;botaoReproduzirVideo&quot;);</span>
+<span class="fc" id="L88">      botaoReproduzir.setMnemonic('R');</span>
+<span class="pc" id="L89">      botaoReproduzir.addActionListener(acao -&gt; reproduzir(painel.getSelecionada()));</span>
+<span class="fc" id="L90">      botaoRemover = Botoes.perigo(&quot;Remover&quot;, Icones.EXCLUIR, &quot;botaoRemoverMidia&quot;);</span>
+<span class="fc" id="L91">      botaoRemover.setMnemonic('m');</span>
+<span class="pc" id="L92">      botaoRemover.addActionListener(acao -&gt; remover());</span>
+<span class="fc" id="L93">      JButton fechar = Botoes.criar(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharMidias&quot;);</span>
+<span class="fc" id="L94">      fechar.addActionListener(acao -&gt; dispose());</span>
+
+<span class="fc" id="L96">      JPanel esquerda = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));</span>
+<span class="fc" id="L97">      esquerda.add(botaoAdicionar);</span>
+<span class="fc" id="L98">      esquerda.add(botaoAbrir);</span>
+<span class="fc" id="L99">      esquerda.add(botaoReproduzir);</span>
+<span class="fc" id="L100">      esquerda.add(botaoRemover);</span>
+<span class="fc" id="L101">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L102">      rodape.setBorder(BorderFactory.createEmptyBorder(8, 8, 12, 16));</span>
+<span class="fc" id="L103">      rodape.add(esquerda, BorderLayout.WEST);</span>
+<span class="fc" id="L104">      rodape.add(fechar, BorderLayout.EAST);</span>
+
+<span class="fc" id="L106">      add(centro, BorderLayout.CENTER);</span>
+<span class="fc" id="L107">      add(rodape, BorderLayout.SOUTH);</span>
+<span class="fc" id="L108">      Janelas.configurar(this);</span>
+<span class="fc" id="L109">      getRootPane().setDefaultButton(botaoAdicionar);</span>
+<span class="fc" id="L110">      setSize(860, 600);</span>
+<span class="fc" id="L111">      setLocationRelativeTo(dono);</span>
+
+<span class="fc" id="L113">      atualizarEstado();</span>
+<span class="fc" id="L114">      recarregar();</span>
+<span class="fc" id="L115">   }</span>
+
+   private void recarregar()
+   {
+<span class="fc" id="L119">      Tarefa.executar(botaoAdicionar, () -&gt; contexto.getMidiaController().listar(evento.getId()), midias -&gt;</span>
+      {
+<span class="fc" id="L121">         painel.setMidias(midias);</span>
+<span class="fc" id="L122">         atualizarEstado();</span>
+<span class="fc" id="L123">      });</span>
+<span class="fc" id="L124">   }</span>
+
+   private void atualizarEstado()
+   {
+<span class="fc" id="L128">      Midia midia = painel.getSelecionada();</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">      botaoAbrir.setEnabled(midia != null);</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">      botaoRemover.setEnabled(midia != null);</span>
+<span class="pc bpc" id="L131" title="3 of 4 branches missed.">      botaoReproduzir.setEnabled(midia != null &amp;&amp; midia.getTipo() == TipoMidia.VIDEO);</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">      if (midia == null)</span>
+      {
+<span class="fc" id="L134">         rotuloDetalhes.setText(&quot; &quot;);</span>
+<span class="fc" id="L135">         return;</span>
+      }
+<span class="nc" id="L137">      rotuloDetalhes.setText(midia.getNomeOriginal() + &quot; · &quot; + midia.getDescricaoTipo() + &quot; · &quot;</span>
+<span class="nc" id="L138">         + Formatos.tamanho(midia.getTamanho()) + &quot; · enviada em &quot; + Formatos.dataHora(midia.getCriadoEm()));</span>
+<span class="nc" id="L139">   }</span>
+
+   private void adicionar()
+   {
+<span class="fc" id="L143">      JFileChooser seletor = new JFileChooser();</span>
+<span class="fc" id="L144">      seletor.setDialogTitle(&quot;Adicionar mídias&quot;);</span>
+<span class="fc" id="L145">      seletor.setMultiSelectionEnabled(true);</span>
+<span class="fc" id="L146">      seletor.setAcceptAllFileFilterUsed(false);</span>
+<span class="fc" id="L147">      seletor.setFileFilter(new FileNameExtensionFilter(&quot;Imagens e vídeos (*.jpg, *.jpeg, *.png, *.mp4)&quot;,</span>
+         &quot;jpg&quot;, &quot;jpeg&quot;, &quot;png&quot;, &quot;mp4&quot;));
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">      if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION)</span>
+<span class="nc" id="L150">         return;</span>
+<span class="fc" id="L151">      File arquivos[] = seletor.getSelectedFiles();</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">      if (arquivos.length == 0)</span>
+<span class="nc" id="L153">         return;</span>
+
+<span class="fc" id="L155">      Tarefa.executar(botaoAdicionar, () -&gt;</span>
+      {
+<span class="fc" id="L157">         ResumoEnvio resumo = new ResumoEnvio();</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">         for (File arquivo : arquivos)</span>
+         {
+            try
+            {
+<span class="fc" id="L162">               contexto.getMidiaController().adicionar(evento.getId(), arquivo.toPath());</span>
+<span class="fc" id="L163">               resumo.adicionadas++;</span>
+            }
+<span class="nc" id="L165">            catch (ValidacaoException e)</span>
+            {
+<span class="nc" id="L167">               resumo.recusados.add(arquivo.getName() + &quot;: &quot; + e.getMessage());</span>
+<span class="fc" id="L168">            }</span>
+         }
+<span class="fc" id="L170">         return resumo;</span>
+      }, resumo -&gt;
+      {
+<span class="fc" id="L173">         recarregar();</span>
+<span class="fc" id="L174">         mostrarResumo(resumo);</span>
+<span class="fc" id="L175">      });</span>
+<span class="fc" id="L176">   }</span>
+
+   private void mostrarResumo(ResumoEnvio resumo)
+   {
+<span class="fc" id="L180">      StringBuilder texto = new StringBuilder();</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">      if (resumo.adicionadas &gt; 0)</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">         texto.append(resumo.adicionadas == 1 ? &quot;1 mídia adicionada.&quot; : resumo.adicionadas + &quot; mídias adicionadas.&quot;);</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">      if (!resumo.recusados.isEmpty())</span>
+      {
+<span class="nc bnc" id="L185" title="All 2 branches missed.">         if (texto.length() &gt; 0)</span>
+<span class="nc" id="L186">            texto.append(&quot;\n\n&quot;);</span>
+<span class="nc" id="L187">         texto.append(&quot;Arquivos recusados:&quot;);</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">         for (String linha : resumo.recusados)</span>
+<span class="nc" id="L189">            texto.append(&quot;\n&quot;).append(linha);</span>
+      }
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">      if (texto.length() == 0)</span>
+<span class="nc" id="L192">         return;</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">      if (resumo.adicionadas == 0)</span>
+<span class="nc" id="L194">         Mensagens.erro(this, new ValidacaoException(texto.toString()));</span>
+      else
+<span class="fc" id="L196">         Mensagens.info(this, texto.toString());</span>
+<span class="fc" id="L197">   }</span>
+
+   private void abrir(Midia midia)
+   {
+<span class="nc bnc" id="L201" title="All 2 branches missed.">      if (midia == null)</span>
+<span class="nc" id="L202">         return;</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">      if (midia.getTipo() == TipoMidia.VIDEO)</span>
+      {
+<span class="nc" id="L205">         reproduzir(midia);</span>
+<span class="nc" id="L206">         return;</span>
+      }
+<span class="nc" id="L208">      Tarefa.executar(botaoAbrir, () -&gt; contexto.getMidiaController().obterConteudo(midia.getId()), conteudo -&gt;</span>
+<span class="nc" id="L209">         new DialogoImagemAmpliada(this, midia.getNomeOriginal(), conteudo).setVisible(true));</span>
+<span class="nc" id="L210">   }</span>
+
+   private void reproduzir(Midia midia)
+   {
+<span class="nc bnc" id="L214" title="All 4 branches missed.">      if (midia == null || midia.getTipo() != TipoMidia.VIDEO)</span>
+<span class="nc" id="L215">         return;</span>
+<span class="nc" id="L216">      Tarefa.executar(botaoReproduzir, () -&gt;</span>
+      {
+<span class="nc" id="L218">         Path caminho = contexto.getMidiaController().prepararReproducao(midia.getId());</span>
+<span class="nc" id="L219">         return new Reproducao(caminho, abrirNoSistema(caminho));</span>
+      }, reproducao -&gt;
+      {
+<span class="nc bnc" id="L222" title="All 2 branches missed.">         if (!reproducao.aberto)</span>
+<span class="nc" id="L223">            Mensagens.info(this, &quot;Não foi possível abrir o reprodutor de vídeo do sistema. O arquivo foi salvo em: &quot;</span>
+               + reproducao.caminho);
+<span class="nc" id="L225">      });</span>
+<span class="nc" id="L226">   }</span>
+
+   /** Pede ao sistema para abrir o arquivo; false se não houver suporte ou se falhar. */
+   private static boolean abrirNoSistema(Path caminho)
+   {
+      try
+      {
+<span class="nc bnc" id="L233" title="All 4 branches missed.">         if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN))</span>
+<span class="nc" id="L234">            return false;</span>
+<span class="nc" id="L235">         Desktop.getDesktop().open(caminho.toFile());</span>
+<span class="nc" id="L236">         return true;</span>
+      }
+<span class="nc" id="L238">      catch (IOException | RuntimeException e)</span>
+      {
+<span class="nc" id="L240">         return false;</span>
+      }
+   }
+
+   private void remover()
+   {
+<span class="nc" id="L246">      Midia midia = painel.getSelecionada();</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">      if (midia == null)</span>
+<span class="nc" id="L248">         return;</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">      if (!Mensagens.confirmar(this, &quot;Remover a mídia \&quot;&quot; + midia.getNomeOriginal() + &quot;\&quot; do evento?&quot;))</span>
+<span class="nc" id="L250">         return;</span>
+<span class="nc" id="L251">      Tarefa.executar(botaoRemover, () -&gt;</span>
+      {
+<span class="nc" id="L253">         contexto.getMidiaController().remover(midia.getId());</span>
+<span class="nc" id="L254">         return null;</span>
+<span class="nc" id="L255">      }, resultado -&gt; recarregar());</span>
+<span class="nc" id="L256">   }</span>
+
+   /** Resultado de uma rodada de envio: quantas entraram e os motivos das recusas. */
+<span class="fc" id="L259">   private static class ResumoEnvio</span>
+   {
+      private int adicionadas;
+<span class="fc" id="L262">      private List&lt;String&gt; recusados = new ArrayList&lt;&gt;();</span>
+   }
+
+   /** Resultado da tentativa de abrir o vídeo no player do sistema. */
+   private static class Reproducao
+   {
+      private Path caminho;
+      private boolean aberto;
+
+      private Reproducao(Path caminho, boolean aberto)
+<span class="nc" id="L272">      {</span>
+<span class="nc" id="L273">         this.caminho = caminho;</span>
+<span class="nc" id="L274">         this.aberto = aberto;</span>
+<span class="nc" id="L275">      }</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

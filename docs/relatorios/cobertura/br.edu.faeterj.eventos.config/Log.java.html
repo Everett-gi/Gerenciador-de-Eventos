@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Log.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">Log.java</span></div><h1>Log.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.logging.FileHandler;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
+
+/**
+ * Log técnico em arquivo (java.util.logging). Erros inesperados vão para cá,
+ * nunca para a tela do usuário. Arquivos eventos-0.log a eventos-2.log, 1 MB cada.
+ */
+public final class Log
+{
+   public static final String FORMATO = &quot;%1$tF %1$tT %4$-7s %2$s - %5$s%6$s%n&quot;;
+   private static final int TAMANHO_ARQUIVO = 1024 * 1024;
+   private static final int QUANTIDADE_ARQUIVOS = 3;
+
+   private Log()
+   {
+   }
+
+   /**
+    * Direciona o log para arquivos na pasta informada e remove a saída no console.
+    * Devolve false se não conseguir criar o arquivo (a aplicação segue sem log).
+    */
+   public static boolean configurar(Path diretorioLogs)
+   {
+<span class="fc" id="L32">      System.setProperty(&quot;java.util.logging.SimpleFormatter.format&quot;, FORMATO);</span>
+      try
+      {
+<span class="fc" id="L35">         Files.createDirectories(diretorioLogs);</span>
+<span class="fc" id="L36">         String padrao = diretorioLogs.toAbsolutePath().toString().replace('\\', '/') + &quot;/eventos-%g.log&quot;;</span>
+<span class="fc" id="L37">         FileHandler arquivo = new FileHandler(padrao, TAMANHO_ARQUIVO, QUANTIDADE_ARQUIVOS, true);</span>
+<span class="fc" id="L38">         arquivo.setEncoding(&quot;UTF-8&quot;);</span>
+<span class="fc" id="L39">         arquivo.setFormatter(new SimpleFormatter());</span>
+
+<span class="fc" id="L41">         Logger raiz = Logger.getLogger(&quot;&quot;);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">         for (Handler existente : raiz.getHandlers())</span>
+         {
+<span class="fc" id="L44">            raiz.removeHandler(existente);</span>
+<span class="fc" id="L45">            existente.close();</span>
+         }
+<span class="fc" id="L47">         raiz.addHandler(arquivo);</span>
+<span class="fc" id="L48">         raiz.setLevel(Level.INFO);</span>
+<span class="fc" id="L49">         return true;</span>
+      }
+<span class="nc" id="L51">      catch (IOException e)</span>
+      {
+<span class="nc" id="L53">         return false;</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

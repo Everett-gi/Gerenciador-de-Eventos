@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Botoes.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Botoes.java</span></div><h1>Botoes.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.Color;
+
+import javax.swing.JButton;
+
+import org.kordamp.ikonli.Ikon;
+
+import com.formdev.flatlaf.FlatClientProperties;
+
+/**
+ * Fábrica de botões com ícone e nome (setName) para os testes de interface
+ * encontrarem cada botão.
+ */
+public final class Botoes
+{
+   private Botoes()
+   {
+   }
+
+   public static JButton criar(String texto, Ikon icone, String nome)
+   {
+<span class="fc" id="L23">      JButton botao = new JButton(texto, Icones.criar(icone));</span>
+<span class="fc" id="L24">      botao.setName(nome);</span>
+<span class="fc" id="L25">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L26">      return botao;</span>
+   }
+
+   /**
+    * Botão de ação principal (cor do tema). Quando é o botão padrão da janela
+    * (Enter), as cores vêm de Button.default.* em tema/FlatLightLaf.properties.
+    */
+   public static JButton primario(String texto, Ikon icone, String nome)
+   {
+<span class="fc" id="L35">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Color.WHITE));</span>
+<span class="fc" id="L36">      botao.setName(nome);</span>
+<span class="fc" id="L37">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L38">      botao.putClientProperty(FlatClientProperties.STYLE,</span>
+         &quot;background: #4F46E5; foreground: #FFFFFF; hoverBackground: #4338CA; pressedBackground: #3730A3; borderWidth: 0; font: bold&quot;);
+<span class="fc" id="L40">      return botao;</span>
+   }
+
+   /** Botão de ação destrutiva (excluir, revogar). */
+   public static JButton perigo(String texto, Ikon icone, String nome)
+   {
+<span class="fc" id="L46">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Tema.COR_PERIGO));</span>
+<span class="fc" id="L47">      botao.setName(nome);</span>
+<span class="fc" id="L48">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L49">      botao.putClientProperty(FlatClientProperties.STYLE, &quot;foreground: #B91C1C&quot;);</span>
+<span class="fc" id="L50">      return botao;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

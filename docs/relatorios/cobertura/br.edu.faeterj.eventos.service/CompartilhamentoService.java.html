@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CompartilhamentoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service</a> &gt; <span class="el_source">CompartilhamentoService.java</span></div><h1>CompartilhamentoService.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import br.edu.faeterj.eventos.config.Conexao;
+import br.edu.faeterj.eventos.entity.Compartilhamento;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+import br.edu.faeterj.eventos.repository.EventoRepository;
+import br.edu.faeterj.eventos.repository.UsuarioRepository;
+
+/**
+ * Compartilhamento e revogação (guia 7.5). Só o autor dono do evento concede ou
+ * revoga acesso, e só para visualizadores ativos. A duplicidade é barrada aqui
+ * e também pela chave primária composta no banco. A conferência do destinatário e
+ * a gravação ficam na mesma transação IMMEDIATE (sem corrida com outra instância).
+ */
+public class CompartilhamentoService
+{
+   static final String SO_VISUALIZADORES = &quot;Só é possível compartilhar com visualizadores ativos.&quot;;
+
+   private CompartilhamentoRepository compartilhamentos;
+   private EventoRepository eventos;
+   private UsuarioRepository usuarios;
+   private AutorizacaoService autorizacao;
+   private Conexao conexao;
+
+   public CompartilhamentoService(CompartilhamentoRepository compartilhamentos, EventoRepository eventos,
+                                  UsuarioRepository usuarios, AutorizacaoService autorizacao, Conexao conexao)
+<span class="fc" id="L37">   {</span>
+<span class="fc" id="L38">      this.compartilhamentos = compartilhamentos;</span>
+<span class="fc" id="L39">      this.eventos = eventos;</span>
+<span class="fc" id="L40">      this.usuarios = usuarios;</span>
+<span class="fc" id="L41">      this.autorizacao = autorizacao;</span>
+<span class="fc" id="L42">      this.conexao = conexao;</span>
+<span class="fc" id="L43">   }</span>
+
+   public void compartilhar(Usuario atual, int eventoId, int visualizadorId)
+   {
+<span class="fc" id="L47">      conexao.emTransacao(() -&gt;</span>
+      {
+<span class="fc" id="L49">         compartilharNaTransacao(atual, eventoId, visualizadorId);</span>
+<span class="fc" id="L50">         return null;</span>
+      });
+<span class="fc" id="L52">   }</span>
+
+   private void compartilharNaTransacao(Usuario atual, int eventoId, int visualizadorId)
+   {
+<span class="fc" id="L56">      exigirDono(atual, eventoId);</span>
+<span class="fc" id="L57">      Usuario destino = usuarios.buscarPorId(visualizadorId).orElse(null);</span>
+<span class="fc bfc" id="L58" title="All 6 branches covered.">      if (destino == null || destino.getPerfil() != Perfil.VISUALIZADOR || !destino.isAtivo())</span>
+<span class="fc" id="L59">         throw new ValidacaoException(SO_VISUALIZADORES);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">      if (compartilhamentos.existe(eventoId, visualizadorId))</span>
+<span class="fc" id="L61">         throw new ValidacaoException(&quot;Este evento já está compartilhado com esse usuário.&quot;);</span>
+<span class="fc" id="L62">      compartilhamentos.inserir(eventoId, visualizadorId);</span>
+<span class="fc" id="L63">   }</span>
+
+   /** Remove o acesso; como nada é guardado em cache, vale na próxima consulta do visualizador. */
+   public void revogar(Usuario atual, int eventoId, int visualizadorId)
+   {
+<span class="fc" id="L68">      exigirDono(atual, eventoId);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">      if (!compartilhamentos.remover(eventoId, visualizadorId))</span>
+<span class="fc" id="L70">         throw new NaoEncontradoException(&quot;Compartilhamento não encontrado.&quot;);</span>
+<span class="fc" id="L71">   }</span>
+
+   /** Quem tem acesso ao evento (consulta do autor, guia 7.5). */
+   public List&lt;Compartilhamento&gt; listar(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L76">      exigirDono(atual, eventoId);</span>
+<span class="fc" id="L77">      return compartilhamentos.listarDoEvento(eventoId);</span>
+   }
+
+   /** Visualizadores ativos que ainda não receberam o evento. */
+   public List&lt;Usuario&gt; listarDisponiveis(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L83">      exigirDono(atual, eventoId);</span>
+<span class="fc" id="L84">      Set&lt;Integer&gt; comAcesso = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">      for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(eventoId))</span>
+<span class="fc" id="L86">         comAcesso.add(compartilhamento.getVisualizadorId());</span>
+
+<span class="fc" id="L88">      List&lt;Usuario&gt; disponiveis = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">      for (Usuario visualizador : usuarios.listarVisualizadoresAtivos())</span>
+      {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">         if (!comAcesso.contains(visualizador.getId()))</span>
+<span class="fc" id="L92">            disponiveis.add(visualizador);</span>
+<span class="fc" id="L93">      }</span>
+<span class="fc" id="L94">      return disponiveis;</span>
+   }
+
+   private Evento exigirDono(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L99">      Evento evento = eventos.buscarPorId(eventoId).orElse(null);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
+<span class="fc" id="L101">         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);</span>
+<span class="fc" id="L102">      return evento;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

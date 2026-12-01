@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExportadorBinario.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service.exportacao</a> &gt; <span class="el_source">ExportadorBinario.java</span></div><h1>ExportadorBinario.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service.exportacao;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UTFDataFormatException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import br.edu.faeterj.eventos.entity.TipoMidia;
+import br.edu.faeterj.eventos.entity.Video;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+
+/**
+ * Exportação em binário próprio (.gevt), escrito com DataOutputStream.
+ * Não usa a serialização nativa do Java (ObjectInputStream), que é uma
+ * vulnerabilidade conhecida de desserialização (CWE-502).
+ *
+ * &lt;pre&gt;
+ * cabeçalho:  &quot;GEVT&quot; (4 bytes) | versão (int) | quantidade de eventos (int)
+ * por evento: nome (UTF) | data ISO (UTF) | local (UTF) | descrição (UTF, vazia = sem) |
+ *             qtd mídias (int) | [tipo (UTF) | nome (UTF) | mime (UTF) | tamanho (long) | bytes]
+ *             qtd compartilhamentos (int) | [login (UTF)]
+ * &lt;/pre&gt;
+ *
+ * Na leitura: confere assinatura e versão, rejeita quantidades e tamanhos
+ * negativos ou acima dos limites (inclusive a soma das mídias, conferida antes de
+ * alocar cada uma), fim de arquivo antecipado e bytes sobrando.
+ */
+public class ExportadorBinario implements Exportador
+{
+   public static final String ASSINATURA = &quot;GEVT&quot;;
+   public static final int VERSAO = 1;
+
+   private long maximoBytesMidias;
+
+   public ExportadorBinario()
+   {
+<span class="fc" id="L45">      this(MAXIMO_BYTES_MIDIAS);</span>
+<span class="fc" id="L46">   }</span>
+
+   /** Teto da soma das mídias ajustável (usado nos testes). */
+   ExportadorBinario(long maximoBytesMidias)
+<span class="fc" id="L50">   {</span>
+<span class="fc" id="L51">      this.maximoBytesMidias = maximoBytesMidias;</span>
+<span class="fc" id="L52">   }</span>
+
+   @Override
+   public String getExtensao()
+   {
+<span class="fc" id="L57">      return &quot;gevt&quot;;</span>
+   }
+
+   @Override
+   public String getDescricao()
+   {
+<span class="nc" id="L63">      return &quot;Binário do Gerenciador de Eventos (*.gevt)&quot;;</span>
+   }
+
+   @Override
+   public void exportar(List&lt;EventoExportado&gt; eventos, OutputStream saida) throws IOException
+   {
+<span class="fc" id="L69">      DataOutputStream dados = new DataOutputStream(new BufferedOutputStream(saida));</span>
+<span class="fc" id="L70">      dados.write(ASSINATURA.getBytes(StandardCharsets.US_ASCII));</span>
+<span class="fc" id="L71">      dados.writeInt(VERSAO);</span>
+<span class="fc" id="L72">      dados.writeInt(eventos.size());</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">      for (EventoExportado evento : eventos)</span>
+      {
+<span class="fc" id="L75">         dados.writeUTF(evento.getNome());</span>
+<span class="fc" id="L76">         dados.writeUTF(evento.getData());</span>
+<span class="fc" id="L77">         dados.writeUTF(evento.getLocal());</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">         dados.writeUTF(evento.getDescricao() == null ? &quot;&quot; : evento.getDescricao());</span>
+
+<span class="fc" id="L80">         dados.writeInt(evento.getMidias().size());</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">         for (MidiaExportada midia : evento.getMidias())</span>
+         {
+<span class="fc" id="L83">            dados.writeUTF(midia.getTipo().name());</span>
+<span class="fc" id="L84">            dados.writeUTF(midia.getNomeOriginal());</span>
+<span class="fc" id="L85">            dados.writeUTF(midia.getTipoMime());</span>
+<span class="fc" id="L86">            dados.writeLong(midia.getConteudo().length);</span>
+<span class="fc" id="L87">            dados.write(midia.getConteudo());</span>
+<span class="fc" id="L88">         }</span>
+
+<span class="fc" id="L90">         dados.writeInt(evento.getLoginsCompartilhados().size());</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">         for (String login : evento.getLoginsCompartilhados())</span>
+<span class="fc" id="L92">            dados.writeUTF(login);</span>
+<span class="fc" id="L93">      }</span>
+<span class="fc" id="L94">      dados.flush();</span>
+<span class="fc" id="L95">   }</span>
+
+   @Override
+   public List&lt;EventoExportado&gt; importar(InputStream entrada) throws IOException
+   {
+<span class="fc" id="L100">      DataInputStream dados = new DataInputStream(new BufferedInputStream(new EntradaLimitada(entrada, TAMANHO_MAXIMO_ARQUIVO)));</span>
+      try
+      {
+<span class="fc" id="L103">         byte assinatura[] = new byte[ASSINATURA.length()];</span>
+<span class="fc" id="L104">         dados.readFully(assinatura);</span>
+<span class="fc bfc" id="L105" title="All 4 branches covered.">         if (!ASSINATURA.equals(new String(assinatura, StandardCharsets.US_ASCII)) || dados.readInt() != VERSAO)</span>
+<span class="fc" id="L106">            throw invalido();</span>
+
+<span class="fc" id="L108">         int quantidadeEventos = lerQuantidade(dados, MAXIMO_EVENTOS);</span>
+<span class="fc" id="L109">         List&lt;EventoExportado&gt; eventos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L110">         long totalMidias[] = { 0 };</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">         for (int i = 0; i &lt; quantidadeEventos; i++)</span>
+<span class="fc" id="L112">            eventos.add(lerEvento(dados, totalMidias));</span>
+
+<span class="fc bfc" id="L114" title="All 2 branches covered.">         if (dados.read() != -1)</span>
+<span class="fc" id="L115">            throw invalido();</span>
+<span class="fc" id="L116">         return eventos;</span>
+      }
+<span class="nc" id="L118">      catch (EntradaLimitada.LimiteExcedidoException e)</span>
+      {
+<span class="nc" id="L120">         throw new ValidacaoException(ARQUIVO_GRANDE);</span>
+      }
+<span class="fc" id="L122">      catch (EOFException | UTFDataFormatException | IllegalArgumentException e)</span>
+      {
+         // fim antecipado, texto corrompido ou tipo de mídia desconhecido
+<span class="fc" id="L125">         throw invalido();</span>
+      }
+   }
+
+   private EventoExportado lerEvento(DataInputStream dados, long totalMidias[]) throws IOException
+   {
+<span class="fc" id="L131">      String nome = dados.readUTF();</span>
+<span class="fc" id="L132">      String data = dados.readUTF();</span>
+<span class="fc" id="L133">      String local = dados.readUTF();</span>
+<span class="fc" id="L134">      String descricao = dados.readUTF();</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">      EventoExportado evento = new EventoExportado(nome, data, local, descricao.isEmpty() ? null : descricao);</span>
+
+<span class="fc" id="L137">      int quantidadeMidias = lerQuantidade(dados, MAXIMO_MIDIAS_POR_EVENTO);</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">      for (int i = 0; i &lt; quantidadeMidias; i++)</span>
+      {
+<span class="fc" id="L140">         TipoMidia tipo = TipoMidia.valueOf(dados.readUTF());</span>
+<span class="fc" id="L141">         String nomeOriginal = dados.readUTF();</span>
+<span class="fc" id="L142">         String mime = dados.readUTF();</span>
+<span class="fc" id="L143">         long tamanho = dados.readLong();</span>
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">         if (tamanho &lt;= 0 || tamanho &gt; Video.TAMANHO_MAXIMO)</span>
+<span class="fc" id="L145">            throw invalido();</span>
+<span class="fc" id="L146">         totalMidias[0] += tamanho;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">         if (totalMidias[0] &gt; maximoBytesMidias)</span>
+<span class="fc" id="L148">            throw new ValidacaoException(MIDIAS_DEMAIS);</span>
+<span class="fc" id="L149">         byte conteudo[] = new byte[(int) tamanho];</span>
+<span class="fc" id="L150">         dados.readFully(conteudo);</span>
+<span class="fc" id="L151">         evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));</span>
+      }
+
+<span class="fc" id="L154">      int quantidadeLogins = lerQuantidade(dados, MAXIMO_COMPARTILHAMENTOS);</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">      for (int i = 0; i &lt; quantidadeLogins; i++)</span>
+<span class="fc" id="L156">         evento.getLoginsCompartilhados().add(dados.readUTF());</span>
+<span class="fc" id="L157">      return evento;</span>
+   }
+
+   private static int lerQuantidade(DataInputStream dados, int maximo) throws IOException
+   {
+<span class="fc" id="L162">      int quantidade = dados.readInt();</span>
+<span class="fc bfc" id="L163" title="All 4 branches covered.">      if (quantidade &lt; 0 || quantidade &gt; maximo)</span>
+<span class="fc" id="L164">         throw invalido();</span>
+<span class="fc" id="L165">      return quantidade;</span>
+   }
+
+   private static ValidacaoException invalido()
+   {
+<span class="fc" id="L170">      return new ValidacaoException(ARQUIVO_INVALIDO);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

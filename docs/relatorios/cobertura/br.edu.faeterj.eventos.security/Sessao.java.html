@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Sessao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.security</a> &gt; <span class="el_source">Sessao.java</span></div><h1>Sessao.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.security;
+
+import java.util.Optional;
+
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+import br.edu.faeterj.eventos.repository.UsuarioRepository;
+
+/**
+ * Usuário autenticado na instalação. Os controllers leem o usuário daqui e o
+ * repassam aos services, que decidem as permissões. &quot;Sair&quot; encerra a sessão e
+ * permite entrar com outra conta na mesma instalação (PDF 3.5).
+ *
+ * A cada leitura o usuário é recarregado do banco: se a conta foi desativada ou
+ * removida (por exemplo, por um administrador em outra instância do programa), a
+ * sessão cai na hora; mudança de perfil também vale imediatamente. Nada de
+ * permissão fica em cache.
+ */
+public class Sessao
+{
+   public static final String MENSAGEM_ENCERRADA = &quot;Sessão encerrada. Entre novamente.&quot;;
+   public static final String MENSAGEM_CONTA_INVALIDA = &quot;Sua conta foi desativada ou removida. Entre novamente.&quot;;
+
+   private UsuarioRepository usuarios;
+   private Usuario usuario;
+
+   public Sessao(UsuarioRepository usuarios)
+<span class="fc" id="L28">   {</span>
+<span class="fc" id="L29">      this.usuarios = usuarios;</span>
+<span class="fc" id="L30">   }</span>
+
+   public synchronized void iniciar(Usuario usuario)
+   {
+<span class="fc" id="L34">      this.usuario = usuario;</span>
+<span class="fc" id="L35">   }</span>
+
+   public synchronized void encerrar()
+   {
+<span class="fc" id="L39">      this.usuario = null;</span>
+<span class="fc" id="L40">   }</span>
+
+   public synchronized boolean isAutenticado()
+   {
+<span class="fc bfc" id="L44" title="All 2 branches covered.">      return usuario != null;</span>
+   }
+
+   /** Usuário autenticado, com os dados atuais do banco. */
+   public synchronized Usuario getUsuario()
+   {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">      if (usuario == null)</span>
+<span class="fc" id="L51">         throw new AcessoNegadoException(MENSAGEM_ENCERRADA);</span>
+
+<span class="fc" id="L53">      Optional&lt;Usuario&gt; atual = usuarios.buscarPorId(usuario.getId());</span>
+<span class="fc bfc" id="L54" title="All 4 branches covered.">      if (atual.isEmpty() || !atual.get().isAtivo())</span>
+      {
+<span class="fc" id="L56">         usuario = null;</span>
+<span class="fc" id="L57">         throw new AcessoNegadoException(MENSAGEM_CONTA_INVALIDA);</span>
+      }
+<span class="fc" id="L59">      usuario = atual.get();</span>
+<span class="fc" id="L60">      return usuario;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

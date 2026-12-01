@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PainelMiniaturas.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">PainelMiniaturas.java</span></div><h1>PainelMiniaturas.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+
+import br.edu.faeterj.eventos.entity.Midia;
+import br.edu.faeterj.eventos.entity.TipoMidia;
+
+/**
+ * Grade de miniaturas das mídias de um evento (imagens com a miniatura gravada
+ * no banco; vídeos com um ícone). Quebra a linha sozinha conforme a largura.
+ * Clique seleciona; duplo clique ou Enter &quot;abre&quot; (amplia imagem ou reproduz vídeo).
+ */
+public class PainelMiniaturas extends JPanel
+{
+   private static final long serialVersionUID = 1L;
+   private static final int LARGURA_CELULA = 176;
+   private static final int ALTURA_CELULA = 172;
+<span class="fc" id="L45">   private static final Logger LOG = Logger.getLogger(PainelMiniaturas.class.getName());</span>
+
+   private DefaultListModel&lt;Midia&gt; modelo;
+   private JList&lt;Midia&gt; lista;
+   private Map&lt;Integer, Icon&gt; cacheIcones;
+   private Consumer&lt;Midia&gt; aoAbrir;
+   private Consumer&lt;Midia&gt; aoSelecionar;
+
+   public PainelMiniaturas()
+   {
+<span class="fc" id="L55">      super(new BorderLayout());</span>
+<span class="fc" id="L56">      cacheIcones = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L57">      modelo = new DefaultListModel&lt;&gt;();</span>
+<span class="fc" id="L58">      lista = new JList&lt;&gt;(modelo);</span>
+<span class="fc" id="L59">      lista.setName(&quot;listaMiniaturas&quot;);</span>
+<span class="fc" id="L60">      lista.setLayoutOrientation(JList.HORIZONTAL_WRAP);</span>
+<span class="fc" id="L61">      lista.setVisibleRowCount(-1);</span>
+<span class="fc" id="L62">      lista.setFixedCellWidth(LARGURA_CELULA);</span>
+<span class="fc" id="L63">      lista.setFixedCellHeight(ALTURA_CELULA);</span>
+<span class="fc" id="L64">      lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L65">      lista.setCellRenderer(new Renderizador());</span>
+<span class="fc" id="L66">      lista.getAccessibleContext().setAccessibleName(&quot;Mídias do evento&quot;);</span>
+
+<span class="fc" id="L68">      lista.addMouseListener(new MouseAdapter()</span>
+<span class="fc" id="L69">      {</span>
+         @Override
+         public void mouseClicked(MouseEvent evento)
+         {
+<span class="nc bnc" id="L73" title="All 6 branches missed.">            if (evento.getClickCount() == 2 &amp;&amp; getSelecionada() != null &amp;&amp; aoAbrir != null)</span>
+<span class="nc" id="L74">               aoAbrir.accept(getSelecionada());</span>
+<span class="nc" id="L75">         }</span>
+      });
+<span class="fc" id="L77">      lista.addKeyListener(new KeyAdapter()</span>
+<span class="fc" id="L78">      {</span>
+         @Override
+         public void keyPressed(KeyEvent evento)
+         {
+<span class="nc bnc" id="L82" title="All 6 branches missed.">            if (evento.getKeyCode() == KeyEvent.VK_ENTER &amp;&amp; getSelecionada() != null &amp;&amp; aoAbrir != null)</span>
+<span class="nc" id="L83">               aoAbrir.accept(getSelecionada());</span>
+<span class="nc" id="L84">         }</span>
+      });
+<span class="fc" id="L86">      lista.addListSelectionListener(evento -&gt;</span>
+      {
+<span class="nc bnc" id="L88" title="All 4 branches missed.">         if (!evento.getValueIsAdjusting() &amp;&amp; aoSelecionar != null)</span>
+<span class="nc" id="L89">            aoSelecionar.accept(getSelecionada());</span>
+<span class="nc" id="L90">      });</span>
+
+<span class="fc" id="L92">      JScrollPane rolagem = new JScrollPane(lista);</span>
+<span class="fc" id="L93">      rolagem.setBorder(BorderFactory.createLineBorder(new java.awt.Color(0xE3E6F2)));</span>
+<span class="fc" id="L94">      rolagem.getVerticalScrollBar().setUnitIncrement(24);</span>
+<span class="fc" id="L95">      add(rolagem, BorderLayout.CENTER);</span>
+<span class="fc" id="L96">   }</span>
+
+   public void setMidias(List&lt;Midia&gt; midias)
+   {
+<span class="fc" id="L100">      modelo.clear();</span>
+<span class="fc" id="L101">      cacheIcones.clear();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">      for (Midia midia : midias)</span>
+<span class="fc" id="L103">         modelo.addElement(midia);</span>
+<span class="fc" id="L104">   }</span>
+
+   public Midia getSelecionada()
+   {
+<span class="fc" id="L108">      return lista.getSelectedValue();</span>
+   }
+
+   public JList&lt;Midia&gt; getLista()
+   {
+<span class="fc" id="L113">      return lista;</span>
+   }
+
+   /** Ação ao abrir uma mídia (duplo clique ou Enter). */
+   public void setAoAbrir(Consumer&lt;Midia&gt; acao)
+   {
+<span class="fc" id="L119">      this.aoAbrir = acao;</span>
+<span class="fc" id="L120">   }</span>
+
+   /** Ação quando a seleção muda (recebe null se nada estiver selecionado). */
+   public void setAoSelecionar(Consumer&lt;Midia&gt; acao)
+   {
+<span class="fc" id="L125">      this.aoSelecionar = acao;</span>
+<span class="fc" id="L126">   }</span>
+
+   private Icon iconePara(Midia midia)
+   {
+<span class="fc" id="L130">      return cacheIcones.computeIfAbsent(midia.getId(), id -&gt;</span>
+      {
+<span class="pc bpc" id="L132" title="2 of 4 branches missed.">         if (midia.getTipo() == TipoMidia.IMAGEM &amp;&amp; midia.getMiniatura() != null)</span>
+         {
+            try
+            {
+<span class="fc" id="L136">               return new ImageIcon(ImageIO.read(new ByteArrayInputStream(midia.getMiniatura())));</span>
+            }
+<span class="nc" id="L138">            catch (IOException | RuntimeException e)</span>
+            {
+<span class="nc" id="L140">               LOG.log(Level.FINE, &quot;Miniatura ilegível&quot;, e);</span>
+            }
+         }
+<span class="nc bnc" id="L143" title="All 2 branches missed.">         if (midia.getTipo() == TipoMidia.VIDEO)</span>
+<span class="nc" id="L144">            return Icones.criar(Icones.REPRODUZIR, 72, Tema.COR_PRIMARIA);</span>
+<span class="nc" id="L145">         return Icones.criar(Icones.IMAGEM, 72, Tema.COR_TEXTO_SECUNDARIO);</span>
+      });
+   }
+
+   /** Desenha cada célula: miniatura em cima, nome e tipo/tamanho embaixo. */
+<span class="fc" id="L150">   private class Renderizador extends DefaultListCellRenderer</span>
+   {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public Component getListCellRendererComponent(JList&lt;?&gt; lista, Object valor, int indice, boolean selecionado,
+                                                    boolean comFoco)
+      {
+<span class="fc" id="L158">         JLabel rotulo = (JLabel) super.getListCellRendererComponent(lista, valor, indice, selecionado, comFoco);</span>
+<span class="fc" id="L159">         Midia midia = (Midia) valor;</span>
+<span class="fc" id="L160">         rotulo.setIcon(iconePara(midia));</span>
+<span class="fc" id="L161">         rotulo.setText(&quot;&lt;html&gt;&lt;div style='text-align:center;width:150px'&gt;&quot; + escapar(abreviar(midia.getNomeOriginal()))</span>
+<span class="fc" id="L162">            + &quot;&lt;br&gt;&lt;span style='color:#6B7280'&gt;&quot; + midia.getDescricaoTipo() + &quot; · &quot; + Formatos.tamanho(midia.getTamanho())</span>
+            + &quot;&lt;/span&gt;&lt;/div&gt;&lt;/html&gt;&quot;);
+<span class="fc" id="L164">         rotulo.setHorizontalAlignment(SwingConstants.CENTER);</span>
+<span class="fc" id="L165">         rotulo.setVerticalTextPosition(SwingConstants.BOTTOM);</span>
+<span class="fc" id="L166">         rotulo.setHorizontalTextPosition(SwingConstants.CENTER);</span>
+<span class="fc" id="L167">         rotulo.setFont(rotulo.getFont().deriveFont(Font.PLAIN, 12f));</span>
+<span class="fc" id="L168">         rotulo.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 6));</span>
+<span class="fc" id="L169">         rotulo.setToolTipText(midia.getNomeOriginal());</span>
+<span class="fc" id="L170">         return rotulo;</span>
+      }
+   }
+
+   private static String abreviar(String texto)
+   {
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">      if (texto == null)</span>
+<span class="nc" id="L177">         return &quot;&quot;;</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">      return texto.length() &gt; 28 ? texto.substring(0, 25) + &quot;...&quot; : texto;</span>
+   }
+
+   /** Escapa o nome (vem de arquivo do usuário) antes de pô-lo em HTML do Swing. */
+   static String escapar(String texto)
+   {
+<span class="fc" id="L184">      return texto.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

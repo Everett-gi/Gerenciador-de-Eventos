@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoDetalhesEvento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoDetalhesEvento.java</span></div><h1>DialogoDetalhesEvento.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Window;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Midia;
+import br.edu.faeterj.eventos.entity.TipoMidia;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.PainelMiniaturas;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Detalhes do evento, somente leitura: dados, descrição, imagens (ampliação) e
+ * vídeos (reprodução no player do sistema). Usado pelo autor e pelo visualizador.
+ */
+public class DialogoDetalhesEvento extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+<span class="fc" id="L58">   private static final Logger LOG = Logger.getLogger(DialogoDetalhesEvento.class.getName());</span>
+   private static final String CARTAO_LISTA = &quot;lista&quot;;
+   private static final String CARTAO_VAZIO = &quot;vazio&quot;;
+
+   private ContextoAplicacao contexto;
+   private Window dono;
+   private Throwable erroCarga;
+   private PainelMiniaturas painelImagens;
+   private JList&lt;Midia&gt; listaVideos;
+   private JButton botaoAmpliar;
+   private JButton botaoReproduzir;
+
+   public DialogoDetalhesEvento(Window dono, ContextoAplicacao contexto, int eventoId)
+   {
+<span class="fc" id="L72">      super(dono, &quot;Detalhes do evento&quot;, ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L73">      this.contexto = contexto;</span>
+<span class="fc" id="L74">      this.dono = dono;</span>
+<span class="fc" id="L75">      setName(&quot;dialogoDetalhes&quot;);</span>
+
+<span class="fc" id="L77">      Evento evento = null;</span>
+<span class="fc" id="L78">      List&lt;Midia&gt; midias = new ArrayList&lt;&gt;();</span>
+      try
+      {
+<span class="fc" id="L81">         evento = contexto.getEventoController().buscarParaVisualizacao(eventoId);</span>
+<span class="fc" id="L82">         midias = contexto.getMidiaController().listar(eventoId);</span>
+      }
+<span class="nc" id="L84">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L86">         erroCarga = e;</span>
+<span class="fc" id="L87">      }</span>
+
+<span class="fc" id="L89">      JPanel conteudo = new JPanel(new BorderLayout(0, Tema.ESPACO));</span>
+<span class="fc" id="L90">      conteudo.setBorder(BorderFactory.createEmptyBorder(18, 22, 14, 22));</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">      if (evento != null)</span>
+      {
+<span class="fc" id="L93">         conteudo.add(criarCabecalho(evento), BorderLayout.NORTH);</span>
+<span class="fc" id="L94">         conteudo.add(criarCorpo(evento, midias), BorderLayout.CENTER);</span>
+      }
+<span class="fc" id="L96">      conteudo.add(criarRodape(), BorderLayout.SOUTH);</span>
+<span class="fc" id="L97">      setContentPane(conteudo);</span>
+
+<span class="fc" id="L99">      Janelas.configurar(this);</span>
+<span class="fc" id="L100">      setSize(920, 700);</span>
+<span class="fc" id="L101">      setMinimumSize(new Dimension(700, 520));</span>
+<span class="fc" id="L102">      setLocationRelativeTo(dono);</span>
+<span class="fc" id="L103">   }</span>
+
+   /** Se o evento não pôde ser carregado (ex.: acesso revogado), mostra o erro e não exibe o diálogo vazio. */
+   @Override
+   public void setVisible(boolean visivel)
+   {
+<span class="pc bpc" id="L109" title="2 of 4 branches missed.">      if (visivel &amp;&amp; erroCarga != null)</span>
+      {
+<span class="nc" id="L111">         Mensagens.erro(dono, erroCarga);</span>
+<span class="nc" id="L112">         return;</span>
+      }
+<span class="fc" id="L114">      super.setVisible(visivel);</span>
+<span class="fc" id="L115">   }</span>
+
+   private JPanel criarCabecalho(Evento evento)
+   {
+<span class="fc" id="L119">      JLabel nome = new JLabel(evento.getNome());</span>
+<span class="fc" id="L120">      nome.setName(&quot;rotuloNomeDetalhes&quot;);</span>
+<span class="fc" id="L121">      nome.setFont(Tema.fonte(Font.BOLD, 22f));</span>
+<span class="fc" id="L122">      nome.setForeground(Tema.COR_TEXTO);</span>
+
+<span class="fc" id="L124">      JPanel cabecalho = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L125">      cabecalho.setOpaque(false);</span>
+<span class="fc" id="L126">      cabecalho.add(nome, restricao(0, 0, 6));</span>
+<span class="fc" id="L127">      cabecalho.add(linhaInfo(Icones.DATA, Formatos.data(evento.getData()), &quot;rotuloDataDetalhes&quot;), restricao(0, 1, 2));</span>
+<span class="fc" id="L128">      cabecalho.add(linhaInfo(Icones.LOCAL, evento.getLocal(), &quot;rotuloLocalDetalhes&quot;), restricao(0, 2, 2));</span>
+<span class="fc" id="L129">      cabecalho.add(linhaInfo(Icones.USUARIO, &quot;Criado por &quot; + evento.getAutorNome(), &quot;rotuloAutorDetalhes&quot;),</span>
+<span class="fc" id="L130">         restricao(0, 3, 2));</span>
+<span class="fc" id="L131">      return cabecalho;</span>
+   }
+
+   private static GridBagConstraints restricao(int coluna, int linha, int espacoAbaixo)
+   {
+<span class="fc" id="L136">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L137">      c.gridx = coluna;</span>
+<span class="fc" id="L138">      c.gridy = linha;</span>
+<span class="fc" id="L139">      c.weightx = 1;</span>
+<span class="fc" id="L140">      c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L141">      c.anchor = GridBagConstraints.WEST;</span>
+<span class="fc" id="L142">      c.insets = new java.awt.Insets(0, 0, espacoAbaixo, 0);</span>
+<span class="fc" id="L143">      return c;</span>
+   }
+
+   private static JLabel linhaInfo(org.kordamp.ikonli.Ikon icone, String texto, String nome)
+   {
+<span class="fc" id="L148">      JLabel rotulo = new JLabel(texto, Icones.criar(icone, 18, Tema.COR_PRIMARIA), SwingConstants.LEADING);</span>
+<span class="fc" id="L149">      rotulo.setName(nome);</span>
+<span class="fc" id="L150">      rotulo.setIconTextGap(8);</span>
+<span class="fc" id="L151">      rotulo.setFont(Tema.fonte(Font.PLAIN, 14f));</span>
+<span class="fc" id="L152">      return rotulo;</span>
+   }
+
+   private JSplitPane criarCorpo(Evento evento, List&lt;Midia&gt; midias)
+   {
+<span class="fc" id="L157">      List&lt;Midia&gt; imagens = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L158">      List&lt;Midia&gt; videos = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">      for (Midia midia : midias)</span>
+      {
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">         if (midia.getTipo() == TipoMidia.VIDEO)</span>
+<span class="nc" id="L162">            videos.add(midia);</span>
+         else
+<span class="fc" id="L164">            imagens.add(midia);</span>
+<span class="fc" id="L165">      }</span>
+
+<span class="fc" id="L167">      JPanel direita = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L168">      direita.setOpaque(false);</span>
+<span class="fc" id="L169">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L170">      c.gridx = 0;</span>
+<span class="fc" id="L171">      c.gridy = 0;</span>
+<span class="fc" id="L172">      c.weightx = 1;</span>
+<span class="fc" id="L173">      c.weighty = 0.6;</span>
+<span class="fc" id="L174">      c.fill = GridBagConstraints.BOTH;</span>
+<span class="fc" id="L175">      direita.add(criarSecaoImagens(imagens), c);</span>
+<span class="fc" id="L176">      c = new GridBagConstraints();</span>
+<span class="fc" id="L177">      c.gridx = 0;</span>
+<span class="fc" id="L178">      c.gridy = 1;</span>
+<span class="fc" id="L179">      c.weightx = 1;</span>
+<span class="fc" id="L180">      c.weighty = 0.4;</span>
+<span class="fc" id="L181">      c.fill = GridBagConstraints.BOTH;</span>
+<span class="fc" id="L182">      c.insets = new java.awt.Insets(Tema.ESPACO, 0, 0, 0);</span>
+<span class="fc" id="L183">      direita.add(criarSecaoVideos(videos), c);</span>
+
+<span class="fc" id="L185">      JSplitPane divisor = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, criarSecaoDescricao(evento), direita);</span>
+<span class="fc" id="L186">      divisor.setName(&quot;divisorDetalhes&quot;);</span>
+<span class="fc" id="L187">      divisor.setResizeWeight(0.38);</span>
+<span class="fc" id="L188">      divisor.setDividerLocation(300);</span>
+<span class="fc" id="L189">      divisor.setBorder(null);</span>
+<span class="fc" id="L190">      divisor.setContinuousLayout(true);</span>
+<span class="fc" id="L191">      return divisor;</span>
+   }
+
+   private JPanel criarSecaoDescricao(Evento evento)
+   {
+<span class="fc" id="L196">      String texto = evento.getDescricao();</span>
+<span class="pc bpc" id="L197" title="2 of 4 branches missed.">      boolean vazia = texto == null || texto.isBlank();</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">      JTextArea area = new JTextArea(vazia ? &quot;Sem descrição.&quot; : texto);</span>
+<span class="fc" id="L199">      area.setName(&quot;campoDescricaoDetalhes&quot;);</span>
+<span class="fc" id="L200">      area.setEditable(false);</span>
+<span class="fc" id="L201">      area.setLineWrap(true);</span>
+<span class="fc" id="L202">      area.setWrapStyleWord(true);</span>
+<span class="fc" id="L203">      area.setFont(Tema.fonte(Font.PLAIN, 14f));</span>
+<span class="fc" id="L204">      area.setMargin(new java.awt.Insets(8, 10, 8, 10));</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">      if (vazia)</span>
+<span class="nc" id="L206">         area.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L207">      area.getAccessibleContext().setAccessibleName(&quot;Descrição do evento&quot;);</span>
+
+<span class="fc" id="L209">      JPanel secao = new JPanel(new BorderLayout(0, 6));</span>
+<span class="fc" id="L210">      secao.setOpaque(false);</span>
+<span class="fc" id="L211">      secao.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, Tema.ESPACO));</span>
+<span class="fc" id="L212">      secao.add(titulo(&quot;Descrição&quot;, Icones.DESCRICAO, &quot;rotuloDescricaoDetalhes&quot;), BorderLayout.NORTH);</span>
+<span class="fc" id="L213">      secao.add(new JScrollPane(area), BorderLayout.CENTER);</span>
+<span class="fc" id="L214">      return secao;</span>
+   }
+
+   private JPanel criarSecaoImagens(List&lt;Midia&gt; imagens)
+   {
+<span class="fc" id="L219">      painelImagens = new PainelMiniaturas();</span>
+<span class="fc" id="L220">      painelImagens.setMidias(imagens);</span>
+<span class="pc" id="L221">      painelImagens.setAoAbrir(midia -&gt; ampliar());</span>
+<span class="pc bnc" id="L222" title="All 2 branches missed.">      painelImagens.setAoSelecionar(midia -&gt; botaoAmpliar.setEnabled(midia != null));</span>
+<span class="fc" id="L223">      consumirEnter(painelImagens.getLista());</span>
+
+<span class="fc" id="L225">      botaoAmpliar = Botoes.criar(&quot;Ampliar imagem&quot;, Icones.AMPLIAR, &quot;botaoAmpliarImagem&quot;);</span>
+<span class="fc" id="L226">      botaoAmpliar.setEnabled(false);</span>
+<span class="pc" id="L227">      botaoAmpliar.addActionListener(evento -&gt; ampliar());</span>
+
+<span class="fc" id="L229">      JPanel secao = new JPanel(new BorderLayout(0, 6));</span>
+<span class="fc" id="L230">      secao.setOpaque(false);</span>
+<span class="fc" id="L231">      secao.setBorder(BorderFactory.createEmptyBorder(0, Tema.ESPACO, 0, 0));</span>
+<span class="fc" id="L232">      secao.add(titulo(&quot;Imagens (&quot; + imagens.size() + &quot;)&quot;, Icones.IMAGEM, &quot;rotuloImagensDetalhes&quot;),</span>
+         BorderLayout.NORTH);
+<span class="fc" id="L234">      secao.add(comEstadoVazio(painelImagens, imagens.isEmpty(), &quot;Este evento não tem imagens.&quot;, Icones.IMAGEM),</span>
+         BorderLayout.CENTER);
+<span class="fc" id="L236">      secao.add(botaoADireita(botaoAmpliar), BorderLayout.SOUTH);</span>
+<span class="fc" id="L237">      return secao;</span>
+   }
+
+   private JPanel criarSecaoVideos(List&lt;Midia&gt; videos)
+   {
+<span class="fc" id="L242">      DefaultListModel&lt;Midia&gt; modeloVideos = new DefaultListModel&lt;&gt;();</span>
+<span class="fc" id="L243">      modeloVideos.addAll(videos);</span>
+<span class="fc" id="L244">      listaVideos = new JList&lt;&gt;(modeloVideos);</span>
+<span class="fc" id="L245">      listaVideos.setName(&quot;listaVideos&quot;);</span>
+<span class="fc" id="L246">      listaVideos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L247">      listaVideos.setFixedCellHeight(34);</span>
+<span class="fc" id="L248">      listaVideos.setCellRenderer(new RenderizadorVideo());</span>
+<span class="fc" id="L249">      listaVideos.getAccessibleContext().setAccessibleName(&quot;Vídeos do evento&quot;);</span>
+<span class="fc" id="L250">      listaVideos.addListSelectionListener(evento -&gt;</span>
+      {
+<span class="nc bnc" id="L252" title="All 2 branches missed.">         if (!evento.getValueIsAdjusting())</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">            botaoReproduzir.setEnabled(listaVideos.getSelectedValue() != null);</span>
+<span class="nc" id="L254">      });</span>
+<span class="fc" id="L255">      listaVideos.addMouseListener(new MouseAdapter()</span>
+<span class="fc" id="L256">      {</span>
+         @Override
+         public void mouseClicked(MouseEvent evento)
+         {
+<span class="nc bnc" id="L260" title="All 4 branches missed.">            if (evento.getClickCount() == 2 &amp;&amp; listaVideos.locationToIndex(evento.getPoint()) &gt;= 0</span>
+<span class="nc bnc" id="L261" title="All 2 branches missed.">               &amp;&amp; listaVideos.getSelectedValue() != null)</span>
+<span class="nc" id="L262">               reproduzir();</span>
+<span class="nc" id="L263">         }</span>
+      });
+<span class="fc" id="L265">      listaVideos.addKeyListener(new KeyAdapter()</span>
+<span class="fc" id="L266">      {</span>
+         @Override
+         public void keyPressed(KeyEvent evento)
+         {
+<span class="nc bnc" id="L270" title="All 4 branches missed.">            if (evento.getKeyCode() == KeyEvent.VK_ENTER &amp;&amp; listaVideos.getSelectedValue() != null)</span>
+            {
+<span class="nc" id="L272">               reproduzir();</span>
+<span class="nc" id="L273">               evento.consume();</span>
+            }
+<span class="nc" id="L275">         }</span>
+      });
+
+<span class="fc" id="L278">      botaoReproduzir = Botoes.primario(&quot;Reproduzir&quot;, Icones.REPRODUZIR, &quot;botaoReproduzir&quot;);</span>
+<span class="fc" id="L279">      botaoReproduzir.setEnabled(false);</span>
+<span class="pc" id="L280">      botaoReproduzir.addActionListener(evento -&gt; reproduzir());</span>
+
+<span class="fc" id="L282">      JScrollPane rolagem = new JScrollPane(listaVideos);</span>
+<span class="fc" id="L283">      rolagem.setBorder(BorderFactory.createLineBorder(new java.awt.Color(0xE3E6F2)));</span>
+
+<span class="fc" id="L285">      JPanel secao = new JPanel(new BorderLayout(0, 6));</span>
+<span class="fc" id="L286">      secao.setOpaque(false);</span>
+<span class="fc" id="L287">      secao.setBorder(BorderFactory.createEmptyBorder(0, Tema.ESPACO, 0, 0));</span>
+<span class="fc" id="L288">      secao.add(titulo(&quot;Vídeos (&quot; + videos.size() + &quot;)&quot;, Icones.VIDEO, &quot;rotuloVideosDetalhes&quot;), BorderLayout.NORTH);</span>
+<span class="fc" id="L289">      secao.add(comEstadoVazio(rolagem, videos.isEmpty(), &quot;Este evento não tem vídeos.&quot;, Icones.VIDEO),</span>
+         BorderLayout.CENTER);
+<span class="fc" id="L291">      secao.add(botaoADireita(botaoReproduzir), BorderLayout.SOUTH);</span>
+<span class="fc" id="L292">      return secao;</span>
+   }
+
+   private JPanel criarRodape()
+   {
+<span class="fc" id="L297">      JButton fechar = Botoes.criar(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharDetalhes&quot;);</span>
+<span class="fc" id="L298">      fechar.addActionListener(evento -&gt; dispose());</span>
+<span class="fc" id="L299">      getRootPane().setDefaultButton(fechar);</span>
+<span class="fc" id="L300">      return botaoADireita(fechar);</span>
+   }
+
+   private static JLabel titulo(String texto, org.kordamp.ikonli.Ikon icone, String nome)
+   {
+<span class="fc" id="L305">      JLabel rotulo = new JLabel(texto, Icones.criar(icone, 18, Tema.COR_SECUNDARIA), SwingConstants.LEADING);</span>
+<span class="fc" id="L306">      rotulo.setName(nome);</span>
+<span class="fc" id="L307">      rotulo.setIconTextGap(8);</span>
+<span class="fc" id="L308">      rotulo.setFont(Tema.fonte(Font.BOLD, 15f));</span>
+<span class="fc" id="L309">      return rotulo;</span>
+   }
+
+   private static JPanel botaoADireita(JButton botao)
+   {
+<span class="fc" id="L314">      JPanel painel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));</span>
+<span class="fc" id="L315">      painel.setOpaque(false);</span>
+<span class="fc" id="L316">      painel.add(botao);</span>
+<span class="fc" id="L317">      return painel;</span>
+   }
+
+   /** Mostra o conteúdo ou, se não houver itens, uma mensagem amigável no lugar. */
+   private static JPanel comEstadoVazio(Component conteudo, boolean vazio, String mensagem,
+                                        org.kordamp.ikonli.Ikon icone)
+   {
+<span class="fc" id="L324">      JLabel rotulo = new JLabel(mensagem, Icones.criar(icone, 36, Tema.COR_TEXTO_SECUNDARIO),</span>
+         SwingConstants.CENTER);
+<span class="fc" id="L326">      rotulo.setVerticalTextPosition(SwingConstants.BOTTOM);</span>
+<span class="fc" id="L327">      rotulo.setHorizontalTextPosition(SwingConstants.CENTER);</span>
+<span class="fc" id="L328">      rotulo.setIconTextGap(8);</span>
+<span class="fc" id="L329">      rotulo.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L330">      rotulo.setBorder(BorderFactory.createLineBorder(new java.awt.Color(0xE3E6F2)));</span>
+
+<span class="fc" id="L332">      JPanel cartoes = new JPanel(new CardLayout());</span>
+<span class="fc" id="L333">      cartoes.setOpaque(false);</span>
+<span class="fc" id="L334">      cartoes.add(conteudo, CARTAO_LISTA);</span>
+<span class="fc" id="L335">      cartoes.add(rotulo, CARTAO_VAZIO);</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">      ((CardLayout) cartoes.getLayout()).show(cartoes, vazio ? CARTAO_VAZIO : CARTAO_LISTA);</span>
+<span class="fc" id="L337">      return cartoes;</span>
+   }
+
+   /** Impede que o Enter da lista também acione o botão padrão (Fechar). */
+   private static void consumirEnter(JList&lt;Midia&gt; lista)
+   {
+<span class="fc" id="L343">      lista.addKeyListener(new KeyAdapter()</span>
+<span class="fc" id="L344">      {</span>
+         @Override
+         public void keyPressed(KeyEvent evento)
+         {
+<span class="nc bnc" id="L348" title="All 2 branches missed.">            if (evento.getKeyCode() == KeyEvent.VK_ENTER)</span>
+<span class="nc" id="L349">               evento.consume();</span>
+<span class="nc" id="L350">         }</span>
+      });
+<span class="fc" id="L352">   }</span>
+
+   private void ampliar()
+   {
+<span class="nc" id="L356">      Midia midia = painelImagens.getSelecionada();</span>
+<span class="nc bnc" id="L357" title="All 2 branches missed.">      if (midia == null)</span>
+<span class="nc" id="L358">         return;</span>
+<span class="nc" id="L359">      Tarefa.executar(botaoAmpliar, () -&gt; contexto.getMidiaController().obterConteudo(midia.getId()),</span>
+<span class="nc" id="L360">         conteudo -&gt; new DialogoImagemAmpliada(this, midia.getNomeOriginal(), conteudo).setVisible(true));</span>
+<span class="nc" id="L361">   }</span>
+
+   private void reproduzir()
+   {
+<span class="nc" id="L365">      Midia video = listaVideos.getSelectedValue();</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">      if (video == null)</span>
+<span class="nc" id="L367">         return;</span>
+<span class="nc" id="L368">      Tarefa.executar(botaoReproduzir, () -&gt; contexto.getMidiaController().prepararReproducao(video.getId()),</span>
+         this::abrirNoSistema);
+<span class="nc" id="L370">   }</span>
+
+   private void abrirNoSistema(Path caminho)
+   {
+<span class="nc" id="L374">      boolean aberto = false;</span>
+<span class="nc bnc" id="L375" title="All 4 branches missed.">      if (Desktop.isDesktopSupported() &amp;&amp; Desktop.getDesktop().isSupported(Desktop.Action.OPEN))</span>
+      {
+         try
+         {
+<span class="nc" id="L379">            Desktop.getDesktop().open(caminho.toFile());</span>
+<span class="nc" id="L380">            aberto = true;</span>
+         }
+<span class="nc" id="L382">         catch (IOException | RuntimeException e)</span>
+         {
+<span class="nc" id="L384">            LOG.log(Level.WARNING, &quot;Falha ao abrir o vídeo no reprodutor do sistema&quot;, e);</span>
+<span class="nc" id="L385">         }</span>
+      }
+<span class="nc bnc" id="L387" title="All 2 branches missed.">      if (!aberto)</span>
+      {
+<span class="nc" id="L389">         Mensagens.info(this, &quot;Não foi possível abrir o reprodutor de vídeo do sistema. O arquivo foi salvo em: &quot;</span>
+            + caminho);
+      }
+<span class="nc" id="L392">   }</span>
+
+   /** Linha da lista de vídeos: ícone, nome e tamanho. */
+   private static class RenderizadorVideo extends DefaultListCellRenderer
+   {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public Component getListCellRendererComponent(JList&lt;?&gt; lista, Object valor, int indice, boolean selecionado,
+                                                    boolean comFoco)
+      {
+<span class="nc" id="L403">         JLabel rotulo = (JLabel) super.getListCellRendererComponent(lista, valor, indice, selecionado, comFoco);</span>
+<span class="nc" id="L404">         Midia video = (Midia) valor;</span>
+<span class="nc bnc" id="L405" title="All 2 branches missed.">         rotulo.setIcon(Icones.criar(Icones.VIDEO, 20, selecionado ? lista.getSelectionForeground() : Tema.COR_PRIMARIA));</span>
+<span class="nc" id="L406">         rotulo.setText(video.getNomeOriginal() + &quot;  ·  &quot; + Formatos.tamanho(video.getTamanho()));</span>
+<span class="nc" id="L407">         rotulo.setIconTextGap(10);</span>
+<span class="nc" id="L408">         rotulo.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));</span>
+<span class="nc" id="L409">         rotulo.setToolTipText(video.getNomeOriginal());</span>
+<span class="nc" id="L410">         return rotulo;</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

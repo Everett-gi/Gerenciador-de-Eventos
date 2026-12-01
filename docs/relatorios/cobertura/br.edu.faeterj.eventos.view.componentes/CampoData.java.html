@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CampoData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">CampoData.java</span></div><h1>CampoData.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.text.ParseException;
+import java.time.LocalDate;
+
+import javax.swing.JFormattedTextField;
+import javax.swing.text.MaskFormatter;
+
+/**
+ * Campo de data com máscara dd/mm/aaaa. A validação da data (por exemplo,
+ * rejeitar 31/02) é do service; aqui só se ajuda a digitar no formato certo.
+ */
+public class CampoData extends JFormattedTextField
+{
+   private static final long serialVersionUID = 1L;
+
+   public CampoData()
+   {
+<span class="fc" id="L19">      super(criarMascara());</span>
+<span class="fc" id="L20">      setColumns(10);</span>
+<span class="fc" id="L21">      setFocusLostBehavior(JFormattedTextField.PERSIST);</span>
+<span class="fc" id="L22">      setToolTipText(&quot;Data no formato dd/mm/aaaa&quot;);</span>
+<span class="fc" id="L23">   }</span>
+
+   private static MaskFormatter criarMascara()
+   {
+      try
+      {
+<span class="fc" id="L29">         MaskFormatter mascara = new MaskFormatter(&quot;##/##/####&quot;);</span>
+<span class="fc" id="L30">         mascara.setPlaceholderCharacter('_');</span>
+<span class="fc" id="L31">         return mascara;</span>
+      }
+<span class="nc" id="L33">      catch (ParseException e)</span>
+      {
+<span class="nc" id="L35">         throw new IllegalStateException(&quot;Máscara de data inválida.&quot;, e);</span>
+      }
+   }
+
+   /** Texto digitado, ou vazio se só houver a máscara. */
+   public String getTextoData()
+   {
+<span class="fc" id="L42">      String texto = getText();</span>
+<span class="pc bpc" id="L43" title="1 of 4 branches missed.">      if (texto == null || texto.replaceAll(&quot;[\\s/_]&quot;, &quot;&quot;).isEmpty())</span>
+<span class="fc" id="L44">         return &quot;&quot;;</span>
+<span class="fc" id="L45">      return texto;</span>
+   }
+
+   public void setData(LocalDate data)
+   {
+<span class="fc" id="L50">      setText(Formatos.data(data));</span>
+<span class="fc" id="L51">   }</span>
+
+   public void limpar()
+   {
+<span class="fc" id="L55">      setValue(null);</span>
+<span class="fc" id="L56">      setText(&quot;&quot;);</span>
+<span class="fc" id="L57">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

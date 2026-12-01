@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Configuracao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">Configuracao.java</span></div><h1>Configuracao.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+import br.edu.faeterj.eventos.security.GeradorHashSenha;
+
+/**
+ * Onde ficam os dados da aplicação e parâmetros ajustáveis.
+ *
+ * Os dados ficam na pasta do usuário (${user.home}/.gerenciador-eventos), nunca na
+ * pasta de instalação, que pode ser somente leitura no Windows. Propriedades de
+ * sistema permitem trocar a pasta e as iterações do PBKDF2 (usado nos testes).
+ */
+public class Configuracao
+{
+   public static final String PROPRIEDADE_DIRETORIO = &quot;eventos.dir&quot;;
+   public static final String PROPRIEDADE_ITERACOES = &quot;eventos.pbkdf2.iteracoes&quot;;
+   public static final String PASTA_PADRAO = &quot;.gerenciador-eventos&quot;;
+   public static final String ARQUIVO_BANCO = &quot;eventos.db&quot;;
+
+   private Path diretorioDados;
+   private int iteracoesPbkdf2;
+
+   public Configuracao(Path diretorioDados, int iteracoesPbkdf2)
+<span class="fc" id="L30">   {</span>
+<span class="fc" id="L31">      this.diretorioDados = diretorioDados;</span>
+<span class="fc" id="L32">      this.iteracoesPbkdf2 = iteracoesPbkdf2;</span>
+<span class="fc" id="L33">   }</span>
+
+   /** Configuração de produção, com sobrescritas opcionais por propriedades de sistema. */
+   public static Configuracao padrao()
+   {
+<span class="fc" id="L38">      String diretorio = System.getProperty(PROPRIEDADE_DIRETORIO);</span>
+      Path pasta;
+<span class="pc bpc" id="L40" title="1 of 4 branches missed.">      if (diretorio == null || diretorio.isBlank())</span>
+<span class="fc" id="L41">         pasta = Path.of(System.getProperty(&quot;user.home&quot;), PASTA_PADRAO);</span>
+      else
+<span class="fc" id="L43">         pasta = Path.of(diretorio).toAbsolutePath();</span>
+
+<span class="fc" id="L45">      return new Configuracao(pasta, lerIteracoes());</span>
+   }
+
+   private static int lerIteracoes()
+   {
+<span class="fc" id="L50">      String valor = System.getProperty(PROPRIEDADE_ITERACOES);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">      if (valor == null)</span>
+<span class="fc" id="L52">         return GeradorHashSenha.ITERACOES_PADRAO;</span>
+      try
+      {
+<span class="fc" id="L55">         int iteracoes = Integer.parseInt(valor.trim());</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">         return iteracoes &gt; 0 ? iteracoes : GeradorHashSenha.ITERACOES_PADRAO;</span>
+      }
+<span class="fc" id="L58">      catch (NumberFormatException e)</span>
+      {
+<span class="fc" id="L60">         return GeradorHashSenha.ITERACOES_PADRAO;</span>
+      }
+   }
+
+   /** Versão da aplicação, gravada pelo Maven em versao.properties. */
+   public static String getVersao()
+   {
+<span class="fc" id="L67">      Properties propriedades = new Properties();</span>
+<span class="fc" id="L68">      try (InputStream entrada = Configuracao.class.getResourceAsStream(&quot;/versao.properties&quot;))</span>
+      {
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">         if (entrada == null)</span>
+<span class="nc" id="L71">            return &quot;desconhecida&quot;;</span>
+<span class="fc" id="L72">         propriedades.load(entrada);</span>
+<span class="fc" id="L73">         return propriedades.getProperty(&quot;versao&quot;, &quot;desconhecida&quot;);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">      }</span>
+<span class="nc" id="L75">      catch (IOException e)</span>
+      {
+<span class="nc" id="L77">         return &quot;desconhecida&quot;;</span>
+      }
+   }
+
+   public void criarDiretorios()
+   {
+      try
+      {
+<span class="fc" id="L85">         Files.createDirectories(getDiretorioDados());</span>
+<span class="fc" id="L86">         Files.createDirectories(getDiretorioLogs());</span>
+<span class="fc" id="L87">         Files.createDirectories(getDiretorioTemporario());</span>
+      }
+<span class="nc" id="L89">      catch (IOException e)</span>
+      {
+<span class="nc" id="L91">         throw new UncheckedIOException(&quot;Não foi possível criar a pasta de dados &quot; + diretorioDados, e);</span>
+<span class="fc" id="L92">      }</span>
+<span class="fc" id="L93">   }</span>
+
+   public Path getDiretorioDados()
+   {
+<span class="fc" id="L97">      return diretorioDados;</span>
+   }
+
+   public Path getArquivoBanco()
+   {
+<span class="fc" id="L102">      return diretorioDados.resolve(ARQUIVO_BANCO);</span>
+   }
+
+   public Path getDiretorioLogs()
+   {
+<span class="fc" id="L107">      return diretorioDados.resolve(&quot;logs&quot;);</span>
+   }
+
+   public Path getDiretorioTemporario()
+   {
+<span class="fc" id="L112">      return diretorioDados.resolve(&quot;tmp&quot;);</span>
+   }
+
+   public int getIteracoesPbkdf2()
+   {
+<span class="fc" id="L117">      return iteracoesPbkdf2;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

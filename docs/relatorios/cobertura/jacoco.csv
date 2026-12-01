@@ -1,0 +1,109 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Gerenciador de Eventos,br.edu.faeterj.eventos,App.new SwingWorker() {...},81,0,2,0,21,0,4,0,3,0
+Gerenciador de Eventos,br.edu.faeterj.eventos,App,76,0,2,0,18,0,7,0,6,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcEventoRepository,37,381,2,18,11,83,2,19,0,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcUsuarioRepository,51,460,2,26,14,97,2,29,0,17
+Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcMidiaRepository,21,259,0,6,6,56,0,14,0,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcCompartilhamentoRepository,21,148,0,4,6,36,0,7,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,UtilSql,28,115,3,23,3,21,3,17,0,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,ContextoAplicacao,22,345,0,6,7,58,5,23,5,20
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,Configuracao,21,121,4,8,6,31,3,13,0,10
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,DadosDemo,12,210,1,1,3,40,1,7,0,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,Conexao,37,158,3,9,14,50,3,13,0,10
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,InicializadorBanco,25,145,2,14,7,24,2,11,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,Log,3,66,0,2,2,13,0,2,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,ArquivosTemporarios,24,63,3,5,7,16,4,5,1,4
+Gerenciador de Eventos,br.edu.faeterj.eventos.security,Sessao,0,60,0,8,0,16,0,9,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.security,ControleTentativas,2,110,1,7,0,26,1,9,0,6
+Gerenciador de Eventos,br.edu.faeterj.eventos.security,GeradorHashSenha,22,139,6,18,6,30,7,11,1,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,RegraNegocioException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,ValidacaoException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,AplicacaoException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,NaoEncontradoException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,PersistenciaException,0,5,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.exception,AcessoNegadoException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorBinario,8,332,1,31,3,72,2,23,1,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EntradaLimitada,20,38,2,4,7,11,3,5,2,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorJson,31,616,17,69,13,150,18,47,1,15
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,MidiaExportada,0,27,0,0,0,10,0,5,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EntradaLimitada.LimiteExcedidoException,0,4,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EventoExportado,16,43,0,0,8,14,4,7,4,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos,466,881,49,23,104,167,49,24,19,18
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelEventosCompartilhados.new MouseAdapter() {...},10,11,3,1,1,3,2,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelEventosCompartilhados.new DefaultTableCellRenderer() {...},1,18,1,1,0,3,1,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoMidias,229,439,35,13,47,91,38,12,15,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,TelaPrincipal,9,452,6,8,5,92,6,17,1,14
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelEventosCompartilhados,59,709,9,19,11,138,16,18,8,12
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoMinhaConta,108,274,4,0,27,57,10,3,8,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoCompartilhamento.Dados,0,9,0,0,0,4,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoUsuario,48,303,7,7,7,62,10,7,3,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,TelaLogin,29,501,2,0,8,107,2,8,1,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelEventosCompartilhados.ModeloEventos,0,42,0,6,0,8,0,7,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoSobre,1,365,1,1,1,73,1,4,0,4
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelUsuarios.RenderizadorSituacao,1,31,1,3,0,7,1,2,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,JanelaSplash.new JPanel() {...},26,0,0,0,4,0,2,0,2,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoUsuario.new DefaultListCellRenderer() {...},1,24,1,1,0,3,1,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoCompartilhamento,9,523,6,12,4,100,6,19,0,16
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelUsuarios,90,833,19,37,28,174,23,35,6,24
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,TelaPrincipal.new JPanel() {...},0,35,0,0,0,6,0,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,TelaLogin.new JPanel() {...},0,41,0,0,0,7,0,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoEvento.new DocumentListener() {...},8,10,0,0,4,3,2,2,2,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoMidias.Reproducao,9,0,0,0,4,0,1,0,1,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoCompartilhamento.new DefaultTableCellRenderer() {...},1,18,1,1,0,3,1,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoCompartilhamento.new DefaultListCellRenderer() {...},0,29,0,2,0,4,0,3,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento.RenderizadorVideo,47,0,2,0,8,0,2,0,1,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos.new DefaultTableCellRenderer() {...},1,18,1,1,0,3,1,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelUsuarios.new MouseAdapter() {...},10,14,4,2,2,3,3,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos.new MouseAdapter() {...},10,14,4,2,2,3,3,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento,141,769,24,12,30,162,27,18,11,16
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,JanelaSplash,148,0,0,0,33,0,2,0,2,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,ModeloTabelaUsuarios,0,48,0,7,0,8,0,7,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoImagemAmpliada,281,0,4,0,49,0,7,0,5,0
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,ModeloTabelaEventos,2,64,1,9,1,15,1,9,0,4
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoCompartilhamento.ModeloAcessos,0,35,0,5,0,7,0,6,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoMidias.ResumoEnvio,0,8,0,0,0,2,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoEvento,67,383,9,7,11,81,10,9,2,9
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento.new KeyAdapter() {...},7,3,2,0,3,1,2,1,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento.new KeyAdapter() {...},15,6,4,0,4,1,3,1,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento.new MouseAdapter() {...},20,6,6,0,4,1,4,1,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Tarefa.new SwingWorker() {...},21,58,3,5,6,12,2,5,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Formulario,0,113,0,2,0,29,0,4,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Tema,7,79,1,1,1,21,1,3,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Imagens,37,131,6,10,7,25,5,8,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas.Renderizador,0,65,0,0,0,13,0,2,0,2
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,ModeloTabela,6,50,0,0,1,13,1,8,1,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Formatos,2,64,1,7,0,11,1,7,0,4
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,CampoData,7,50,1,3,2,17,1,6,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Janelas,3,19,0,2,0,5,1,2,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas,40,188,10,6,9,38,8,12,1,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Botoes,0,57,0,0,0,14,0,3,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Tarefa,9,76,3,13,1,18,4,10,1,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas.new MouseAdapter() {...},20,6,6,0,3,1,4,1,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas.new KeyAdapter() {...},20,6,6,0,3,1,4,1,1,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Icones,0,85,0,0,0,39,0,3,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Mensagens,50,99,14,12,14,26,10,11,1,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,UsuarioService,32,473,10,48,5,116,11,44,1,25
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,RelatorioImportacao,0,120,1,5,0,25,1,13,0,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,MidiaService,80,471,12,34,11,99,15,28,4,16
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,GeradorMiniatura,7,118,1,3,2,22,1,4,0,3
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,AutenticacaoService,0,145,2,20,0,30,2,14,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,AutorizacaoService,0,116,0,30,0,25,0,26,0,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,EventoService,18,320,5,39,2,77,6,35,1,18
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,ExportacaoService,25,416,11,29,4,75,12,17,1,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,CompartilhamentoService,0,185,0,18,0,39,0,17,0,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,LoginController,0,33,0,0,0,11,0,5,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,UsuarioController,11,84,0,0,1,16,1,9,1,9
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,CompartilhamentoController,0,43,0,0,0,10,0,5,0,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,EventoController,28,66,0,0,4,12,3,5,3,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,MidiaController,8,42,0,0,2,8,1,5,1,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,ExportacaoController,33,110,1,7,9,27,2,9,1,6
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Perfil,0,38,0,0,0,9,0,4,0,4
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Midia,0,186,1,23,0,50,1,33,0,22
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Imagem,0,103,0,6,0,14,0,11,0,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Evento,3,77,0,0,1,33,1,18,1,18
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,FiltroUsuario,12,24,0,0,6,10,3,5,3,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,FiltroEvento,20,36,0,0,10,14,5,7,5,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Usuario,6,70,0,0,1,30,1,16,1,16
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,TipoMidia,0,15,0,0,0,3,0,1,0,1
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Compartilhamento,11,36,0,0,6,15,3,9,3,9
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Video,3,50,1,1,1,8,2,7,1,7

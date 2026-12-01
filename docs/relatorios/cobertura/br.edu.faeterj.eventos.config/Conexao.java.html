@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Conexao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">Conexao.java</span></div><h1>Conexao.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import org.sqlite.SQLiteConfig;
+
+import br.edu.faeterj.eventos.exception.PersistenciaException;
+
+/**
+ * Fornece conexões JDBC com o arquivo SQLite.
+ *
+ * Toda conexão nova liga as chaves estrangeiras (o SQLite vem com elas
+ * desligadas). Dentro de {@link #emTransacao}, os repositórios recebem a mesma
+ * conexão da transação, embrulhada para que o close() deles não a feche: assim
+ * várias operações de repositórios diferentes entram ou saem juntas.
+ */
+public class Conexao
+{
+<span class="fc" id="L27">   private static final Logger LOG = Logger.getLogger(Conexao.class.getName());</span>
+   private static final int ESPERA_BLOQUEIO_MS = 5000;
+
+   private String url;
+   private ThreadLocal&lt;Connection&gt; transacaoAtual;
+
+   public Conexao(Path arquivoBanco)
+<span class="fc" id="L34">   {</span>
+<span class="fc" id="L35">      this.url = &quot;jdbc:sqlite:&quot; + arquivoBanco.toAbsolutePath();</span>
+<span class="fc" id="L36">      this.transacaoAtual = new ThreadLocal&lt;&gt;();</span>
+<span class="fc" id="L37">   }</span>
+
+   /**
+    * Conexão para uso com try-with-resources. Fora de transação é nova; dentro,
+    * é a da transação corrente, cujo close() não tem efeito.
+    */
+   public Connection abrir() throws SQLException
+   {
+<span class="fc" id="L45">      Connection atual = transacaoAtual.get();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">      if (atual != null)</span>
+<span class="fc" id="L47">         return protegida(atual);</span>
+<span class="fc" id="L48">      return novaConexao();</span>
+   }
+
+   /**
+    * Executa a operação numa transação: confirma se terminar normalmente e desfaz
+    * se lançar qualquer exceção. Exceções de execução (inclusive as de negócio)
+    * são relançadas como estão; as verificadas viram PersistenciaException.
+    * Chamada dentro de outra transação, participa da externa.
+    */
+   public &lt;T&gt; T emTransacao(OperacaoTransacional&lt;T&gt; operacao)
+   {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">      if (transacaoAtual.get() != null)</span>
+<span class="fc" id="L60">         return executar(operacao);</span>
+
+      Connection conexao;
+      try
+      {
+<span class="fc" id="L65">         conexao = novaConexao();</span>
+<span class="fc" id="L66">         conexao.setAutoCommit(false);</span>
+      }
+<span class="nc" id="L68">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L70">         throw new PersistenciaException(&quot;Não foi possível iniciar a transação.&quot;, e);</span>
+<span class="fc" id="L71">      }</span>
+
+<span class="fc" id="L73">      transacaoAtual.set(conexao);</span>
+      try
+      {
+<span class="fc" id="L76">         T resultado = executar(operacao);</span>
+<span class="fc" id="L77">         conexao.commit();</span>
+<span class="fc" id="L78">         return resultado;</span>
+      }
+<span class="nc" id="L80">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L82">         desfazer(conexao);</span>
+<span class="nc" id="L83">         throw new PersistenciaException(&quot;Não foi possível confirmar a transação.&quot;, e);</span>
+      }
+<span class="fc" id="L85">      catch (RuntimeException | Error e)</span>
+      {
+<span class="fc" id="L87">         desfazer(conexao);</span>
+<span class="fc" id="L88">         throw e;</span>
+      }
+      finally
+      {
+<span class="fc" id="L92">         transacaoAtual.remove();</span>
+<span class="fc" id="L93">         fechar(conexao);</span>
+      }
+   }
+
+   private static &lt;T&gt; T executar(OperacaoTransacional&lt;T&gt; operacao)
+   {
+      try
+      {
+<span class="fc" id="L101">         return operacao.executar();</span>
+      }
+<span class="fc" id="L103">      catch (RuntimeException e)</span>
+      {
+<span class="fc" id="L105">         throw e;</span>
+      }
+<span class="fc" id="L107">      catch (Exception e)</span>
+      {
+<span class="fc" id="L109">         throw new PersistenciaException(&quot;Falha durante a transação.&quot;, e);</span>
+      }
+   }
+
+   private Connection novaConexao() throws SQLException
+   {
+<span class="fc" id="L115">      SQLiteConfig configuracao = new SQLiteConfig();</span>
+<span class="fc" id="L116">      configuracao.enforceForeignKeys(true);</span>
+<span class="fc" id="L117">      configuracao.setBusyTimeout(ESPERA_BLOQUEIO_MS);</span>
+      // BEGIN IMMEDIATE: a transação reserva a escrita ao começar, então &quot;verificar
+      // e depois gravar&quot; não sofre corrida com outra instância do programa
+<span class="fc" id="L120">      configuracao.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);</span>
+
+<span class="fc" id="L122">      Connection conexao = DriverManager.getConnection(url, configuracao.toProperties());</span>
+<span class="fc" id="L123">      try (Statement comando = conexao.createStatement())</span>
+      {
+         // explícito, além da configuração do driver: requisito do guia (seção 6.2)
+<span class="fc" id="L126">         comando.execute(&quot;PRAGMA foreign_keys = ON&quot;);</span>
+      }
+<span class="nc" id="L128">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L130">         fechar(conexao);</span>
+<span class="nc" id="L131">         throw e;</span>
+<span class="fc" id="L132">      }</span>
+<span class="fc" id="L133">      return conexao;</span>
+   }
+
+   /** Embrulha a conexão da transação: close, commit, rollback e setAutoCommit não têm efeito. */
+   private static Connection protegida(Connection real)
+   {
+<span class="fc" id="L139">      return (Connection) Proxy.newProxyInstance(</span>
+<span class="fc" id="L140">         Conexao.class.getClassLoader(),</span>
+         new Class&lt;?&gt;[] { Connection.class },
+         (proxy, metodo, argumentos) -&gt;
+         {
+<span class="fc" id="L144">            String nome = metodo.getName();</span>
+<span class="pc bpc" id="L145" title="2 of 6 branches missed.">            if (&quot;close&quot;.equals(nome) || &quot;commit&quot;.equals(nome) || &quot;rollback&quot;.equals(nome)</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">               || &quot;setAutoCommit&quot;.equals(nome))</span>
+<span class="fc" id="L147">               return null;</span>
+            try
+            {
+<span class="fc" id="L150">               return metodo.invoke(real, argumentos);</span>
+            }
+<span class="nc" id="L152">            catch (InvocationTargetException e)</span>
+            {
+<span class="nc" id="L154">               throw e.getCause();</span>
+            }
+         });
+   }
+
+   private static void desfazer(Connection conexao)
+   {
+      try
+      {
+<span class="fc" id="L163">         conexao.rollback();</span>
+      }
+<span class="nc" id="L165">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L167">         LOG.log(Level.WARNING, &quot;Falha ao desfazer a transação&quot;, e);</span>
+<span class="fc" id="L168">      }</span>
+<span class="fc" id="L169">   }</span>
+
+   private static void fechar(Connection conexao)
+   {
+      try
+      {
+<span class="fc" id="L175">         conexao.close();</span>
+      }
+<span class="nc" id="L177">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L179">         LOG.log(Level.WARNING, &quot;Falha ao fechar a conexão&quot;, e);</span>
+<span class="fc" id="L180">      }</span>
+<span class="fc" id="L181">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

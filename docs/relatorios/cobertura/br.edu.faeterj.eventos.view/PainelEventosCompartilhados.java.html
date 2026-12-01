@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PainelEventosCompartilhados.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">PainelEventosCompartilhados.java</span></div><h1>PainelEventosCompartilhados.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableRowSorter;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.CampoData;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.ModeloTabela;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Eventos compartilhados (Visualizador): lista só de consulta dos eventos que
+ * outros usuários compartilharam, com filtros e acesso aos detalhes.
+ */
+public class PainelEventosCompartilhados extends JPanel
+{
+   private static final long serialVersionUID = 1L;
+   private static final String CARTAO_TABELA = &quot;tabela&quot;;
+   private static final String CARTAO_VAZIO = &quot;vazio&quot;;
+
+   private ContextoAplicacao contexto;
+   private JTextField filtroNome;
+   private CampoData filtroDataInicio;
+   private CampoData filtroDataFim;
+   private JTextField filtroLocal;
+   private JTextField filtroAutor;
+   private JButton botaoBuscar;
+   private JButton botaoDetalhes;
+   private ModeloEventos modelo;
+   private JTable tabela;
+   private JPanel areaLista;
+   private JLabel rotuloVazio;
+   private JLabel rotuloContagem;
+
+   public PainelEventosCompartilhados(ContextoAplicacao contexto)
+   {
+<span class="fc" id="L66">      super(new BorderLayout(0, Tema.ESPACO));</span>
+<span class="fc" id="L67">      this.contexto = contexto;</span>
+<span class="fc" id="L68">      setName(&quot;painelEventosCompartilhados&quot;);</span>
+<span class="fc" id="L69">      setBorder(BorderFactory.createEmptyBorder(Tema.ESPACO, Tema.ESPACO, Tema.ESPACO, Tema.ESPACO));</span>
+
+<span class="fc" id="L71">      add(criarFiltros(), BorderLayout.NORTH);</span>
+<span class="fc" id="L72">      add(criarLista(), BorderLayout.CENTER);</span>
+<span class="fc" id="L73">      add(criarRodape(), BorderLayout.SOUTH);</span>
+<span class="fc" id="L74">      atualizar();</span>
+<span class="fc" id="L75">   }</span>
+
+   private JPanel criarFiltros()
+   {
+<span class="fc" id="L79">      filtroNome = new JTextField(14);</span>
+<span class="fc" id="L80">      filtroNome.setName(&quot;filtroNomeCompartilhado&quot;);</span>
+<span class="fc" id="L81">      filtroDataInicio = new CampoData();</span>
+<span class="fc" id="L82">      filtroDataInicio.setName(&quot;filtroDataInicioCompartilhado&quot;);</span>
+<span class="fc" id="L83">      filtroDataFim = new CampoData();</span>
+<span class="fc" id="L84">      filtroDataFim.setName(&quot;filtroDataFimCompartilhado&quot;);</span>
+<span class="fc" id="L85">      filtroLocal = new JTextField(14);</span>
+<span class="fc" id="L86">      filtroLocal.setName(&quot;filtroLocalCompartilhado&quot;);</span>
+<span class="fc" id="L87">      filtroAutor = new JTextField(14);</span>
+<span class="fc" id="L88">      filtroAutor.setName(&quot;filtroAutor&quot;);</span>
+
+<span class="fc" id="L90">      botaoBuscar = Botoes.primario(&quot;Buscar&quot;, Icones.BUSCAR, &quot;botaoBuscarCompartilhados&quot;);</span>
+<span class="pc" id="L91">      botaoBuscar.addActionListener(evento -&gt; atualizar());</span>
+<span class="fc" id="L92">      JButton limpar = Botoes.criar(&quot;Limpar filtros&quot;, Icones.LIMPAR, &quot;botaoLimparFiltrosCompartilhados&quot;);</span>
+<span class="pc" id="L93">      limpar.addActionListener(evento -&gt; limparFiltros());</span>
+<span class="pc" id="L94">      filtroNome.addActionListener(evento -&gt; atualizar());</span>
+<span class="pc" id="L95">      filtroLocal.addActionListener(evento -&gt; atualizar());</span>
+<span class="pc" id="L96">      filtroAutor.addActionListener(evento -&gt; atualizar());</span>
+<span class="pc" id="L97">      filtroDataInicio.addActionListener(evento -&gt; atualizar());</span>
+<span class="pc" id="L98">      filtroDataFim.addActionListener(evento -&gt; atualizar());</span>
+
+<span class="fc" id="L100">      JPanel painel = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L101">      painel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createTitledBorder(&quot;Filtros&quot;),</span>
+<span class="fc" id="L102">         BorderFactory.createEmptyBorder(2, 8, 6, 8)));</span>
+<span class="fc" id="L103">      adicionarCampo(painel, 0, 0, &quot;Nome:&quot;, filtroNome, 'N');</span>
+<span class="fc" id="L104">      adicionarCampo(painel, 2, 0, &quot;De:&quot;, filtroDataInicio, 'D');</span>
+<span class="fc" id="L105">      adicionarCampo(painel, 4, 0, &quot;Até:&quot;, filtroDataFim, 'A');</span>
+<span class="fc" id="L106">      adicionarCampo(painel, 0, 1, &quot;Local:&quot;, filtroLocal, 'L');</span>
+<span class="fc" id="L107">      adicionarCampo(painel, 2, 1, &quot;Autor:&quot;, filtroAutor, 'u');</span>
+
+<span class="fc" id="L109">      JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L110">      botoes.setOpaque(false);</span>
+<span class="fc" id="L111">      botoes.add(botaoBuscar);</span>
+<span class="fc" id="L112">      botoes.add(limpar);</span>
+<span class="fc" id="L113">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L114">      c.gridx = 4;</span>
+<span class="fc" id="L115">      c.gridy = 1;</span>
+<span class="fc" id="L116">      c.gridwidth = 2;</span>
+<span class="fc" id="L117">      c.anchor = GridBagConstraints.EAST;</span>
+<span class="fc" id="L118">      c.weightx = 1;</span>
+<span class="fc" id="L119">      c.insets = new Insets(4, 12, 4, 0);</span>
+<span class="fc" id="L120">      painel.add(botoes, c);</span>
+<span class="fc" id="L121">      return painel;</span>
+   }
+
+   private void adicionarCampo(JPanel painel, int coluna, int linha, String texto, javax.swing.JComponent campo,
+                               char mnemonico)
+   {
+<span class="fc" id="L127">      JLabel rotulo = new JLabel(texto);</span>
+<span class="fc" id="L128">      rotulo.setLabelFor(campo);</span>
+<span class="fc" id="L129">      rotulo.setDisplayedMnemonic(mnemonico);</span>
+<span class="fc" id="L130">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L131">      c.gridx = coluna;</span>
+<span class="fc" id="L132">      c.gridy = linha;</span>
+<span class="fc" id="L133">      c.anchor = GridBagConstraints.WEST;</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">      c.insets = new Insets(4, coluna == 0 ? 0 : 16, 4, 6);</span>
+<span class="fc" id="L135">      painel.add(rotulo, c);</span>
+
+<span class="fc" id="L137">      c = new GridBagConstraints();</span>
+<span class="fc" id="L138">      c.gridx = coluna + 1;</span>
+<span class="fc" id="L139">      c.gridy = linha;</span>
+<span class="fc" id="L140">      c.anchor = GridBagConstraints.WEST;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">      c.fill = campo instanceof CampoData ? GridBagConstraints.NONE : GridBagConstraints.HORIZONTAL;</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">      c.weightx = campo instanceof CampoData ? 0 : 1;</span>
+<span class="fc" id="L143">      c.insets = new Insets(4, 0, 4, 0);</span>
+<span class="fc" id="L144">      painel.add(campo, c);</span>
+<span class="fc" id="L145">   }</span>
+
+   private JPanel criarLista()
+   {
+<span class="fc" id="L149">      modelo = new ModeloEventos();</span>
+<span class="fc" id="L150">      tabela = new JTable(modelo);</span>
+<span class="fc" id="L151">      tabela.setName(&quot;tabelaCompartilhados&quot;);</span>
+<span class="fc" id="L152">      tabela.setRowHeight(28);</span>
+<span class="fc" id="L153">      tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L154">      tabela.setShowVerticalLines(false);</span>
+<span class="fc" id="L155">      tabela.getAccessibleContext().setAccessibleName(&quot;Eventos compartilhados comigo&quot;);</span>
+<span class="fc" id="L156">      tabela.getTableHeader().setReorderingAllowed(false);</span>
+
+<span class="fc" id="L158">      TableRowSorter&lt;ModeloEventos&gt; ordenador = new TableRowSorter&lt;&gt;(modelo);</span>
+<span class="fc" id="L159">      ordenador.setSortKeys(List.of(new RowSorter.SortKey(1, SortOrder.ASCENDING)));</span>
+<span class="fc" id="L160">      tabela.setRowSorter(ordenador);</span>
+
+<span class="fc" id="L162">      DefaultTableCellRenderer renderizadorData = new DefaultTableCellRenderer()</span>
+<span class="fc" id="L163">      {</span>
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         protected void setValue(Object valor)
+         {
+<span class="pc bpc" id="L169" title="1 of 2 branches missed.">            setText(valor instanceof LocalDate data ? Formatos.data(data) : &quot;&quot;);</span>
+<span class="fc" id="L170">         }</span>
+      };
+<span class="fc" id="L172">      tabela.getColumnModel().getColumn(1).setCellRenderer(renderizadorData);</span>
+<span class="fc" id="L173">      tabela.getColumnModel().getColumn(0).setPreferredWidth(280);</span>
+<span class="fc" id="L174">      tabela.getColumnModel().getColumn(1).setPreferredWidth(100);</span>
+<span class="fc" id="L175">      tabela.getColumnModel().getColumn(2).setPreferredWidth(200);</span>
+<span class="fc" id="L176">      tabela.getColumnModel().getColumn(3).setPreferredWidth(160);</span>
+
+<span class="fc" id="L178">      tabela.getSelectionModel().addListSelectionListener(evento -&gt;</span>
+      {
+<span class="fc bfc" id="L180" title="All 2 branches covered.">         if (!evento.getValueIsAdjusting())</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">            botaoDetalhes.setEnabled(tabela.getSelectedRow() &gt;= 0);</span>
+<span class="fc" id="L182">      });</span>
+<span class="fc" id="L183">      tabela.addMouseListener(new MouseAdapter()</span>
+<span class="fc" id="L184">      {</span>
+         @Override
+         public void mouseClicked(MouseEvent evento)
+         {
+<span class="pc bpc" id="L188" title="3 of 4 branches missed.">            if (evento.getClickCount() == 2 &amp;&amp; tabela.rowAtPoint(evento.getPoint()) &gt;= 0)</span>
+<span class="nc" id="L189">               verDetalhes();</span>
+<span class="fc" id="L190">         }</span>
+      });
+
+<span class="fc" id="L193">      rotuloVazio = new JLabel(&quot;&quot;, SwingConstants.CENTER);</span>
+<span class="fc" id="L194">      rotuloVazio.setName(&quot;rotuloVazioCompartilhados&quot;);</span>
+<span class="fc" id="L195">      rotuloVazio.setFont(Tema.fonte(Font.PLAIN, 15f));</span>
+<span class="fc" id="L196">      rotuloVazio.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="fc" id="L197">      rotuloVazio.setIcon(Icones.criar(Icones.EVENTOS_RECEBIDOS, 48, Tema.COR_TEXTO_SECUNDARIO));</span>
+<span class="fc" id="L198">      rotuloVazio.setVerticalTextPosition(SwingConstants.BOTTOM);</span>
+<span class="fc" id="L199">      rotuloVazio.setHorizontalTextPosition(SwingConstants.CENTER);</span>
+<span class="fc" id="L200">      rotuloVazio.setIconTextGap(12);</span>
+
+<span class="fc" id="L202">      areaLista = new JPanel(new CardLayout());</span>
+<span class="fc" id="L203">      areaLista.add(new JScrollPane(tabela), CARTAO_TABELA);</span>
+<span class="fc" id="L204">      areaLista.add(rotuloVazio, CARTAO_VAZIO);</span>
+<span class="fc" id="L205">      return areaLista;</span>
+   }
+
+   private JPanel criarRodape()
+   {
+<span class="fc" id="L210">      rotuloContagem = new JLabel(&quot; &quot;);</span>
+<span class="fc" id="L211">      rotuloContagem.setName(&quot;rotuloContagemCompartilhados&quot;);</span>
+<span class="fc" id="L212">      rotuloContagem.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+
+<span class="fc" id="L214">      botaoDetalhes = Botoes.primario(&quot;Ver detalhes&quot;, Icones.DETALHES, &quot;botaoDetalhesCompartilhado&quot;);</span>
+<span class="fc" id="L215">      botaoDetalhes.setEnabled(false);</span>
+<span class="fc" id="L216">      botaoDetalhes.addActionListener(evento -&gt; verDetalhes());</span>
+
+<span class="fc" id="L218">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L219">      rodape.setOpaque(false);</span>
+<span class="fc" id="L220">      rodape.add(rotuloContagem, BorderLayout.WEST);</span>
+<span class="fc" id="L221">      rodape.add(botaoDetalhes, BorderLayout.EAST);</span>
+<span class="fc" id="L222">      return rodape;</span>
+   }
+
+   /** Recarrega a lista com os filtros atuais. */
+   public void atualizar()
+   {
+<span class="fc" id="L228">      String nome = filtroNome.getText();</span>
+<span class="fc" id="L229">      String dataInicio = filtroDataInicio.getTextoData();</span>
+<span class="fc" id="L230">      String dataFim = filtroDataFim.getTextoData();</span>
+<span class="fc" id="L231">      String local = filtroLocal.getText();</span>
+<span class="fc" id="L232">      String autor = filtroAutor.getText();</span>
+<span class="pc bpc" id="L233" title="4 of 8 branches missed.">      boolean comFiltro = !nome.isBlank() || !dataInicio.isEmpty() || !dataFim.isEmpty() || !local.isBlank()</span>
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">         || !autor.isBlank();</span>
+
+<span class="fc" id="L236">      Tarefa.executar(botaoBuscar,</span>
+<span class="fc" id="L237">         () -&gt; contexto.getEventoController().listarCompartilhados(nome, dataInicio, dataFim, local, autor),</span>
+<span class="fc" id="L238">         eventos -&gt; mostrar(eventos, comFiltro));</span>
+<span class="fc" id="L239">   }</span>
+
+   private void mostrar(List&lt;Evento&gt; eventos, boolean comFiltro)
+   {
+<span class="fc" id="L243">      modelo.setLinhas(eventos);</span>
+<span class="fc" id="L244">      botaoDetalhes.setEnabled(false);</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">      rotuloContagem.setText(eventos.size() == 1 ? &quot;1 evento&quot; : eventos.size() + &quot; eventos&quot;);</span>
+<span class="fc" id="L246">      CardLayout cartoes = (CardLayout) areaLista.getLayout();</span>
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">      if (eventos.isEmpty())</span>
+      {
+<span class="nc bnc" id="L249" title="All 2 branches missed.">         rotuloVazio.setText(comFiltro ? &quot;Nenhum evento encontrado com esses filtros.&quot;</span>
+<span class="nc" id="L250">            : &quot;Nenhum evento foi compartilhado com você ainda.&quot;);</span>
+<span class="nc" id="L251">         cartoes.show(areaLista, CARTAO_VAZIO);</span>
+      }
+      else
+      {
+<span class="fc" id="L255">         cartoes.show(areaLista, CARTAO_TABELA);</span>
+      }
+<span class="fc" id="L257">   }</span>
+
+   private void limparFiltros()
+   {
+<span class="nc" id="L261">      filtroNome.setText(&quot;&quot;);</span>
+<span class="nc" id="L262">      filtroDataInicio.limpar();</span>
+<span class="nc" id="L263">      filtroDataFim.limpar();</span>
+<span class="nc" id="L264">      filtroLocal.setText(&quot;&quot;);</span>
+<span class="nc" id="L265">      filtroAutor.setText(&quot;&quot;);</span>
+<span class="nc" id="L266">      atualizar();</span>
+<span class="nc" id="L267">   }</span>
+
+   private void verDetalhes()
+   {
+<span class="fc" id="L271">      int linha = tabela.getSelectedRow();</span>
+<span class="pc bpc" id="L272" title="1 of 2 branches missed.">      if (linha &lt; 0)</span>
+<span class="nc" id="L273">         return;</span>
+<span class="fc" id="L274">      Evento evento = modelo.getLinha(tabela.convertRowIndexToModel(linha));</span>
+<span class="fc" id="L275">      DialogoDetalhesEvento dialogo = new DialogoDetalhesEvento(SwingUtilities.getWindowAncestor(this), contexto,</span>
+<span class="fc" id="L276">         evento.getId());</span>
+<span class="fc" id="L277">      dialogo.setVisible(true);</span>
+<span class="fc" id="L278">      atualizar();</span>
+<span class="fc" id="L279">   }</span>
+
+   /** Colunas da tabela: Nome, Data, Local e Autor. */
+   private static class ModeloEventos extends ModeloTabela&lt;Evento&gt;
+   {
+      private static final long serialVersionUID = 1L;
+
+      ModeloEventos()
+      {
+<span class="fc" id="L288">         super(&quot;Nome&quot;, &quot;Data&quot;, &quot;Local&quot;, &quot;Autor&quot;);</span>
+<span class="fc" id="L289">      }</span>
+
+      @Override
+      protected Object valor(Evento evento, int coluna)
+      {
+<span class="fc bfc" id="L294" title="All 4 branches covered.">         return switch (coluna)</span>
+         {
+<span class="fc" id="L296">            case 0 -&gt; evento.getNome();</span>
+<span class="fc" id="L297">            case 1 -&gt; evento.getData();</span>
+<span class="fc" id="L298">            case 2 -&gt; evento.getLocal();</span>
+<span class="fc" id="L299">            default -&gt; evento.getAutorNome();</span>
+         };
+      }
+
+      @Override
+      public Class&lt;?&gt; getColumnClass(int coluna)
+      {
+<span class="fc bfc" id="L306" title="All 2 branches covered.">         return coluna == 1 ? LocalDate.class : String.class;</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

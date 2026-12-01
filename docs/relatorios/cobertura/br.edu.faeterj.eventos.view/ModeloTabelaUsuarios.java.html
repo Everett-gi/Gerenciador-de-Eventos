@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModeloTabelaUsuarios.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">ModeloTabelaUsuarios.java</span></div><h1>ModeloTabelaUsuarios.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.ModeloTabela;
+
+/** Modelo da tabela de usuários: Nome, Login, Perfil, Situação e Criado em. */
+public class ModeloTabelaUsuarios extends ModeloTabela&lt;Usuario&gt;
+{
+   private static final long serialVersionUID = 1L;
+
+   public static final int COLUNA_SITUACAO = 3;
+
+   public ModeloTabelaUsuarios()
+   {
+<span class="fc" id="L16">      super(&quot;Nome&quot;, &quot;Login&quot;, &quot;Perfil&quot;, &quot;Situação&quot;, &quot;Criado em&quot;);</span>
+<span class="fc" id="L17">   }</span>
+
+   @Override
+   protected Object valor(Usuario usuario, int coluna)
+   {
+<span class="fc bfc" id="L22" title="All 5 branches covered.">      switch (coluna)</span>
+      {
+         case 0:
+<span class="fc" id="L25">            return usuario.getNome();</span>
+         case 1:
+<span class="fc" id="L27">            return usuario.getLogin();</span>
+         case 2:
+<span class="fc" id="L29">            return usuario.getPerfil().getDescricao();</span>
+         case COLUNA_SITUACAO:
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            return usuario.isAtivo() ? &quot;Ativo&quot; : &quot;Inativo&quot;;</span>
+         default:
+<span class="fc" id="L33">            return Formatos.dataHora(usuario.getCriadoEm());</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

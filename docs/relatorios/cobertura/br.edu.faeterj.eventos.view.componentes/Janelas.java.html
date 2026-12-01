@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Janelas.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Janelas.java</span></div><h1>Janelas.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.KeyStroke;
+
+/**
+ * Ajustes comuns a todas as janelas: ícone da aplicação (critério de identidade
+ * visual) e, nos diálogos, fechar com a tecla Esc.
+ */
+public final class Janelas
+{
+   private Janelas()
+   {
+   }
+
+   public static void configurar(Window janela)
+   {
+<span class="fc" id="L22">      janela.setIconImages(Imagens.getIconesAplicacao());</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">      if (janela instanceof JDialog dialogo)</span>
+      {
+<span class="pc" id="L25">         dialogo.getRootPane().registerKeyboardAction(evento -&gt; dialogo.dispose(),</span>
+<span class="fc" id="L26">            KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);</span>
+      }
+<span class="fc" id="L28">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

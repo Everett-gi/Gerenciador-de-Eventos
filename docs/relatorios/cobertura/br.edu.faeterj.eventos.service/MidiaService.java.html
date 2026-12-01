@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MidiaService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service</a> &gt; <span class="el_source">MidiaService.java</span></div><h1>MidiaService.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Iterator;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+
+import br.edu.faeterj.eventos.config.ArquivosTemporarios;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Imagem;
+import br.edu.faeterj.eventos.entity.Midia;
+import br.edu.faeterj.eventos.entity.TipoMidia;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.entity.Video;
+import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.repository.EventoRepository;
+import br.edu.faeterj.eventos.repository.MidiaRepository;
+
+/**
+ * Regras de mídias (guia 9.4 e 10). O arquivo é tratado como entrada não
+ * confiável: tipo pela extensão, tamanho antes de ler, assinatura (magic bytes),
+ * dimensões lidas do cabeçalho antes de decodificar e decodificação com
+ * subamostragem. Leitura e remoção conferem a permissão no evento dono da mídia.
+ */
+public class MidiaService
+{
+   public static final int DIMENSAO_MAXIMA_IMAGEM = 12000;
+   public static final long MAXIMO_PIXELS = 40000000L;
+   public static final int TAMANHO_MAXIMO_NOME = 255;
+
+   static final String MIDIA_NAO_ENCONTRADA = &quot;Mídia não encontrada.&quot;;
+   static final String CONTEUDO_INVALIDO = &quot;O conteúdo do arquivo não corresponde a uma imagem JPEG/PNG ou a um vídeo MP4.&quot;;
+   static final String IMAGEM_ILEGIVEL = &quot;Não foi possível ler a imagem: o arquivo está corrompido ou incompleto.&quot;;
+
+<span class="fc" id="L50">   private static final Logger LOG = Logger.getLogger(MidiaService.class.getName());</span>
+
+   private MidiaRepository midias;
+   private EventoRepository eventos;
+   private AutorizacaoService autorizacao;
+   private GeradorMiniatura geradorMiniatura;
+   private ArquivosTemporarios temporarios;
+
+   public MidiaService(MidiaRepository midias, EventoRepository eventos, AutorizacaoService autorizacao,
+                       GeradorMiniatura geradorMiniatura, ArquivosTemporarios temporarios)
+<span class="fc" id="L60">   {</span>
+<span class="fc" id="L61">      this.midias = midias;</span>
+<span class="fc" id="L62">      this.eventos = eventos;</span>
+<span class="fc" id="L63">      this.autorizacao = autorizacao;</span>
+<span class="fc" id="L64">      this.geradorMiniatura = geradorMiniatura;</span>
+<span class="fc" id="L65">      this.temporarios = temporarios;</span>
+<span class="fc" id="L66">   }</span>
+
+   /**
+    * Valida o arquivo e monta a mídia (tipo, MIME, tamanho, SHA-256 e miniatura),
+    * sem gravar nada. Também usado pela importação.
+    */
+   public Midia preparar(String nomeArquivo, byte conteudo[])
+   {
+<span class="fc" id="L74">      Midia midia = tipoPara(nomeArquivo);</span>
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">      if (conteudo == null || conteudo.length == 0)</span>
+<span class="fc" id="L76">         throw new ValidacaoException(&quot;O arquivo está vazio.&quot;);</span>
+<span class="fc" id="L77">      validarTamanho(midia, conteudo.length);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">      if (!midia.formatoValido(conteudo))</span>
+<span class="fc" id="L79">         throw new ValidacaoException(CONTEUDO_INVALIDO);</span>
+
+<span class="fc bfc" id="L81" title="All 2 branches covered.">      if (midia.getTipo() == TipoMidia.IMAGEM)</span>
+<span class="fc" id="L82">         midia.setMiniatura(geradorMiniatura.gerar(lerImagem(conteudo)));</span>
+
+<span class="fc" id="L84">      midia.setNomeOriginal(nomeDeExibicao(nomeArquivo));</span>
+<span class="fc" id="L85">      midia.setTipoMime(midia.mimePara(conteudo));</span>
+<span class="fc" id="L86">      midia.setTamanho(conteudo.length);</span>
+<span class="fc" id="L87">      midia.setSha256(sha256(conteudo));</span>
+<span class="fc" id="L88">      return midia;</span>
+   }
+
+   /** Lê o arquivo do disco conferindo o tamanho antes, para não carregar arquivos enormes. */
+   public Midia adicionar(Usuario atual, int eventoId, Path arquivo)
+   {
+<span class="fc" id="L94">      exigirAlteracao(atual, eventoId);</span>
+<span class="fc" id="L95">      Path nomeArquivo = arquivo.getFileName();</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">      String nome = nomeArquivo == null ? &quot;&quot; : nomeArquivo.toString();</span>
+<span class="fc" id="L97">      Midia tipo = tipoPara(nome);</span>
+      byte conteudo[];
+      try
+      {
+<span class="fc" id="L101">         long tamanho = Files.size(arquivo);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">         if (tamanho == 0)</span>
+<span class="fc" id="L103">            throw new ValidacaoException(&quot;O arquivo está vazio.&quot;);</span>
+<span class="fc" id="L104">         validarTamanho(tipo, tamanho);</span>
+<span class="fc" id="L105">         conteudo = Files.readAllBytes(arquivo);</span>
+      }
+<span class="nc" id="L107">      catch (IOException e)</span>
+      {
+<span class="nc" id="L109">         LOG.log(Level.WARNING, &quot;Falha ao ler o arquivo de mídia selecionado&quot;, e);</span>
+<span class="nc" id="L110">         throw new ValidacaoException(&quot;Não foi possível ler o arquivo selecionado.&quot;);</span>
+<span class="fc" id="L111">      }</span>
+<span class="fc" id="L112">      return adicionar(atual, eventoId, nome, conteudo);</span>
+   }
+
+   public Midia adicionar(Usuario atual, int eventoId, String nomeArquivo, byte conteudo[])
+   {
+<span class="fc" id="L117">      exigirAlteracao(atual, eventoId);</span>
+<span class="fc" id="L118">      Midia midia = preparar(nomeArquivo, conteudo);</span>
+<span class="fc" id="L119">      midia.setEventoId(eventoId);</span>
+<span class="fc" id="L120">      return midias.inserir(midia, conteudo);</span>
+   }
+
+   public List&lt;Midia&gt; listar(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L125">      Evento evento = eventos.buscarPorId(eventoId).orElse(null);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">      if (!autorizacao.podeVerEvento(atual, evento))</span>
+<span class="fc" id="L127">         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);</span>
+<span class="fc" id="L128">      return midias.listarDoEvento(eventoId);</span>
+   }
+
+   public byte[] obterConteudo(Usuario atual, int midiaId)
+   {
+<span class="fc" id="L133">      obterVisivel(atual, midiaId);</span>
+<span class="pc" id="L134">      return midias.buscarConteudo(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+   }
+
+   public void remover(Usuario atual, int midiaId)
+   {
+<span class="pc" id="L139">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+<span class="fc" id="L140">      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
+<span class="fc" id="L142">         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);</span>
+<span class="fc" id="L143">      midias.excluir(midiaId);</span>
+<span class="fc" id="L144">   }</span>
+
+   /**
+    * Grava o conteúdo num arquivo temporário com nome gerado pela aplicação
+    * (nunca o nome original), para abrir no player do sistema.
+    */
+   public Path extrairParaArquivoTemporario(Usuario atual, int midiaId)
+   {
+<span class="fc" id="L152">      Midia midia = obterVisivel(atual, midiaId);</span>
+<span class="pc" id="L153">      byte conteudo[] = midias.buscarConteudo(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">      String extensao = midia.getTipo() == TipoMidia.VIDEO ? &quot;mp4&quot;</span>
+<span class="pc bnc" id="L155" title="All 2 branches missed.">         : (Imagem.MIME_PNG.equals(midia.getTipoMime()) ? &quot;png&quot; : &quot;jpg&quot;);</span>
+      try
+      {
+<span class="fc" id="L158">         Path destino = temporarios.criar(extensao);</span>
+<span class="fc" id="L159">         Files.write(destino, conteudo, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);</span>
+<span class="fc" id="L160">         destino.toFile().deleteOnExit();</span>
+<span class="fc" id="L161">         return destino;</span>
+      }
+<span class="nc" id="L163">      catch (IOException e)</span>
+      {
+<span class="nc" id="L165">         LOG.log(Level.WARNING, &quot;Falha ao gravar o arquivo temporário da mídia&quot;, e);</span>
+<span class="nc" id="L166">         throw new ValidacaoException(&quot;Não foi possível preparar o arquivo para reprodução.&quot;);</span>
+      }
+   }
+
+   private Midia obterVisivel(Usuario atual, int midiaId)
+   {
+<span class="pc" id="L172">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+<span class="fc" id="L173">      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">      if (!autorizacao.podeVerEvento(atual, evento))</span>
+<span class="fc" id="L175">         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);</span>
+<span class="fc" id="L176">      return midia;</span>
+   }
+
+   private Evento exigirAlteracao(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L181">      Evento evento = eventos.buscarPorId(eventoId).orElse(null);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
+<span class="fc" id="L183">         throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);</span>
+<span class="fc" id="L184">      return evento;</span>
+   }
+
+   private static Midia tipoPara(String nomeArquivo)
+   {
+<span class="fc" id="L189">      Midia midia = Midia.paraArquivo(nomeArquivo);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">      if (midia == null)</span>
+<span class="fc" id="L191">         throw new ValidacaoException(&quot;Formato não suportado. Use JPEG, PNG ou MP4.&quot;);</span>
+<span class="fc" id="L192">      return midia;</span>
+   }
+
+   private static void validarTamanho(Midia midia, long tamanho)
+   {
+<span class="fc bfc" id="L197" title="All 2 branches covered.">      if (tamanho &gt; midia.getTamanhoMaximo())</span>
+      {
+<span class="fc" id="L199">         long megabytes = midia.getTamanhoMaximo() / (1024 * 1024);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">         String tipo = midia instanceof Video ? &quot;vídeos&quot; : &quot;imagens&quot;;</span>
+<span class="fc" id="L201">         throw new ValidacaoException(&quot;Arquivo acima do limite de &quot; + megabytes + &quot; MB para &quot; + tipo + &quot;.&quot;);</span>
+      }
+<span class="fc" id="L203">   }</span>
+
+   /**
+    * Decodifica a imagem (o ImageIO valida o arquivo de verdade, não só a
+    * assinatura). Confere as dimensões no cabeçalho antes e lê com
+    * subamostragem, já que só a miniatura é necessária aqui.
+    */
+   private static BufferedImage lerImagem(byte conteudo[])
+   {
+<span class="fc" id="L212">      try (ImageInputStream entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(conteudo)))</span>
+      {
+<span class="fc" id="L214">         Iterator&lt;ImageReader&gt; leitores = ImageIO.getImageReaders(entrada);</span>
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">         if (!leitores.hasNext())</span>
+<span class="nc" id="L216">            throw new ValidacaoException(IMAGEM_ILEGIVEL);</span>
+<span class="fc" id="L217">         ImageReader leitor = leitores.next();</span>
+         try
+         {
+<span class="fc" id="L220">            leitor.setInput(entrada, true, true);</span>
+<span class="fc" id="L221">            int largura = leitor.getWidth(0);</span>
+<span class="fc" id="L222">            int altura = leitor.getHeight(0);</span>
+<span class="pc bpc" id="L223" title="2 of 6 branches missed.">            if (largura &gt; DIMENSAO_MAXIMA_IMAGEM || altura &gt; DIMENSAO_MAXIMA_IMAGEM</span>
+               || (long) largura * altura &gt; MAXIMO_PIXELS)
+<span class="fc" id="L225">               throw new ValidacaoException(&quot;A imagem tem dimensões acima do permitido (até &quot;</span>
+                  + DIMENSAO_MAXIMA_IMAGEM + &quot; pixels por lado e 40 megapixels).&quot;);
+
+<span class="fc" id="L228">            ImageReadParam parametros = leitor.getDefaultReadParam();</span>
+<span class="fc" id="L229">            int periodo = Math.max(1, Math.max(largura, altura) / (GeradorMiniatura.LADO_MAXIMO * 2));</span>
+<span class="fc" id="L230">            parametros.setSourceSubsampling(periodo, periodo, 0, 0);</span>
+<span class="fc" id="L231">            BufferedImage imagem = leitor.read(0, parametros);</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">            if (imagem == null)</span>
+<span class="nc" id="L233">               throw new ValidacaoException(IMAGEM_ILEGIVEL);</span>
+<span class="fc" id="L234">            return imagem;</span>
+         }
+         finally
+         {
+<span class="fc" id="L238">            leitor.dispose();</span>
+         }
+      }
+<span class="fc" id="L241">      catch (IOException | IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException e)</span>
+      {
+<span class="fc" id="L243">         LOG.log(Level.FINE, &quot;Imagem rejeitada na decodificação&quot;, e);</span>
+<span class="fc" id="L244">         throw new ValidacaoException(IMAGEM_ILEGIVEL);</span>
+      }
+   }
+
+   /** Guarda só o nome do arquivo (sem pastas e sem caracteres de controle), apenas para exibição. */
+   static String nomeDeExibicao(String nomeArquivo)
+   {
+<span class="pc bpc" id="L251" title="1 of 2 branches missed.">      String nome = nomeArquivo == null ? &quot;&quot; : nomeArquivo;</span>
+<span class="fc" id="L252">      int barra = Math.max(nome.lastIndexOf('/'), nome.lastIndexOf('\\'));</span>
+<span class="fc" id="L253">      nome = nome.substring(barra + 1).replaceAll(&quot;\\p{Cntrl}&quot;, &quot;&quot;).trim();</span>
+<span class="pc bpc" id="L254" title="1 of 2 branches missed.">      if (nome.length() &gt; TAMANHO_MAXIMO_NOME)</span>
+<span class="nc" id="L255">         nome = nome.substring(nome.length() - TAMANHO_MAXIMO_NOME);</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">      return nome.isEmpty() ? &quot;arquivo&quot; : nome;</span>
+   }
+
+   static String sha256(byte conteudo[])
+   {
+      try
+      {
+<span class="fc" id="L263">         return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(conteudo));</span>
+      }
+<span class="nc" id="L265">      catch (NoSuchAlgorithmException e)</span>
+      {
+<span class="nc" id="L267">         throw new IllegalStateException(&quot;SHA-256 indisponível na JVM.&quot;, e);</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Tema.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Tema.java</span></div><h1>Tema.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.util.Locale;
+
+import javax.swing.JComponent;
+import javax.swing.UIManager;
+
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.FlatLightLaf;
+
+/**
+ * Identidade visual: FlatLaf claro com a paleta própria definida em
+ * src/main/resources/tema/FlatLightLaf.properties (índigo e violeta do logo).
+ */
+public final class Tema
+{
+<span class="fc" id="L19">   public static final Color COR_PRIMARIA = new Color(0x4F46E5);</span>
+<span class="fc" id="L20">   public static final Color COR_SECUNDARIA = new Color(0x7C3AED);</span>
+<span class="fc" id="L21">   public static final Color COR_FUNDO = new Color(0xF7F7FB);</span>
+<span class="fc" id="L22">   public static final Color COR_SUPERFICIE = Color.WHITE;</span>
+<span class="fc" id="L23">   public static final Color COR_TEXTO = new Color(0x1F2937);</span>
+<span class="fc" id="L24">   public static final Color COR_TEXTO_SECUNDARIO = new Color(0x6B7280);</span>
+<span class="fc" id="L25">   public static final Color COR_SUCESSO = new Color(0x059669);</span>
+<span class="fc" id="L26">   public static final Color COR_PERIGO = new Color(0xDC2626);</span>
+<span class="fc" id="L27">   public static final Color COR_DESTAQUE = new Color(0xF59E0B);</span>
+
+   public static final int ESPACO = 12;
+
+   private Tema()
+   {
+   }
+
+   /** Aplica o tema e o idioma da interface; chamar antes de criar qualquer janela. */
+   public static void aplicar()
+   {
+<span class="fc" id="L38">      Locale.setDefault(Locale.forLanguageTag(&quot;pt-BR&quot;));</span>
+<span class="fc" id="L39">      JComponent.setDefaultLocale(Locale.getDefault());</span>
+<span class="fc" id="L40">      FlatLaf.registerCustomDefaultsSource(&quot;tema&quot;);</span>
+<span class="fc" id="L41">      FlatLightLaf.setup();</span>
+<span class="fc" id="L42">      UIManager.put(&quot;OptionPane.yesButtonText&quot;, &quot;Sim&quot;);</span>
+<span class="fc" id="L43">      UIManager.put(&quot;OptionPane.noButtonText&quot;, &quot;Não&quot;);</span>
+<span class="fc" id="L44">      UIManager.put(&quot;OptionPane.cancelButtonText&quot;, &quot;Cancelar&quot;);</span>
+<span class="fc" id="L45">      UIManager.put(&quot;OptionPane.okButtonText&quot;, &quot;OK&quot;);</span>
+<span class="fc" id="L46">   }</span>
+
+   /** Fonte padrão com outro tamanho e estilo, para títulos. */
+   public static Font fonte(int estilo, float tamanho)
+   {
+<span class="fc" id="L51">      Font base = UIManager.getFont(&quot;Label.font&quot;);</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">      if (base == null)</span>
+<span class="nc" id="L53">         base = new Font(Font.SANS_SERIF, Font.PLAIN, 13);</span>
+<span class="fc" id="L54">      return base.deriveFont(estilo, tamanho);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

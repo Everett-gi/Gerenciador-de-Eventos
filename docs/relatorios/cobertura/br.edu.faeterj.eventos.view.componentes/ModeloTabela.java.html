@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModeloTabela.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">ModeloTabela.java</span></div><h1>ModeloTabela.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.table.AbstractTableModel;
+
+/**
+ * Modelo de tabela somente leitura para uma lista de objetos. Cada tela define
+ * as colunas e o valor de cada célula.
+ */
+public abstract class ModeloTabela&lt;T&gt; extends AbstractTableModel
+{
+   private static final long serialVersionUID = 1L;
+
+   private String colunas[];
+   private List&lt;T&gt; linhas;
+
+   protected ModeloTabela(String... colunas)
+<span class="fc" id="L20">   {</span>
+<span class="fc" id="L21">      this.colunas = colunas.clone();</span>
+<span class="fc" id="L22">      this.linhas = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L23">   }</span>
+
+   /** Valor exibido na coluna para a linha. */
+   protected abstract Object valor(T linha, int coluna);
+
+   public void setLinhas(List&lt;T&gt; novasLinhas)
+   {
+<span class="fc" id="L30">      this.linhas = new ArrayList&lt;&gt;(novasLinhas);</span>
+<span class="fc" id="L31">      fireTableDataChanged();</span>
+<span class="fc" id="L32">   }</span>
+
+   public List&lt;T&gt; getLinhas()
+   {
+<span class="nc" id="L36">      return new ArrayList&lt;&gt;(linhas);</span>
+   }
+
+   public T getLinha(int indice)
+   {
+<span class="fc" id="L41">      return linhas.get(indice);</span>
+   }
+
+   @Override
+   public int getRowCount()
+   {
+<span class="fc" id="L47">      return linhas.size();</span>
+   }
+
+   @Override
+   public int getColumnCount()
+   {
+<span class="fc" id="L53">      return colunas.length;</span>
+   }
+
+   @Override
+   public String getColumnName(int coluna)
+   {
+<span class="fc" id="L59">      return colunas[coluna];</span>
+   }
+
+   @Override
+   public Object getValueAt(int linha, int coluna)
+   {
+<span class="fc" id="L65">      return valor(linhas.get(linha), coluna);</span>
+   }
+
+   @Override
+   public boolean isCellEditable(int linha, int coluna)
+   {
+<span class="fc" id="L71">      return false;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
