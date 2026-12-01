@@ -58,6 +58,21 @@ public class JdbcCompartilhamentoRepository implements CompartilhamentoRepositor
    }
 
    @Override
+   public int removerDoVisualizador(int visualizadorId)
+   {
+      String sql = "DELETE FROM compartilhamento WHERE visualizador_id = ?";
+      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))
+      {
+         ps.setInt(1, visualizadorId);
+         return ps.executeUpdate();
+      }
+      catch (SQLException e)
+      {
+         throw new PersistenciaException("Erro ao remover os compartilhamentos do visualizador.", e);
+      }
+   }
+
+   @Override
    public boolean existe(int eventoId, int visualizadorId)
    {
       String sql = "SELECT 1 FROM compartilhamento WHERE evento_id = ? AND visualizador_id = ?";

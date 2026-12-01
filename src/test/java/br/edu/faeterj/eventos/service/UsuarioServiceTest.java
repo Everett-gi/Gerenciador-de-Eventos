@@ -36,6 +36,7 @@ class UsuarioServiceTest
 {
    private UsuarioRepository usuarios;
    private EventoRepository eventos;
+   private CompartilhamentoRepository compartilhamentos;
    private GeradorHashSenha gerador;
    private UsuarioService servico;
    private TransacaoDireta transacao;
@@ -48,10 +49,11 @@ class UsuarioServiceTest
    {
       usuarios = mock(UsuarioRepository.class);
       eventos = mock(EventoRepository.class);
+      compartilhamentos = mock(CompartilhamentoRepository.class);
       gerador = new GeradorHashSenha(1000);
       transacao = new TransacaoDireta();
-      servico = new UsuarioService(usuarios, eventos, gerador, new AutorizacaoService(mock(CompartilhamentoRepository.class)),
-         transacao.getConexao());
+      servico = new UsuarioService(usuarios, eventos, compartilhamentos, gerador,
+         new AutorizacaoService(mock(CompartilhamentoRepository.class)), transacao.getConexao());
 
       admin = usuario(1, "Administrador", "admin", Perfil.ADMINISTRADOR);
       autor1 = usuario(2, "Ana Autora", "autor1", Perfil.AUTOR);
@@ -237,6 +239,56 @@ class UsuarioServiceTest
 
       assertValidacao(() -> servico.atualizar(admin, 4, "Carla", "autor1", Perfil.VISUALIZADOR),
          "Já existe um usuário com este login.");
+   }
+
+   /** Revisão final: trocar o perfil de um autor com eventos deixaria os eventos órfãos (guia 7.3). */
+   @Test
+   void autorComEventosNaoMudaDePerfil()
+   {
+      when(eventos.contarDoAutor(2)).thenReturn(3);
+
+      assertThatThrownBy(() -> servico.atualizar(admin, 2, "Ana Autora", "autor1", Perfil.VISUALIZADOR))
+         .isInstanceOf(RegraNegocioException.class)
+         .hasMessage(UsuarioService.AUTOR_COM_EVENTOS_PERFIL);
+      verify(usuarios, never()).atualizar(any());
+   }
+
+   @Test
+   void autorSemEventosPodeMudarDePerfil()
+   {
+      when(eventos.contarDoAutor(2)).thenReturn(0);
+
+      servico.atualizar(admin, 2, "Ana Autora", "autor1", Perfil.VISUALIZADOR);
+
+      verify(usuarios).atualizar(autor1);
+      assertThat(autor1.getPerfil()).isEqualTo(Perfil.VISUALIZADOR);
+      verify(compartilhamentos, never()).removerDoVisualizador(anyInt());
+   }
+
+   /** Quem deixa de ser visualizador perde o acesso; voltar ao perfil não o devolve. */
+   @Test
+   void visualizadorQueMudaDePerfilPerdeOsCompartilhamentos()
+   {
+      servico.atualizar(admin, 4, "Carla", "visu1", Perfil.AUTOR);
+
+      verify(compartilhamentos).removerDoVisualizador(4);
+   }
+
+   @Test
+   void visualizadorQueContinuaVisualizadorMantemOsCompartilhamentos()
+   {
+      servico.atualizar(admin, 4, "Carla Mendes", "visu1", Perfil.VISUALIZADOR);
+
+      verify(compartilhamentos, never()).removerDoVisualizador(anyInt());
+   }
+
+   @Test
+   void usuarioComEventosNaoEhExcluidoQualquerQueSejaOPerfil()
+   {
+      when(eventos.contarDoAutor(4)).thenReturn(1);
+
+      assertThatThrownBy(() -> servico.excluir(admin, 4)).isInstanceOf(RegraNegocioException.class);
+      verify(usuarios, never()).excluir(anyInt());
    }
 
    @Test

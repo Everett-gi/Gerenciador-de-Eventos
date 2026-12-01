@@ -12,6 +12,7 @@ import br.edu.faeterj.eventos.exception.AcessoNegadoException;
 import br.edu.faeterj.eventos.exception.NaoEncontradoException;
 import br.edu.faeterj.eventos.exception.RegraNegocioException;
 import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
 import br.edu.faeterj.eventos.repository.EventoRepository;
 import br.edu.faeterj.eventos.repository.UsuarioRepository;
 import br.edu.faeterj.eventos.security.GeradorHashSenha;
@@ -32,19 +33,24 @@ public class UsuarioService
    public static final Pattern PADRAO_LOGIN = Pattern.compile("^[A-Za-z0-9._-]{3,30}$");
 
    static final String LOGIN_DUPLICADO = "Já existe um usuário com este login.";
+   public static final String AUTOR_COM_EVENTOS_PERFIL =
+      "Este autor possui eventos cadastrados e não pode mudar de perfil. Desative a conta se ele não deve mais usá-la.";
    static final String ULTIMO_ADMINISTRADOR = "É preciso manter pelo menos um administrador ativo.";
 
    private UsuarioRepository usuarios;
    private EventoRepository eventos;
+   private CompartilhamentoRepository compartilhamentos;
    private GeradorHashSenha gerador;
    private AutorizacaoService autorizacao;
    private Conexao conexao;
 
-   public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos, GeradorHashSenha gerador,
+   public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos,
+                         CompartilhamentoRepository compartilhamentos, GeradorHashSenha gerador,
                          AutorizacaoService autorizacao, Conexao conexao)
    {
       this.usuarios = usuarios;
       this.eventos = eventos;
+      this.compartilhamentos = compartilhamentos;
       this.gerador = gerador;
       this.autorizacao = autorizacao;
       this.conexao = conexao;
@@ -103,11 +109,18 @@ public class UsuarioService
          garantirOutroAdministrador(usuario);
       if (usuarios.existeLogin(loginValido, id))
          throw new ValidacaoException(LOGIN_DUPLICADO);
+      // eventos de um ex-autor ficariam sem dono que os possa gerenciar (guia 7.3)
+      if (usuario.getPerfil() == Perfil.AUTOR && perfil != Perfil.AUTOR && eventos.contarDoAutor(id) > 0)
+         throw new RegraNegocioException(AUTOR_COM_EVENTOS_PERFIL);
+      boolean deixaDeSerVisualizador = usuario.getPerfil() == Perfil.VISUALIZADOR && perfil != Perfil.VISUALIZADOR;
 
       usuario.setNome(nomeValido);
       usuario.setLogin(loginValido);
       usuario.setPerfil(perfil);
       usuarios.atualizar(usuario);
+      // quem deixa de ser visualizador perde os acessos (e não os recupera se voltar ao perfil)
+      if (deixaDeSerVisualizador)
+         compartilhamentos.removerDoVisualizador(id);
       if (id == atual.getId())
       {
          atual.setNome(nomeValido);
@@ -132,7 +145,8 @@ public class UsuarioService
       if (id == atual.getId())
          throw new RegraNegocioException("Você não pode excluir a sua própria conta.");
       garantirOutroAdministrador(usuario);
-      if (usuario.getPerfil() == Perfil.AUTOR && eventos.contarDoAutor(id) > 0)
+      // vale para qualquer perfil: um banco antigo pode ter eventos de quem já não é autor
+      if (eventos.contarDoAutor(id) > 0)
          throw new RegraNegocioException("Este autor possui eventos cadastrados. Desative a conta em vez de excluí-la.");
 
       // compartilhamentos de um visualizador saem em cascata no banco

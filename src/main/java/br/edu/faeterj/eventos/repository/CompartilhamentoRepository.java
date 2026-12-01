@@ -17,6 +17,9 @@ public interface CompartilhamentoRepository
 
    boolean existe(int eventoId, int visualizadorId);
 
+   /** Remove todos os acessos recebidos pelo visualizador; devolve quantos eram. */
+   int removerDoVisualizador(int visualizadorId);
+
    /** Visualizadores com acesso ao evento, com nome e login, ordenados por nome. */
    List<Compartilhamento> listarDoEvento(int eventoId);
 }
