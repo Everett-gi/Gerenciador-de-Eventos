@@ -1,0 +1,8 @@
+--type msi
+--icon src/main/instalador/icone.ico
+--win-menu
+--win-menu-group "Gerenciador de Eventos"
+--win-shortcut
+--win-dir-chooser
+--win-per-user-install
+--win-upgrade-uuid 9c3e5a8e-4b6f-4d61-9f0e-2a7b1c5d8e41

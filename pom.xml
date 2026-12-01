@@ -163,6 +163,9 @@
                <groupId>org.apache.maven.plugins</groupId>
                <artifactId>maven-resources-plugin</artifactId>
                <version>3.5.0</version>
+               <configuration>
+                  <propertiesEncoding>UTF-8</propertiesEncoding>
+               </configuration>
             </plugin>
             <plugin>
                <groupId>org.apache.maven.plugins</groupId>
@@ -360,6 +363,7 @@
                               <exclude>META-INF/*.DSA</exclude>
                               <exclude>META-INF/*.RSA</exclude>
                               <exclude>META-INF/*.MF</exclude>
+                              <exclude>META-INF/native-image/**</exclude>
                            </excludes>
                         </filter>
                      </filters>
@@ -454,6 +458,109 @@
                </plugin>
             </plugins>
          </build>
+      </profile>
+
+      <!-- mvn -Pinstalador package : instalador com Java embutido (jpackage do JDK 21).
+           Windows gera .msi (exige WiX Toolset 3.x); Linux gera .deb. Saída em target/instalador/. -->
+      <profile>
+         <id>instalador</id>
+         <build>
+            <plugins>
+               <plugin>
+                  <groupId>org.apache.maven.plugins</groupId>
+                  <artifactId>maven-antrun-plugin</artifactId>
+                  <version>3.2.0</version>
+                  <executions>
+                     <execution>
+                        <id>preparar-entrada-jpackage</id>
+                        <phase>package</phase>
+                        <goals>
+                           <goal>run</goal>
+                        </goals>
+                        <configuration>
+                           <target>
+                              <delete dir="${project.build.directory}/jpackage"/>
+                              <delete dir="${project.build.directory}/instalador"/>
+                              <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                    todir="${project.build.directory}/jpackage/entrada"/>
+                           </target>
+                        </configuration>
+                     </execution>
+                  </executions>
+               </plugin>
+               <plugin>
+                  <groupId>org.codehaus.mojo</groupId>
+                  <artifactId>exec-maven-plugin</artifactId>
+                  <version>3.8.0</version>
+                  <executions>
+                     <execution>
+                        <id>jpackage</id>
+                        <phase>package</phase>
+                        <goals>
+                           <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                           <executable>${java.home}${file.separator}bin${file.separator}jpackage</executable>
+                           <workingDirectory>${project.basedir}</workingDirectory>
+                           <arguments>
+                              <argument>--name</argument>
+                              <argument>GerenciadorEventos</argument>
+                              <argument>--app-version</argument>
+                              <argument>${project.version}</argument>
+                              <argument>--vendor</argument>
+                              <argument>Gildean Monteiro Do Nascimento</argument>
+                              <argument>--copyright</argument>
+                              <argument>2026 Gildean Monteiro Do Nascimento</argument>
+                              <argument>--description</argument>
+                              <argument>Gerenciador de Eventos: cadastre, consulte e compartilhe eventos</argument>
+                              <argument>--input</argument>
+                              <argument>${project.build.directory}/jpackage/entrada</argument>
+                              <argument>--main-jar</argument>
+                              <argument>${project.build.finalName}.jar</argument>
+                              <argument>--main-class</argument>
+                              <argument>${classe.principal}</argument>
+                              <argument>--dest</argument>
+                              <argument>${project.build.directory}/instalador</argument>
+                              <!-- módulos indicados pelo jdeps + dados de idioma (pt-BR) -->
+                              <argument>--add-modules</argument>
+                              <argument>java.base,java.desktop,java.prefs,java.sql,java.logging,java.naming,jdk.unsupported,jdk.localedata</argument>
+                              <argument>--jlink-options</argument>
+                              <argument>--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=pt-BR,en</argument>
+                              <argument>--java-options</argument>
+                              <argument>-XX:MaxRAMPercentage=50</argument>
+                              <argument>@src/main/instalador/jpackage-${jpackage.so}.txt</argument>
+                           </arguments>
+                        </configuration>
+                     </execution>
+                  </executions>
+               </plugin>
+            </plugins>
+         </build>
+      </profile>
+
+      <!-- Opções do jpackage por sistema operacional (ativadas sozinhas) -->
+      <profile>
+         <id>so-windows</id>
+         <activation>
+            <os>
+               <family>windows</family>
+            </os>
+         </activation>
+         <properties>
+            <jpackage.so>windows</jpackage.so>
+         </properties>
+      </profile>
+      <profile>
+         <id>so-linux</id>
+         <activation>
+            <os>
+               <family>unix</family>
+               <name>Linux</name>
+            </os>
+         </activation>
+         <properties>
+            <jpackage.so>linux</jpackage.so>
+         </properties>
       </profile>
 
       <!-- Ativado sozinho quando a variável de ambiente NVD_API_KEY existe (nunca grave a chave no projeto) -->

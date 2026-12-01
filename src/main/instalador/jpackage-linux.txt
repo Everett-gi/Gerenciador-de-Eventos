@@ -1,0 +1,6 @@
+--type deb
+--icon src/main/instalador/icone.png
+--linux-shortcut
+--linux-menu-group Office
+--linux-app-category utils
+--linux-package-name gerenciador-eventos
