@@ -26,15 +26,17 @@ public final class Botoes
       return botao;
    }
 
-   /** Botão de ação principal (cor do tema). */
+   /**
+    * Botão de ação principal (cor do tema). Quando é o botão padrão da janela
+    * (Enter), as cores vêm de Button.default.* em tema/FlatLightLaf.properties.
+    */
    public static JButton primario(String texto, Ikon icone, String nome)
    {
       JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Color.WHITE));
       botao.setName(nome);
       botao.setIconTextGap(6);
       botao.putClientProperty(FlatClientProperties.STYLE,
-         "background: #4F46E5; foreground: #FFFFFF; hoverBackground: #4338CA; pressedBackground: #3730A3; borderWidth: 0; font: bold;"
-            + "defaultBackground: #4F46E5; defaultForeground: #FFFFFF; defaultHoverBackground: #4338CA; defaultPressedBackground: #3730A3");
+         "background: #4F46E5; foreground: #FFFFFF; hoverBackground: #4338CA; pressedBackground: #3730A3; borderWidth: 0; font: bold");
       return botao;
    }
 
