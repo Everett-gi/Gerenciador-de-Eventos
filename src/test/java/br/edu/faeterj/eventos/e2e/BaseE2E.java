@@ -1,5 +1,10 @@
 package br.edu.faeterj.eventos.e2e;
 
+import java.awt.AWTEvent;
+import java.awt.Toolkit;
+import java.awt.Window;
+import java.awt.event.AWTEventListener;
+import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,23 +46,37 @@ abstract class BaseE2E
    protected Robot robo;
    protected ContextoAplicacao contexto;
 
+   /**
+    * Toda janela aberta durante o teste fica por cima das outras do sistema: se outro
+    * programa estiver em primeiro plano (ex.: a janela do assistente), os cliques do
+    * robô cairiam nele em vez de na tela testada.
+    */
+   private final AWTEventListener janelasPorCima = evento ->
+   {
+      if (evento.getID() == WindowEvent.WINDOW_OPENED && evento.getSource() instanceof Window janela)
+         janela.setAlwaysOnTop(true);
+   };
+
    @BeforeEach
    void abrirAplicacao()
    {
       contexto = BancoTeste.criarContexto(pasta.resolve("dados"));
       robo = BasicRobot.robotWithNewAwtHierarchy();
       robo.settings().delayBetweenEvents(40);
+      Toolkit.getDefaultToolkit().addAWTEventListener(janelasPorCima, AWTEvent.WINDOW_EVENT_MASK);
       TelaLogin login = GuiActionRunner.execute(() ->
       {
          Tema.aplicar();
          return new TelaLogin(contexto);
       });
       new FrameFixture(robo, login).show();
+      GuiActionRunner.execute(() -> login.setAlwaysOnTop(true));
    }
 
    @AfterEach
    void fechar()
    {
+      Toolkit.getDefaultToolkit().removeAWTEventListener(janelasPorCima);
       if (robo != null)
          robo.cleanUp();
    }

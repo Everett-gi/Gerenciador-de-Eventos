@@ -34,6 +34,14 @@ class ComponentesTest
    }
 
    @Test
+   void botaoPrimarioEhReconhecido()
+   {
+      assertThat(Botoes.ehPrimario(Botoes.primario("Buscar", Icones.BUSCAR, "b1"))).isTrue();
+      assertThat(Botoes.ehPrimario(Botoes.criar("Limpar", Icones.LIMPAR, "b2"))).isFalse();
+      assertThat(Botoes.ehPrimario(Botoes.perigo("Excluir", Icones.EXCLUIR, "b3"))).isFalse();
+   }
+
+   @Test
    void erroInesperadoNaoVazaDetalheTecnico()
    {
       PersistenciaException erro = new PersistenciaException("Erro ao gravar", new SQLException("SQLITE_CONSTRAINT tabela usuario"));

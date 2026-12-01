@@ -86,7 +86,7 @@ public class PainelUsuarios extends JPanel
       for (Perfil perfil : Perfil.values())
          filtroPerfil.addItem(perfil.getDescricao());
 
-      JButton buscar = Botoes.criar("Buscar", Icones.BUSCAR, "botaoBuscarUsuarios");
+      JButton buscar = Botoes.primario("Buscar", Icones.BUSCAR, "botaoBuscarUsuarios");
       buscar.addActionListener(evento -> atualizar());
       JButton limpar = Botoes.criar("Limpar filtros", Icones.LIMPAR, "botaoLimparFiltrosUsuarios");
       limpar.addActionListener(evento ->

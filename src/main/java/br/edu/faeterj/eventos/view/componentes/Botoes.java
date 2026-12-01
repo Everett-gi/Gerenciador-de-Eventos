@@ -14,6 +14,9 @@ import com.formdev.flatlaf.FlatClientProperties;
  */
 public final class Botoes
 {
+   /** Propriedade que marca o botão de ação principal da tela. */
+   private static final String PRIMARIO = "eventos.botaoPrimario";
+
    private Botoes()
    {
    }
@@ -37,7 +40,14 @@ public final class Botoes
       botao.setIconTextGap(6);
       botao.putClientProperty(FlatClientProperties.STYLE,
          "background: #4F46E5; foreground: #FFFFFF; hoverBackground: #4338CA; pressedBackground: #3730A3; borderWidth: 0; font: bold");
+      botao.putClientProperty(PRIMARIO, Boolean.TRUE);
       return botao;
+   }
+
+   /** true se o botão foi criado por {@link #primario}. */
+   public static boolean ehPrimario(JButton botao)
+   {
+      return Boolean.TRUE.equals(botao.getClientProperty(PRIMARIO));
    }
 
    /** Botão de ação destrutiva (excluir, revogar). */

@@ -237,7 +237,7 @@ public class UsuarioService
       if (limpo.isEmpty())
          throw new ValidacaoException("Informe o login.");
       if (!PADRAO_LOGIN.matcher(limpo).matches())
-         throw new ValidacaoException("Login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.");
+         throw new ValidacaoException("O login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.");
       return limpo;
    }
 

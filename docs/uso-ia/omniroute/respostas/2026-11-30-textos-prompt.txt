@@ -1,0 +1,358 @@
+Você é revisor(a) de textos de interface (UX writing) em português do Brasil.
+
+Contexto: aplicativo desktop "Gerenciador de Eventos" (Java Swing), trabalho de faculdade. Três perfis:
+Administrador (gerencia usuários), Autor (cria eventos, anexa imagens e vídeos, compartilha, exporta e importa)
+e Visualizador (vê os eventos compartilhados com ele). O público é leigo; o professor vai usar o programa.
+
+Abaixo estão TODOS os textos visíveis ao usuário, extraídos do código, no formato
+"arquivo:linha: texto". Alguns são pedaços de frases concatenadas (começam ou terminam com espaço ou aspas
+escapadas \"). Strings com <html> são rótulos com formatação.
+
+Tarefa: aponte SOMENTE o que vale mudar, por prioridade:
+1. erro de português (acentuação, crase, concordância, regência, pontuação);
+2. inconsistência entre telas (mesma ação com nomes diferentes, dois-pontos em rótulos, ponto final em
+   mensagens, maiúsculas, "você" x impessoal, termos como evento/mídia/compartilhar);
+3. mensagem confusa, técnica demais ou que não diz o que a pessoa deve fazer.
+
+Regras:
+- Não sugira mudar nomes próprios, nomes de formato (.json, .gevt, MP4, PNG), nem textos de dados de exemplo.
+- Botões curtos (1 a 3 palavras), no infinitivo ou substantivo, como já estão; não alongue.
+- Não reescreva o que já está bom só por estilo. Se estiver tudo certo num item, não o liste.
+- No máximo 40 itens.
+
+Responda em Markdown, só com uma tabela:
+| arquivo:linha | texto atual | sugestão | motivo (curto) |
+e, depois da tabela, no máximo 5 linhas com observações gerais de consistência.
+
+TEXTOS:
+view/DialogoCompartilhamento.java:47: Nenhum visualizador disponível
+view/DialogoCompartilhamento.java:63: Compartilhar — 
+view/DialogoCompartilhamento.java:68: <html>Só visualizadores ativos podem receber o evento. 
+view/DialogoCompartilhamento.java:69: Eles veem o evento e as mídias, sem poder alterar.</html>
+view/DialogoCompartilhamento.java:88: Conceder acesso
+view/DialogoCompartilhamento.java:122: Ninguém tem acesso a este evento ainda.
+view/DialogoCompartilhamento.java:129: Pessoas com acesso
+view/DialogoCompartilhamento.java:137: Revogar acesso
+view/DialogoCompartilhamento.java:140: Fechar
+view/DialogoCompartilhamento.java:211: Revogar o acesso de \"
+view/DialogoCompartilhamento.java:212: \"? O evento deixa de aparecer para essa pessoa imediatamente.
+view/DialogoCompartilhamento.java:241: Nome
+view/DialogoCompartilhamento.java:241: Login
+view/DialogoCompartilhamento.java:241: Desde
+view/DialogoDetalhesEvento.java:72: Detalhes do evento
+view/DialogoDetalhesEvento.java:129: Criado por 
+view/DialogoDetalhesEvento.java:198: Sem descrição.
+view/DialogoDetalhesEvento.java:207: Descrição do evento
+view/DialogoDetalhesEvento.java:212: Descrição
+view/DialogoDetalhesEvento.java:225: Ampliar imagem
+view/DialogoDetalhesEvento.java:232: Imagens (
+view/DialogoDetalhesEvento.java:234: Este evento não tem imagens.
+view/DialogoDetalhesEvento.java:249: Vídeos do evento
+view/DialogoDetalhesEvento.java:278: Reproduzir
+view/DialogoDetalhesEvento.java:288: Vídeos (
+view/DialogoDetalhesEvento.java:289: Este evento não tem vídeos.
+view/DialogoDetalhesEvento.java:297: Fechar
+view/DialogoDetalhesEvento.java:389: Não foi possível abrir o reprodutor de vídeo do sistema. O arquivo foi salvo em: 
+view/DialogoEvento.java:51: Novo evento
+view/DialogoEvento.java:51: Editar evento
+view/DialogoEvento.java:84: Cadastrar evento
+view/DialogoEvento.java:84: Alterar evento
+view/DialogoEvento.java:140: Nome:
+view/DialogoEvento.java:141: Data:
+view/DialogoEvento.java:142: Local:
+view/DialogoEvento.java:143: Descrição:
+view/DialogoEvento.java:152: Salvar
+view/DialogoEvento.java:154: Cancelar
+view/DialogoImagemAmpliada.java:54: Ajustar à janela
+view/DialogoImagemAmpliada.java:59:  pixels · 
+view/DialogoImagemAmpliada.java:61: Fechar
+view/DialogoImagemAmpliada.java:104: Não foi possível exibir a imagem.
+view/DialogoImagemAmpliada.java:109: Não foi possível exibir a imagem.
+view/DialogoMidias.java:56: Mídias — 
+view/DialogoMidias.java:61: Imagens JPEG ou PNG até 10 MB; vídeos MP4 até 100 MB.
+view/DialogoMidias.java:81: Adicionar mídias
+view/DialogoMidias.java:84: Abrir
+view/DialogoMidias.java:87: Reproduzir vídeo
+view/DialogoMidias.java:90: Remover
+view/DialogoMidias.java:93: Fechar
+view/DialogoMidias.java:138:  · enviada em 
+view/DialogoMidias.java:144: Adicionar mídias
+view/DialogoMidias.java:147: Imagens e vídeos (*.jpg, *.jpeg, *.png, *.mp4)
+view/DialogoMidias.java:182: 1 mídia adicionada.
+view/DialogoMidias.java:182:  mídias adicionadas.
+view/DialogoMidias.java:187: Arquivos recusados:
+view/DialogoMidias.java:223: Não foi possível abrir o reprodutor de vídeo do sistema. O arquivo foi salvo em: 
+view/DialogoMidias.java:249: Remover a mídia \"
+view/DialogoMidias.java:249: \" do evento?
+view/DialogoMinhaConta.java:46: Minha conta
+view/DialogoMinhaConta.java:57: Dados da conta
+view/DialogoMinhaConta.java:65: Salvar nome
+view/DialogoMinhaConta.java:67: Login:
+view/DialogoMinhaConta.java:68: Perfil:
+view/DialogoMinhaConta.java:69: Nome:
+view/DialogoMinhaConta.java:73: Alterar senha
+view/DialogoMinhaConta.java:80: Alterar senha
+view/DialogoMinhaConta.java:82: Mínimo de 8 caracteres.
+view/DialogoMinhaConta.java:84: Senha atual:
+view/DialogoMinhaConta.java:85: Nova senha:
+view/DialogoMinhaConta.java:86: Confirmar:
+view/DialogoMinhaConta.java:90: Fechar
+view/DialogoMinhaConta.java:121: Nome atualizado.
+view/DialogoMinhaConta.java:137: A confirmação não confere com a nova senha.
+view/DialogoMinhaConta.java:149: Senha alterada com sucesso.
+view/DialogoSobre.java:41: Sobre o Gerenciador de Eventos
+view/DialogoSobre.java:51: Gerenciador de Eventos
+view/DialogoSobre.java:54: Versão 
+view/DialogoSobre.java:58: <html><div style='width:300px'>
+view/DialogoSobre.java:58: </div></html>
+view/DialogoSobre.java:70: Integrante
+view/DialogoSobre.java:71: Disciplina
+view/DialogoSobre.java:72: Professor
+view/DialogoSobre.java:73: Instituição
+view/DialogoSobre.java:74: Ano
+view/DialogoSobre.java:75: Tecnologias
+view/DialogoSobre.java:75: <html><div style='width:330px'>
+view/DialogoSobre.java:76: </div></html>
+view/DialogoSobre.java:77: Ícones
+view/DialogoSobre.java:78: logo e ilustrações criados para o projeto.</div></html>
+view/DialogoSobre.java:84: Fechar
+view/DialogoUsuario.java:52: Novo usuário
+view/DialogoUsuario.java:52: Editar usuário
+view/DialogoUsuario.java:78: Nome:
+view/DialogoUsuario.java:79: Login:
+view/DialogoUsuario.java:80: Perfil:
+view/DialogoUsuario.java:87: Senha:
+view/DialogoUsuario.java:88: Confirmar senha:
+view/DialogoUsuario.java:89: Mínimo de 8 caracteres.
+view/DialogoUsuario.java:94: Salvar
+view/DialogoUsuario.java:96: Cancelar
+view/DialogoUsuario.java:142: A confirmação não confere com a senha.
+view/JanelaSplash.java:53: Versão 
+view/ModeloTabelaEventos.java:25: Nome
+view/ModeloTabelaEventos.java:25: Data
+view/ModeloTabelaEventos.java:25: Local
+view/ModeloTabelaEventos.java:25: Descrição
+view/ModeloTabelaUsuarios.java:16: Nome
+view/ModeloTabelaUsuarios.java:16: Login
+view/ModeloTabelaUsuarios.java:16: Perfil
+view/ModeloTabelaUsuarios.java:16: Situação
+view/ModeloTabelaUsuarios.java:16: Criado em
+view/ModeloTabelaUsuarios.java:31: Ativo
+view/ModeloTabelaUsuarios.java:31: Inativo
+view/PainelEventosCompartilhados.java:90: Buscar
+view/PainelEventosCompartilhados.java:92: Limpar filtros
+view/PainelEventosCompartilhados.java:101: Filtros
+view/PainelEventosCompartilhados.java:103: Nome:
+view/PainelEventosCompartilhados.java:104: De:
+view/PainelEventosCompartilhados.java:105: Até:
+view/PainelEventosCompartilhados.java:106: Local:
+view/PainelEventosCompartilhados.java:107: Autor:
+view/PainelEventosCompartilhados.java:155: Eventos compartilhados comigo
+view/PainelEventosCompartilhados.java:214: Ver detalhes
+view/PainelEventosCompartilhados.java:245: 1 evento
+view/PainelEventosCompartilhados.java:245:  eventos
+view/PainelEventosCompartilhados.java:249: Nenhum evento encontrado com esses filtros.
+view/PainelEventosCompartilhados.java:250: Nenhum evento foi compartilhado com você ainda.
+view/PainelEventosCompartilhados.java:288: Nome
+view/PainelEventosCompartilhados.java:288: Data
+view/PainelEventosCompartilhados.java:288: Local
+view/PainelEventosCompartilhados.java:288: Autor
+view/PainelMeusEventos.java:106: 1 evento
+view/PainelMeusEventos.java:106:  eventos
+view/PainelMeusEventos.java:110: Nenhum evento encontrado com esses filtros.
+view/PainelMeusEventos.java:111: Nenhum evento encontrado. Clique em Novo evento para começar.
+view/PainelMeusEventos.java:132: Buscar
+view/PainelMeusEventos.java:134: Limpar filtros
+view/PainelMeusEventos.java:146: Nome:
+view/PainelMeusEventos.java:148: De:
+view/PainelMeusEventos.java:150: Até:
+view/PainelMeusEventos.java:152: Local:
+view/PainelMeusEventos.java:158: Filtros
+view/PainelMeusEventos.java:234: 0 eventos
+view/PainelMeusEventos.java:238: Novo evento
+view/PainelMeusEventos.java:240: Editar
+view/PainelMeusEventos.java:242: Excluir
+view/PainelMeusEventos.java:244: Mídias
+view/PainelMeusEventos.java:246: Compartilhar
+view/PainelMeusEventos.java:248: Detalhes
+view/PainelMeusEventos.java:250: Exportar
+view/PainelMeusEventos.java:252: Importar
+view/PainelMeusEventos.java:362: Excluir o evento \"
+view/PainelMeusEventos.java:363: \"? As mídias e os compartilhamentos dele também serão apagados.
+view/PainelMeusEventos.java:409: Exportar eventos
+view/PainelMeusEventos.java:421: O arquivo \"
+view/PainelMeusEventos.java:421: \" já existe. Deseja substituí-lo?
+view/PainelMeusEventos.java:431:  Nenhum evento estava selecionado, então todos foram exportados.
+view/PainelMeusEventos.java:432: Exportação concluída: 
+view/PainelMeusEventos.java:432:  evento(s) em 
+view/PainelMeusEventos.java:440: Importar eventos
+view/PainelMeusEventos.java:446: Todos os formatos suportados
+view/PainelUsuarios.java:49: Todos
+view/PainelUsuarios.java:89: Buscar
+view/PainelUsuarios.java:91: Limpar filtros
+view/PainelUsuarios.java:103: Nome:
+view/PainelUsuarios.java:104: Login:
+view/PainelUsuarios.java:105: Perfil:
+view/PainelUsuarios.java:111: Filtros
+view/PainelUsuarios.java:166: Novo usuário
+view/PainelUsuarios.java:168: Editar
+view/PainelUsuarios.java:170: Desativar
+view/PainelUsuarios.java:172: Redefinir senha
+view/PainelUsuarios.java:174: Excluir
+view/PainelUsuarios.java:202: 1 usuário
+view/PainelUsuarios.java:202:  usuários
+view/PainelUsuarios.java:245: Ativar
+view/PainelUsuarios.java:245: Desativar
+view/PainelUsuarios.java:274: Desativar a conta de \"
+view/PainelUsuarios.java:275: \"? A pessoa não conseguirá mais entrar no sistema.
+view/PainelUsuarios.java:290: Excluir o usuário \"
+view/PainelUsuarios.java:291: )? Esta ação não pode ser desfeita.
+view/PainelUsuarios.java:315: Nova senha para \"
+view/PainelUsuarios.java:318: Nova senha:
+view/PainelUsuarios.java:319: Confirmar:
+view/PainelUsuarios.java:320: Mínimo de 8 caracteres.
+view/PainelUsuarios.java:324: Redefinir senha
+view/PainelUsuarios.java:338: A confirmação não confere com a senha.
+view/PainelUsuarios.java:341: Redefinir a senha de \"
+view/PainelUsuarios.java:351: Senha redefinida com sucesso.
+view/PainelUsuarios.java:368: Ativo
+view/TelaLogin.java:57: Gerenciador de Eventos — Entrar
+view/TelaLogin.java:98: Gerenciador de Eventos
+view/TelaLogin.java:102: <html><div style='text-align:center'>Organize, consulte e compartilhe<br>seus eventos com quem importa.</div></html>
+view/TelaLogin.java:107: Versão 
+view/TelaLogin.java:131: Bem-vindo(a)!
+view/TelaLogin.java:133: Entre com seu login e senha para continuar.
+view/TelaLogin.java:138: seu login
+view/TelaLogin.java:143: sua senha
+view/TelaLogin.java:146: showRevealButton: true
+view/TelaLogin.java:148: Login
+view/TelaLogin.java:151: Senha
+view/TelaLogin.java:159: Entrar
+view/TelaLogin.java:163: <html>Contas de demonstração: <b>admin</b>, <b>autor1</b>, <b>autor2</b>, 
+view/TelaLogin.java:164: <b>visu1</b>, <b>visu2</b><br>(senhas no README).</html>
+view/TelaPrincipal.java:50: Gerenciador de Eventos
+view/TelaPrincipal.java:93: Gerenciador de Eventos
+view/TelaPrincipal.java:108: Minha conta
+view/TelaPrincipal.java:110: Sobre
+view/TelaPrincipal.java:112: Sair
+view/TelaPrincipal.java:142: Usuários
+view/TelaPrincipal.java:143: Cadastro e situação das contas
+view/TelaPrincipal.java:144: Meus eventos
+view/TelaPrincipal.java:145: Eventos que você cadastrou
+view/TelaPrincipal.java:146: Eventos compartilhados
+view/TelaPrincipal.java:147: Eventos que compartilharam com você
+view/TelaPrincipal.java:156: Dados em: 
+view/TelaPrincipal.java:160: Versão 
+view/TelaPrincipal.java:173: <html><b>
+view/TelaPrincipal.java:173: </b> &nbsp;·&nbsp; 
+view/TelaPrincipal.java:174: </html>
+view/TelaPrincipal.java:183: Gerenciador de Eventos — 
+view/TelaPrincipal.java:205: &amp;
+view/TelaPrincipal.java:205: &lt;
+view/TelaPrincipal.java:205: &gt;
+view/componentes/CampoData.java:22: Data no formato dd/mm/aaaa
+view/componentes/CampoData.java:35: Máscara de data inválida.
+view/componentes/Formatos.java:35:  bytes
+view/componentes/Mensagens.java:25: Não foi possível concluir a operação. Os detalhes técnicos foram registrados no log.
+view/componentes/Mensagens.java:64: Informação
+view/componentes/Mensagens.java:70: Sim
+view/componentes/Mensagens.java:70: Não
+view/componentes/Mensagens.java:71: Confirmação
+view/componentes/Mensagens.java:88: Verifique os dados
+view/componentes/Mensagens.java:90: Acesso negado
+view/componentes/Mensagens.java:92: Não encontrado
+view/componentes/Mensagens.java:94: Operação não permitida
+view/componentes/Mensagens.java:95: Erro
+view/componentes/PainelMiniaturas.java:66: Mídias do evento
+view/componentes/PainelMiniaturas.java:162: <br><span style='color:#6B7280'>
+view/componentes/PainelMiniaturas.java:163: </span></div></html>
+view/componentes/PainelMiniaturas.java:184: &amp;
+view/componentes/PainelMiniaturas.java:184: &lt;
+view/componentes/PainelMiniaturas.java:184: &gt;
+view/componentes/Tema.java:42: Sim
+view/componentes/Tema.java:43: Não
+view/componentes/Tema.java:44: Cancelar
+controller/ExportacaoController.java:60: Não foi possível gravar o arquivo de exportação.
+controller/ExportacaoController.java:79: Não foi possível ler o arquivo de importação.
+controller/ExportacaoController.java:92: Escolha um arquivo .json ou .gevt.
+service/AutenticacaoService.java:22: Login ou senha inválidos.
+service/AutenticacaoService.java:23: Informe login e senha.
+service/AutenticacaoService.java:24: Muitas tentativas sem sucesso. Aguarde alguns minutos e tente de novo.
+service/AutenticacaoService.java:95: \\p{Cntrl}
+service/AutorizacaoService.java:16: Operação não permitida para o seu perfil.
+service/CompartilhamentoService.java:27: Só é possível compartilhar com visualizadores ativos.
+service/CompartilhamentoService.java:61: Este evento já está compartilhado com esse usuário.
+service/CompartilhamentoService.java:70: Compartilhamento não encontrado.
+service/EventoService.java:30: Evento não encontrado.
+service/EventoService.java:50: Informe a data do evento.
+service/EventoService.java:58: Data inválida. Use o formato dd/mm/aaaa.
+service/EventoService.java:80: Informe o nome do evento.
+service/EventoService.java:82: O nome do evento deve ter no máximo 
+service/EventoService.java:82:  caracteres.
+service/EventoService.java:84: Informe a data do evento.
+service/EventoService.java:86: Informe o local do evento.
+service/EventoService.java:88: O local do evento deve ter no máximo 
+service/EventoService.java:88:  caracteres.
+service/EventoService.java:90: A descrição deve ter no máximo 
+service/EventoService.java:90:  caracteres.
+service/EventoService.java:96: Informe o nome do evento.
+service/EventoService.java:106: Informe o nome do evento.
+service/EventoService.java:160: A data inicial não pode ser posterior à data final.
+service/EventoService.java:167: A data deve estar entre os anos 
+service/ExportacaoService.java:124: Evento 
+service/ExportacaoService.java:132: data inválida no arquivo.
+service/ExportacaoService.java:147: o tipo declarado da mídia não confere com o arquivo.
+service/ExportacaoService.java:173: Login '
+service/ExportacaoService.java:173: ' ignorado: não é um visualizador ativo.
+service/ExportacaoService.java:182: \\p{Cntrl}
+service/GeradorMiniatura.java:41: Falha ao gerar a miniatura.
+service/MidiaService.java:46: Mídia não encontrada.
+service/MidiaService.java:47: O conteúdo do arquivo não corresponde a uma imagem JPEG/PNG ou a um vídeo MP4.
+service/MidiaService.java:48: Não foi possível ler a imagem: o arquivo está corrompido ou incompleto.
+service/MidiaService.java:76: O arquivo está vazio.
+service/MidiaService.java:103: O arquivo está vazio.
+service/MidiaService.java:110: Não foi possível ler o arquivo selecionado.
+service/MidiaService.java:166: Não foi possível preparar o arquivo para reprodução.
+service/MidiaService.java:191: Formato não suportado. Use JPEG, PNG ou MP4.
+service/MidiaService.java:201: Arquivo acima do limite de 
+service/MidiaService.java:201:  MB para 
+service/MidiaService.java:225: A imagem tem dimensões acima do permitido (até 
+service/MidiaService.java:226:  pixels por lado e 40 megapixels).
+service/MidiaService.java:253: \\p{Cntrl}
+service/MidiaService.java:263: SHA-256
+service/MidiaService.java:267: SHA-256 indisponível na JVM.
+service/RelatorioImportacao.java:64: Importação concluída: 
+service/RelatorioImportacao.java:70: \n\nAvisos:
+service/UsuarioService.java:34: Já existe um usuário com este login.
+service/UsuarioService.java:35: É preciso manter pelo menos um administrador ativo.
+service/UsuarioService.java:101: Você não pode alterar o seu próprio perfil.
+service/UsuarioService.java:133: Você não pode excluir a sua própria conta.
+service/UsuarioService.java:136: Este autor possui eventos cadastrados. Desative a conta em vez de excluí-la.
+service/UsuarioService.java:158: Você não pode desativar a sua própria conta.
+service/UsuarioService.java:187: Usuário não encontrado.
+service/UsuarioService.java:189: Senha atual incorreta.
+service/UsuarioService.java:221: Usuário não encontrado.
+service/UsuarioService.java:228: Informe o nome.
+service/UsuarioService.java:230: O nome deve ter no máximo 
+service/UsuarioService.java:230:  caracteres.
+service/UsuarioService.java:238: Informe o login.
+service/UsuarioService.java:240: Login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.
+service/UsuarioService.java:247: Selecione o perfil.
+service/UsuarioService.java:253: A senha deve ter pelo menos 
+service/UsuarioService.java:253:  caracteres.
+service/UsuarioService.java:255: A senha deve ter no máximo 
+service/UsuarioService.java:255:  caracteres.
+service/exportacao/EntradaLimitada.java:20: Limite de tamanho do arquivo excedido.
+service/exportacao/Exportador.java:18: Arquivo de importação inválido ou corrompido.
+service/exportacao/Exportador.java:19: O arquivo de importação passa do limite de 1 GB.
+service/exportacao/Exportador.java:20: As mídias do arquivo passam do limite total de 512 MB por importação.
+service/exportacao/ExportadorBinario.java:38: GEVT
+service/exportacao/ExportadorBinario.java:63: Binário do Gerenciador de Eventos (*.gevt)
+service/exportacao/ExportadorJson.java:70: Texto JSON (*.json)
+service/exportacao/ExportadorJson.java:317: SHA-256
+service/exportacao/ExportadorJson.java:321: SHA-256 indisponível na JVM.
+security/GeradorHashSenha.java:35: Número de iterações deve ser positivo.
+security/GeradorHashSenha.java:49: Senha vazia.
+security/GeradorHashSenha.java:102: Algoritmo de hash de senha indisponível na JVM.
+security/Sessao.java:21: Sessão encerrada. Entre novamente.
+security/Sessao.java:22: Sua conta foi desativada ou removida. Entre novamente.

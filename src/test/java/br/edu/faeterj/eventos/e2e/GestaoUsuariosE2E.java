@@ -10,6 +10,8 @@ import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.fixture.JTableFixture;
 import org.junit.jupiter.api.Test;
 
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+
 /**
  * Teste de ponta a ponta do administrador (roteiro do professor, passo 3):
  * só a aba de usuários aparece; inclui, desativa, redefine a senha e exclui uma
@@ -27,6 +29,8 @@ class GestaoUsuariosE2E extends BaseE2E
    {
       FrameFixture principal = entrar("admin");
       principal.tabbedPane("abas").requireTabTitles("Usuários");
+      // Buscar é a ação principal do filtro, como nas telas de eventos
+      assertThat(Botoes.ehPrimario(principal.button("botaoBuscarUsuarios").target())).isTrue();
 
       // inclusão
       principal.button("botaoNovoUsuario").click();

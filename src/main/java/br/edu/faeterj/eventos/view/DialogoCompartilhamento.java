@@ -65,7 +65,7 @@ public class DialogoCompartilhamento extends JDialog
       this.evento = evento;
       setName("dialogoCompartilhamento");
 
-      JLabel explicacao = new JLabel("<html>Só visualizadores ativos podem receber o evento. "
+      JLabel explicacao = new JLabel("<html>Apenas visualizadores ativos podem receber o evento. "
          + "Eles veem o evento e as mídias, sem poder alterar.</html>");
       explicacao.setName("rotuloExplicacaoCompartilhar");
       explicacao.setForeground(Tema.COR_TEXTO_SECUNDARIO);

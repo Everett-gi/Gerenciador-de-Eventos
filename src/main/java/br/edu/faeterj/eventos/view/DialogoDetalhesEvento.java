@@ -14,6 +14,8 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -278,6 +280,9 @@ public class DialogoDetalhesEvento extends JDialog
       botaoReproduzir = Botoes.primario("Reproduzir", Icones.REPRODUZIR, "botaoReproduzir");
       botaoReproduzir.setEnabled(false);
       botaoReproduzir.addActionListener(evento -> reproduzir());
+      // o primeiro vídeo já vem selecionado: Reproduzir funciona sem clique extra
+      if (!videos.isEmpty())
+         listaVideos.setSelectedIndex(0);
 
       JScrollPane rolagem = new JScrollPane(listaVideos);
       rolagem.setBorder(BorderFactory.createLineBorder(new java.awt.Color(0xE3E6F2)));
@@ -297,6 +302,15 @@ public class DialogoDetalhesEvento extends JDialog
       JButton fechar = Botoes.criar("Fechar", Icones.CANCELAR, "botaoFecharDetalhes");
       fechar.addActionListener(evento -> dispose());
       getRootPane().setDefaultButton(fechar);
+      // foco inicial em Fechar (e não na descrição): Enter fecha, Tab percorre o resto
+      addWindowListener(new WindowAdapter()
+      {
+         @Override
+         public void windowOpened(WindowEvent evento)
+         {
+            fechar.requestFocusInWindow();
+         }
+      });
       return botaoADireita(fechar);
    }
 

@@ -121,7 +121,7 @@ class UsuarioServiceTest
    @Test
    void loginComFormatoInvalido()
    {
-      String mensagem = "Login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.";
+      String mensagem = "O login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.";
       assertValidacao(() -> servico.criar(admin, "Novo", "ab", Perfil.AUTOR, "Senha@123".toCharArray()), mensagem);
       assertValidacao(() -> servico.criar(admin, "Novo", "com espaço", Perfil.AUTOR, "Senha@123".toCharArray()), mensagem);
       assertValidacao(() -> servico.criar(admin, "Novo", "x".repeat(31), Perfil.AUTOR, "Senha@123".toCharArray()), mensagem);
