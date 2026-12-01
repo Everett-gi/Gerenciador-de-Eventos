@@ -1,0 +1,27 @@
+#!/bin/sh
+# prerm do gerenciador-eventos (substitui o modelo do jpackage).
+#
+# Remove o atalho do menu sem falhar quando não há menu de aplicativos (WSL, servidor);
+# sem isso o "apt remove" pararia com erro. Os dados do usuário
+# (~/.gerenciador-eventos) não são tocados.
+
+set -e
+
+ATALHO=/opt/gerenciador-eventos/lib/gerenciador-eventos-GerenciadorEventos.desktop
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        xdg-desktop-menu uninstall "$ATALHO" 2>/dev/null || true
+        rm -f /usr/share/applications/gerenciador-eventos-GerenciadorEventos.desktop
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm chamado com argumento desconhecido \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

@@ -1,0 +1,31 @@
+#!/bin/sh
+# postinst do gerenciador-eventos (substitui o modelo do jpackage).
+#
+# O modelo do jpackage chama "xdg-desktop-menu install" com "set -e"; em sistemas sem
+# menu de aplicativos (WSL, servidor) o comando falha ("No writable system menu
+# directory found") e o pacote fica meio configurado. Aqui a falha não é fatal: o
+# atalho é copiado direto para /usr/share/applications, onde o WSLg e os ambientes
+# gráficos também o encontram.
+
+set -e
+
+ATALHO=/opt/gerenciador-eventos/lib/gerenciador-eventos-GerenciadorEventos.desktop
+
+case "$1" in
+    configure)
+        if ! xdg-desktop-menu install "$ATALHO" 2>/dev/null; then
+            install -D -m 644 "$ATALHO" /usr/share/applications/gerenciador-eventos-GerenciadorEventos.desktop
+            echo "Aviso: menu de aplicativos não encontrado; atalho copiado para /usr/share/applications." >&2
+        fi
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst chamado com argumento desconhecido \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

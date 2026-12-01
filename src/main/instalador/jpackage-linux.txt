@@ -4,3 +4,4 @@
 --linux-menu-group Office
 --linux-app-category utils
 --linux-package-name gerenciador-eventos
+--resource-dir src/main/instalador/linux
