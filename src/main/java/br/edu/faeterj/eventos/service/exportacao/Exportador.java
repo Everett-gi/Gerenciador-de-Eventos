@@ -21,9 +21,15 @@ public interface Exportador
    long TAMANHO_MAXIMO_ARQUIVO = 1L * 1024 * 1024 * 1024;
    /** Teto da soma das mídias de uma importação, para não esgotar a memória (a importação é atômica). */
    long MAXIMO_BYTES_MIDIAS = 512L * 1024 * 1024;
+   /** Limites do arquivo inteiro (não por evento), para a memória ficar limitada mesmo com arquivo hostil. */
    int MAXIMO_EVENTOS = 10000;
    int MAXIMO_MIDIAS_POR_EVENTO = 1000;
+   int MAXIMO_MIDIAS = 10000;
    int MAXIMO_COMPARTILHAMENTOS = 10000;
+   /** Tamanho máximo de cada texto do arquivo (nome, local, data, login, nome de arquivo, MIME, hash). */
+   int MAXIMO_TEXTO = 255;
+   /** Igual ao limite da descrição no cadastro (EventoService.TAMANHO_MAXIMO_DESCRICAO). */
+   int MAXIMO_DESCRICAO = 2000;
 
    /** Grava os eventos na saída; não fecha a saída. */
    void exportar(List<EventoExportado> eventos, OutputStream saida) throws IOException;

@@ -121,12 +121,15 @@ public class ExportacaoService
 
       return conexao.emTransacao(() ->
       {
+         // a leitura do arquivo pode demorar: a conta é relida e conferida de novo já dentro da transação
+         Usuario autor = usuarios.buscarPorId(atual.getId()).orElse(null);
+         autorizacao.exigirCriarEvento(autor);
          RelatorioImportacao relatorio = new RelatorioImportacao();
          int numero = 0;
          for (EventoExportado lido : lidos)
          {
             numero++;
-            importarEvento(atual, lido, numero, relatorio);
+            importarEvento(autor, lido, numero, relatorio);
          }
          return relatorio;
       });

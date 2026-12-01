@@ -26,6 +26,7 @@ import br.edu.faeterj.eventos.entity.Midia;
 import br.edu.faeterj.eventos.entity.Perfil;
 import br.edu.faeterj.eventos.entity.TipoMidia;
 import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.AcessoNegadoException;
 import br.edu.faeterj.eventos.exception.ValidacaoException;
 import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
 import br.edu.faeterj.eventos.repository.EventoRepository;
@@ -47,6 +48,7 @@ class ExportacaoServiceTest
 
    private EventoRepository eventos;
    private MidiaRepository midias;
+   private UsuarioRepository usuarios;
    private ExportacaoService servico;
    private Usuario autor;
 
@@ -57,7 +59,8 @@ class ExportacaoServiceTest
       midias = mock(MidiaRepository.class);
       CompartilhamentoRepository compartilhamentos = mock(CompartilhamentoRepository.class);
       AutorizacaoService autorizacao = new AutorizacaoService(compartilhamentos);
-      servico = new ExportacaoService(eventos, midias, compartilhamentos, mock(UsuarioRepository.class),
+      usuarios = mock(UsuarioRepository.class);
+      servico = new ExportacaoService(eventos, midias, compartilhamentos, usuarios,
          mock(EventoService.class), mock(MidiaService.class), autorizacao, new TransacaoDireta().getConexao());
 
       autor = new Usuario("Ana Autora", "autor1", Perfil.AUTOR);
@@ -66,6 +69,25 @@ class ExportacaoServiceTest
       Evento evento = new Evento("Formatura", LocalDate.of(2026, 12, 19), "Rio", null, 2);
       evento.setId(10);
       when(eventos.listarDoAutor(eq(2), any())).thenReturn(List.of(evento));
+      when(usuarios.buscarPorId(2)).thenReturn(Optional.of(autor));
+   }
+
+   /**
+    * Auditoria 2 (A-08): a leitura de um arquivo grande acontece antes da transação. Se o administrador
+    * desativar a conta nesse meio-tempo, nada pode ser gravado: o autor é relido dentro da transação.
+    */
+   @Test
+   void contaDesativadaDuranteALeituraDoArquivoNaoImportaNada()
+   {
+      Usuario desativado = new Usuario("Ana Autora", "autor1", Perfil.AUTOR);
+      desativado.setId(2);
+      desativado.setAtivo(false);
+      when(usuarios.buscarPorId(2)).thenReturn(Optional.of(desativado));
+      Exportador umEvento = new ExportadorFalso(List.of(new EventoExportado("Festa", "2026-12-20", "Rio", null)));
+
+      assertThatThrownBy(() -> servico.importar(autor, umEvento, InputStream.nullInputStream()))
+         .isInstanceOf(AcessoNegadoException.class);
+      verify(eventos, never()).inserir(any());
    }
 
    @Test
@@ -120,6 +142,34 @@ class ExportacaoServiceTest
       }, new ByteArrayOutputStream());
 
       assertThat(gravados).containsExactly(new byte[] { 1, 2, 3 }, new byte[] { 4, 5 });
+   }
+
+   /** Exportador que devolve uma lista pronta na importação (sem ler arquivo). */
+   private record ExportadorFalso(List<EventoExportado> lidos) implements Exportador
+   {
+      @Override
+      public void exportar(List<EventoExportado> eventos, OutputStream saida)
+      {
+         throw new UnsupportedOperationException();
+      }
+
+      @Override
+      public List<EventoExportado> importar(InputStream entrada)
+      {
+         return lidos;
+      }
+
+      @Override
+      public String getExtensao()
+      {
+         return "falso";
+      }
+
+      @Override
+      public String getDescricao()
+      {
+         return "falso";
+      }
    }
 
    private static Midia video(int id, long tamanho)

@@ -108,9 +108,9 @@ public class ExportadorBinario implements Exportador
 
          int quantidadeEventos = lerQuantidade(dados, MAXIMO_EVENTOS);
          List<EventoExportado> eventos = new ArrayList<>();
-         long totalMidias[] = { 0 };
+         LimitesImportacao limites = new LimitesImportacao(maximoBytesMidias);
          for (int i = 0; i < quantidadeEventos; i++)
-            eventos.add(lerEvento(dados, totalMidias));
+            eventos.add(lerEvento(dados, limites));
 
          if (dados.read() != -1)
             throw invalido();
@@ -127,26 +127,24 @@ public class ExportadorBinario implements Exportador
       }
    }
 
-   private EventoExportado lerEvento(DataInputStream dados, long totalMidias[]) throws IOException
+   private EventoExportado lerEvento(DataInputStream dados, LimitesImportacao limites) throws IOException
    {
-      String nome = dados.readUTF();
-      String data = dados.readUTF();
-      String local = dados.readUTF();
-      String descricao = dados.readUTF();
+      String nome = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);
+      String data = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);
+      String local = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);
+      String descricao = LimitesImportacao.texto(dados.readUTF(), MAXIMO_DESCRICAO);
       EventoExportado evento = new EventoExportado(nome, data, local, descricao.isEmpty() ? null : descricao);
 
       int quantidadeMidias = lerQuantidade(dados, MAXIMO_MIDIAS_POR_EVENTO);
       for (int i = 0; i < quantidadeMidias; i++)
       {
-         TipoMidia tipo = TipoMidia.valueOf(dados.readUTF());
-         String nomeOriginal = dados.readUTF();
-         String mime = dados.readUTF();
+         TipoMidia tipo = TipoMidia.valueOf(LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO));
+         String nomeOriginal = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);
+         String mime = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);
          long tamanho = dados.readLong();
          if (tamanho <= 0 || tamanho > Video.TAMANHO_MAXIMO)
             throw invalido();
-         totalMidias[0] += tamanho;
-         if (totalMidias[0] > maximoBytesMidias)
-            throw new ValidacaoException(MIDIAS_DEMAIS);
+         limites.somarMidia(tamanho);
          byte conteudo[] = new byte[(int) tamanho];
          dados.readFully(conteudo);
          evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));
@@ -154,7 +152,10 @@ public class ExportadorBinario implements Exportador
 
       int quantidadeLogins = lerQuantidade(dados, MAXIMO_COMPARTILHAMENTOS);
       for (int i = 0; i < quantidadeLogins; i++)
-         evento.getLoginsCompartilhados().add(dados.readUTF());
+      {
+         limites.somarCompartilhamento();
+         evento.getLoginsCompartilhados().add(LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO));
+      }
       return evento;
    }
 

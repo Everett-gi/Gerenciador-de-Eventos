@@ -149,7 +149,7 @@ public class ExportadorJson implements Exportador
       String formato = null;
       Integer versao = null;
       List<EventoExportado> eventos = null;
-      long totalMidias[] = { 0 };
+      LimitesImportacao limites = new LimitesImportacao(maximoBytesMidias);
 
       leitor.beginObject();
       while (leitor.hasNext())
@@ -157,14 +157,14 @@ public class ExportadorJson implements Exportador
          String campo = leitor.nextName();
          switch (campo)
          {
-            case "formato" -> formato = leitor.nextString();
+            case "formato" -> formato = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
             case "versao" -> versao = leitor.nextInt();
             case "eventos" ->
             {
                // o cabeçalho é conferido antes de qualquer evento ser lido
                if (!FORMATO.equals(formato) || versao == null || versao != VERSAO || eventos != null)
                   throw invalido();
-               eventos = lerEventos(leitor, totalMidias);
+               eventos = lerEventos(leitor, limites);
             }
             default -> leitor.skipValue();
          }
@@ -175,7 +175,7 @@ public class ExportadorJson implements Exportador
       return eventos;
    }
 
-   private List<EventoExportado> lerEventos(JsonReader leitor, long totalMidias[]) throws IOException
+   private List<EventoExportado> lerEventos(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
       List<EventoExportado> eventos = new ArrayList<>();
       leitor.beginArray();
@@ -183,13 +183,13 @@ public class ExportadorJson implements Exportador
       {
          if (eventos.size() == MAXIMO_EVENTOS)
             throw invalido();
-         eventos.add(lerEvento(leitor, totalMidias));
+         eventos.add(lerEvento(leitor, limites));
       }
       leitor.endArray();
       return eventos;
    }
 
-   private EventoExportado lerEvento(JsonReader leitor, long totalMidias[]) throws IOException
+   private EventoExportado lerEvento(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
       String nome = null;
       String data = null;
@@ -204,10 +204,10 @@ public class ExportadorJson implements Exportador
          String campo = leitor.nextName();
          switch (campo)
          {
-            case "nome" -> nome = texto(leitor);
-            case "data" -> data = texto(leitor);
-            case "local" -> local = texto(leitor);
-            case "descricao" -> descricao = textoOpcional(leitor);
+            case "nome" -> nome = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
+            case "data" -> data = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
+            case "local" -> local = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
+            case "descricao" -> descricao = LimitesImportacao.texto(textoOpcional(leitor), MAXIMO_DESCRICAO);
             case "midias" ->
             {
                leitor.beginArray();
@@ -215,7 +215,7 @@ public class ExportadorJson implements Exportador
                {
                   if (midias.size() == MAXIMO_MIDIAS_POR_EVENTO)
                      throw invalido();
-                  midias.add(lerMidia(leitor, totalMidias));
+                  midias.add(lerMidia(leitor, limites));
                }
                leitor.endArray();
             }
@@ -224,9 +224,8 @@ public class ExportadorJson implements Exportador
                leitor.beginArray();
                while (leitor.hasNext())
                {
-                  if (logins.size() == MAXIMO_COMPARTILHAMENTOS)
-                     throw invalido();
-                  logins.add(texto(leitor));
+                  limites.somarCompartilhamento();
+                  logins.add(LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO));
                }
                leitor.endArray();
             }
@@ -243,7 +242,7 @@ public class ExportadorJson implements Exportador
       return evento;
    }
 
-   private MidiaExportada lerMidia(JsonReader leitor, long totalMidias[]) throws IOException
+   private MidiaExportada lerMidia(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
       TipoMidia tipo = null;
       String nome = null;
@@ -258,12 +257,12 @@ public class ExportadorJson implements Exportador
          String campo = leitor.nextName();
          switch (campo)
          {
-            case "tipo" -> tipo = TipoMidia.valueOf(texto(leitor));
-            case "nomeOriginal" -> nome = texto(leitor);
-            case "tipoMime" -> mime = texto(leitor);
+            case "tipo" -> tipo = TipoMidia.valueOf(LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO));
+            case "nomeOriginal" -> nome = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
+            case "tipoMime" -> mime = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
             case "tamanho" -> tamanho = leitor.nextLong();
-            case "sha256" -> sha = texto(leitor);
-            case "conteudoBase64" -> conteudo = decodificar(texto(leitor), totalMidias);
+            case "sha256" -> sha = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);
+            case "conteudoBase64" -> conteudo = decodificar(texto(leitor), limites);
             default -> leitor.skipValue();
          }
       }
@@ -277,15 +276,13 @@ public class ExportadorJson implements Exportador
    }
 
    /** Confere os limites pelo tamanho do texto Base64 antes de decodificar. */
-   private byte[] decodificar(String base64, long totalMidias[])
+   private byte[] decodificar(String base64, LimitesImportacao limites)
    {
       long estimado = (long) base64.length() / 4 * 3;
       if (estimado > Video.TAMANHO_MAXIMO + 3)
          throw invalido();
       byte conteudo[] = Base64.getDecoder().decode(base64);
-      totalMidias[0] += conteudo.length;
-      if (totalMidias[0] > maximoBytesMidias)
-         throw new ValidacaoException(MIDIAS_DEMAIS);
+      limites.somarMidia(conteudo.length);
       return conteudo;
    }
 
