@@ -62,13 +62,15 @@ public abstract class ModeloTabela&lt;T&gt; extends AbstractTableModel
    @Override
    public Object getValueAt(int linha, int coluna)
    {
-<span class="fc" id="L65">      return valor(linhas.get(linha), coluna);</span>
+<span class="fc" id="L65">      Object valor = valor(linhas.get(linha), coluna);</span>
+      // texto digitado por usuários nunca é interpretado como HTML pelo Swing
+<span class="fc bfc" id="L67" title="All 2 branches covered.">      return valor instanceof String texto ? Formatos.seguro(texto) : valor;</span>
    }
 
    @Override
    public boolean isCellEditable(int linha, int coluna)
    {
-<span class="fc" id="L71">      return false;</span>
+<span class="fc" id="L73">      return false;</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

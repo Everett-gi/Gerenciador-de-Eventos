@@ -34,6 +34,8 @@ import br.edu.faeterj.eventos.service.exportacao.MidiaExportada;
  */
 public class ExportacaoService
 {
+   static final String EXPORTACAO_GRANDE = &quot;Os eventos escolhidos somam %d MB de mídias, e um arquivo de exportação &quot;
+      + &quot;aceita até 512 MB (o mesmo limite da importação). Selecione menos eventos e exporte em partes.&quot;;
    private EventoRepository eventos;
    private MidiaRepository midias;
    private CompartilhamentoRepository compartilhamentos;
@@ -46,54 +48,65 @@ public class ExportacaoService
    public ExportacaoService(EventoRepository eventos, MidiaRepository midias, CompartilhamentoRepository compartilhamentos,
                             UsuarioRepository usuarios, EventoService eventoService, MidiaService midiaService,
                             AutorizacaoService autorizacao, Conexao conexao)
-<span class="fc" id="L49">   {</span>
-<span class="fc" id="L50">      this.eventos = eventos;</span>
-<span class="fc" id="L51">      this.midias = midias;</span>
-<span class="fc" id="L52">      this.compartilhamentos = compartilhamentos;</span>
-<span class="fc" id="L53">      this.usuarios = usuarios;</span>
-<span class="fc" id="L54">      this.eventoService = eventoService;</span>
-<span class="fc" id="L55">      this.midiaService = midiaService;</span>
-<span class="fc" id="L56">      this.autorizacao = autorizacao;</span>
-<span class="fc" id="L57">      this.conexao = conexao;</span>
-<span class="fc" id="L58">   }</span>
+<span class="fc" id="L51">   {</span>
+<span class="fc" id="L52">      this.eventos = eventos;</span>
+<span class="fc" id="L53">      this.midias = midias;</span>
+<span class="fc" id="L54">      this.compartilhamentos = compartilhamentos;</span>
+<span class="fc" id="L55">      this.usuarios = usuarios;</span>
+<span class="fc" id="L56">      this.eventoService = eventoService;</span>
+<span class="fc" id="L57">      this.midiaService = midiaService;</span>
+<span class="fc" id="L58">      this.autorizacao = autorizacao;</span>
+<span class="fc" id="L59">      this.conexao = conexao;</span>
+<span class="fc" id="L60">   }</span>
 
    /** Exporta os eventos indicados (lista vazia = todos os eventos do autor). */
    public void exportar(Usuario atual, List&lt;Integer&gt; eventoIds, Exportador exportador, OutputStream saida) throws IOException
    {
-<span class="fc" id="L63">      autorizacao.exigirPerfil(atual, Perfil.AUTOR);</span>
-<span class="fc" id="L64">      List&lt;Evento&gt; selecionados = new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L65" title="1 of 4 branches missed.">      if (eventoIds == null || eventoIds.isEmpty())</span>
-<span class="fc" id="L66">         selecionados.addAll(eventos.listarDoAutor(atual.getId(), new FiltroEvento()));</span>
+<span class="fc" id="L65">      autorizacao.exigirPerfil(atual, Perfil.AUTOR);</span>
+<span class="fc" id="L66">      List&lt;Evento&gt; selecionados = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L67" title="1 of 4 branches missed.">      if (eventoIds == null || eventoIds.isEmpty())</span>
+<span class="fc" id="L68">         selecionados.addAll(eventos.listarDoAutor(atual.getId(), new FiltroEvento()));</span>
       else
       {
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">         for (int id : eventoIds)</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">         for (int id : eventoIds)</span>
          {
-<span class="fc" id="L71">            Evento evento = eventos.buscarPorId(id).orElse(null);</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">            if (!autorizacao.podeAlterarEvento(atual, evento))</span>
-<span class="fc" id="L73">               throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);</span>
-<span class="nc" id="L74">            selecionados.add(evento);</span>
-<span class="nc" id="L75">         }</span>
+<span class="fc" id="L73">            Evento evento = eventos.buscarPorId(id).orElse(null);</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">            if (!autorizacao.podeAlterarEvento(atual, evento))</span>
+<span class="fc" id="L75">               throw new NaoEncontradoException(EventoService.NAO_ENCONTRADO);</span>
+<span class="nc" id="L76">            selecionados.add(evento);</span>
+<span class="nc" id="L77">         }</span>
       }
 
-<span class="fc" id="L78">      List&lt;EventoExportado&gt; dados = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">      for (Evento evento : selecionados)</span>
-<span class="fc" id="L80">         dados.add(paraExportacao(evento));</span>
-<span class="fc" id="L81">      exportador.exportar(dados, saida);</span>
-<span class="fc" id="L82">   }</span>
-
-   private EventoExportado paraExportacao(Evento evento)
-   {
-<span class="fc" id="L86">      EventoExportado exportado = new EventoExportado(evento.getNome(), evento.getData().toString(), evento.getLocal(),</span>
-<span class="fc" id="L87">         evento.getDescricao());</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">      for (Midia midia : midias.listarDoEvento(evento.getId()))</span>
+<span class="fc" id="L80">      List&lt;EventoExportado&gt; dados = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L81">      long bytesMidias = 0;</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">      for (Evento evento : selecionados)</span>
       {
-<span class="fc" id="L90">         byte conteudo[] = midias.buscarConteudo(midia.getId())</span>
-<span class="pc" id="L91">            .orElseThrow(() -&gt; new NaoEncontradoException(MidiaService.MIDIA_NAO_ENCONTRADA));</span>
-<span class="fc" id="L92">         exportado.getMidias().add(new MidiaExportada(midia.getTipo(), midia.getNomeOriginal(), midia.getTipoMime(), conteudo));</span>
-<span class="fc" id="L93">      }</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">      for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(evento.getId()))</span>
-<span class="fc" id="L95">         exportado.getLoginsCompartilhados().add(compartilhamento.getVisualizadorLogin());</span>
-<span class="fc" id="L96">      return exportado;</span>
+<span class="fc" id="L84">         List&lt;Midia&gt; doEvento = midias.listarDoEvento(evento.getId());</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">         for (Midia midia : doEvento)</span>
+<span class="fc" id="L86">            bytesMidias += midia.getTamanho();</span>
+<span class="fc" id="L87">         dados.add(paraExportacao(evento, doEvento));</span>
+<span class="fc" id="L88">      }</span>
+      // o arquivo precisa voltar pela importação, que tem esse teto: recusar antes de gravar qualquer byte
+<span class="fc bfc" id="L90" title="All 2 branches covered.">      if (bytesMidias &gt; Exportador.MAXIMO_BYTES_MIDIAS)</span>
+<span class="fc" id="L91">         throw new ValidacaoException(String.format(EXPORTACAO_GRANDE, bytesMidias / (1024 * 1024)));</span>
+<span class="fc" id="L92">      exportador.exportar(dados, saida);</span>
+<span class="fc" id="L93">   }</span>
+
+   private EventoExportado paraExportacao(Evento evento, List&lt;Midia&gt; doEvento)
+   {
+<span class="fc" id="L97">      EventoExportado exportado = new EventoExportado(evento.getNome(), evento.getData().toString(), evento.getLocal(),</span>
+<span class="fc" id="L98">         evento.getDescricao());</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">      for (Midia midia : doEvento)</span>
+      {
+<span class="fc" id="L101">         int id = midia.getId();</span>
+         // o conteúdo só é lido do banco quando o exportador for gravá-lo (uma mídia por vez na memória)
+<span class="fc" id="L103">         exportado.getMidias().add(new MidiaExportada(midia.getTipo(), midia.getNomeOriginal(), midia.getTipoMime(),</span>
+<span class="fc" id="L104">            () -&gt; midias.buscarConteudo(id)</span>
+<span class="pc" id="L105">               .orElseThrow(() -&gt; new NaoEncontradoException(MidiaService.MIDIA_NAO_ENCONTRADA))));</span>
+<span class="fc" id="L106">      }</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">      for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(evento.getId()))</span>
+<span class="fc" id="L108">         exportado.getLoginsCompartilhados().add(compartilhamento.getVisualizadorLogin());</span>
+<span class="fc" id="L109">      return exportado;</span>
    }
 
    /**
@@ -103,84 +116,84 @@ public class ExportacaoService
     */
    public RelatorioImportacao importar(Usuario atual, Exportador exportador, InputStream entrada) throws IOException
    {
-<span class="fc" id="L106">      autorizacao.exigirCriarEvento(atual);</span>
-<span class="fc" id="L107">      List&lt;EventoExportado&gt; lidos = exportador.importar(entrada);</span>
+<span class="fc" id="L119">      autorizacao.exigirCriarEvento(atual);</span>
+<span class="fc" id="L120">      List&lt;EventoExportado&gt; lidos = exportador.importar(entrada);</span>
 
-<span class="fc" id="L109">      return conexao.emTransacao(() -&gt;</span>
+<span class="fc" id="L122">      return conexao.emTransacao(() -&gt;</span>
       {
-<span class="fc" id="L111">         RelatorioImportacao relatorio = new RelatorioImportacao();</span>
-<span class="fc" id="L112">         int numero = 0;</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">         for (EventoExportado lido : lidos)</span>
+<span class="fc" id="L124">         RelatorioImportacao relatorio = new RelatorioImportacao();</span>
+<span class="fc" id="L125">         int numero = 0;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">         for (EventoExportado lido : lidos)</span>
          {
-<span class="fc" id="L115">            numero++;</span>
-<span class="fc" id="L116">            importarEvento(atual, lido, numero, relatorio);</span>
-<span class="fc" id="L117">         }</span>
-<span class="fc" id="L118">         return relatorio;</span>
+<span class="fc" id="L128">            numero++;</span>
+<span class="fc" id="L129">            importarEvento(atual, lido, numero, relatorio);</span>
+<span class="fc" id="L130">         }</span>
+<span class="fc" id="L131">         return relatorio;</span>
       });
    }
 
    private void importarEvento(Usuario atual, EventoExportado lido, int numero, RelatorioImportacao relatorio)
    {
-<span class="fc" id="L124">      String identificacao = &quot;Evento &quot; + numero + &quot; (&quot; + abreviar(lido.getNome()) + &quot;): &quot;;</span>
+<span class="fc" id="L137">      String identificacao = &quot;Evento &quot; + numero + &quot; (&quot; + abreviar(lido.getNome()) + &quot;): &quot;;</span>
       LocalDate data;
       try
       {
-<span class="fc" id="L128">         data = LocalDate.parse(lido.getData());</span>
+<span class="fc" id="L141">         data = LocalDate.parse(lido.getData());</span>
       }
-<span class="fc" id="L130">      catch (DateTimeParseException e)</span>
+<span class="fc" id="L143">      catch (DateTimeParseException e)</span>
       {
-<span class="fc" id="L132">         throw new ValidacaoException(identificacao + &quot;data inválida no arquivo.&quot;);</span>
-<span class="fc" id="L133">      }</span>
+<span class="fc" id="L145">         throw new ValidacaoException(identificacao + &quot;data inválida no arquivo.&quot;);</span>
+<span class="fc" id="L146">      }</span>
 
       Evento novo;
       try
       {
-<span class="fc" id="L138">         eventoService.validar(lido.getNome(), data, lido.getLocal(), lido.getDescricao());</span>
-<span class="pc bpc" id="L139" title="1 of 4 branches missed.">         String descricao = lido.getDescricao() == null || lido.getDescricao().isBlank() ? null : lido.getDescricao().trim();</span>
-<span class="fc" id="L140">         novo = eventos.inserir(new Evento(lido.getNome().trim(), data, lido.getLocal().trim(), descricao, atual.getId()));</span>
-<span class="fc" id="L141">         relatorio.contarEvento();</span>
+<span class="fc" id="L151">         eventoService.validar(lido.getNome(), data, lido.getLocal(), lido.getDescricao());</span>
+<span class="pc bpc" id="L152" title="1 of 4 branches missed.">         String descricao = lido.getDescricao() == null || lido.getDescricao().isBlank() ? null : lido.getDescricao().trim();</span>
+<span class="fc" id="L153">         novo = eventos.inserir(new Evento(lido.getNome().trim(), data, lido.getLocal().trim(), descricao, atual.getId()));</span>
+<span class="fc" id="L154">         relatorio.contarEvento();</span>
 
-<span class="fc bfc" id="L143" title="All 2 branches covered.">         for (MidiaExportada midiaLida : lido.getMidias())</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">         for (MidiaExportada midiaLida : lido.getMidias())</span>
          {
-<span class="fc" id="L145">            Midia midia = midiaService.preparar(midiaLida.getNomeOriginal(), midiaLida.getConteudo());</span>
-<span class="pc bpc" id="L146" title="1 of 2 branches missed.">            if (midia.getTipo() != midiaLida.getTipo())</span>
-<span class="nc" id="L147">               throw new ValidacaoException(&quot;o tipo declarado da mídia não confere com o arquivo.&quot;);</span>
-<span class="fc" id="L148">            midia.setEventoId(novo.getId());</span>
-<span class="fc" id="L149">            midias.inserir(midia, midiaLida.getConteudo());</span>
-<span class="fc" id="L150">            relatorio.contarMidia();</span>
-<span class="fc" id="L151">         }</span>
+<span class="fc" id="L158">            Midia midia = midiaService.preparar(midiaLida.getNomeOriginal(), midiaLida.getConteudo());</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">            if (midia.getTipo() != midiaLida.getTipo())</span>
+<span class="nc" id="L160">               throw new ValidacaoException(&quot;o tipo declarado da mídia não confere com o arquivo.&quot;);</span>
+<span class="fc" id="L161">            midia.setEventoId(novo.getId());</span>
+<span class="fc" id="L162">            midias.inserir(midia, midiaLida.getConteudo());</span>
+<span class="fc" id="L163">            relatorio.contarMidia();</span>
+<span class="fc" id="L164">         }</span>
       }
-<span class="fc" id="L153">      catch (ValidacaoException e)</span>
+<span class="fc" id="L166">      catch (ValidacaoException e)</span>
       {
-<span class="fc" id="L155">         throw new ValidacaoException(identificacao + e.getMessage());</span>
-<span class="fc" id="L156">      }</span>
+<span class="fc" id="L168">         throw new ValidacaoException(identificacao + e.getMessage());</span>
+<span class="fc" id="L169">      }</span>
 
-<span class="fc bfc" id="L158" title="All 2 branches covered.">      for (String login : lido.getLoginsCompartilhados())</span>
-<span class="fc" id="L159">         religar(novo, login, relatorio);</span>
-<span class="fc" id="L160">   }</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">      for (String login : lido.getLoginsCompartilhados())</span>
+<span class="fc" id="L172">         religar(novo, login, relatorio);</span>
+<span class="fc" id="L173">   }</span>
 
    private void religar(Evento evento, String login, RelatorioImportacao relatorio)
    {
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">      Optional&lt;Usuario&gt; destino = login == null ? Optional.empty() : usuarios.buscarPorLogin(login.trim());</span>
-<span class="pc bpc" id="L165" title="2 of 6 branches missed.">      if (destino.isPresent() &amp;&amp; destino.get().getPerfil() == Perfil.VISUALIZADOR &amp;&amp; destino.get().isAtivo())</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">      Optional&lt;Usuario&gt; destino = login == null ? Optional.empty() : usuarios.buscarPorLogin(login.trim());</span>
+<span class="pc bpc" id="L178" title="2 of 6 branches missed.">      if (destino.isPresent() &amp;&amp; destino.get().getPerfil() == Perfil.VISUALIZADOR &amp;&amp; destino.get().isAtivo())</span>
       {
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">         if (!compartilhamentos.existe(evento.getId(), destino.get().getId()))</span>
-<span class="fc" id="L168">            compartilhamentos.inserir(evento.getId(), destino.get().getId());</span>
-<span class="fc" id="L169">         relatorio.contarCompartilhamento();</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">         if (!compartilhamentos.existe(evento.getId(), destino.get().getId()))</span>
+<span class="fc" id="L181">            compartilhamentos.inserir(evento.getId(), destino.get().getId());</span>
+<span class="fc" id="L182">         relatorio.contarCompartilhamento();</span>
       }
       else
       {
-<span class="fc" id="L173">         relatorio.avisar(&quot;Login '&quot; + abreviar(login) + &quot;' ignorado: não é um visualizador ativo.&quot;);</span>
+<span class="fc" id="L186">         relatorio.avisar(&quot;Login '&quot; + abreviar(login) + &quot;' ignorado: não é um visualizador ativo.&quot;);</span>
       }
-<span class="fc" id="L175">   }</span>
+<span class="fc" id="L188">   }</span>
 
    /** Texto vindo do arquivo, limpo para aparecer em mensagens. */
    private static String abreviar(String texto)
    {
-<span class="pc bpc" id="L180" title="1 of 2 branches missed.">      if (texto == null)</span>
-<span class="nc" id="L181">         return &quot;&quot;;</span>
-<span class="fc" id="L182">      String limpo = texto.replaceAll(&quot;\\p{Cntrl}&quot;, &quot; &quot;).trim();</span>
-<span class="pc bpc" id="L183" title="1 of 2 branches missed.">      return limpo.length() &gt; 40 ? limpo.substring(0, 40) + &quot;…&quot; : limpo;</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">      if (texto == null)</span>
+<span class="nc" id="L194">         return &quot;&quot;;</span>
+<span class="fc" id="L195">      String limpo = texto.replaceAll(&quot;\\p{Cntrl}&quot;, &quot; &quot;).trim();</span>
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">      return limpo.length() &gt; 40 ? limpo.substring(0, 40) + &quot;…&quot; : limpo;</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

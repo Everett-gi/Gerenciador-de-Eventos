@@ -12,6 +12,7 @@ import br.edu.faeterj.eventos.exception.AcessoNegadoException;
 import br.edu.faeterj.eventos.exception.NaoEncontradoException;
 import br.edu.faeterj.eventos.exception.RegraNegocioException;
 import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
 import br.edu.faeterj.eventos.repository.EventoRepository;
 import br.edu.faeterj.eventos.repository.UsuarioRepository;
 import br.edu.faeterj.eventos.security.GeradorHashSenha;
@@ -29,236 +30,249 @@ public class UsuarioService
    public static final int TAMANHO_MINIMO_SENHA = 8;
    public static final int TAMANHO_MAXIMO_SENHA = 128;
    public static final int TAMANHO_MAXIMO_NOME = 100;
-<span class="fc" id="L32">   public static final Pattern PADRAO_LOGIN = Pattern.compile(&quot;^[A-Za-z0-9._-]{3,30}$&quot;);</span>
+<span class="fc" id="L33">   public static final Pattern PADRAO_LOGIN = Pattern.compile(&quot;^[A-Za-z0-9._-]{3,30}$&quot;);</span>
 
    static final String LOGIN_DUPLICADO = &quot;Já existe um usuário com este login.&quot;;
+   public static final String AUTOR_COM_EVENTOS_PERFIL =
+      &quot;Este autor possui eventos cadastrados e não pode mudar de perfil. Desative a conta se ele não deve mais usá-la.&quot;;
    static final String ULTIMO_ADMINISTRADOR = &quot;É preciso manter pelo menos um administrador ativo.&quot;;
 
    private UsuarioRepository usuarios;
    private EventoRepository eventos;
+   private CompartilhamentoRepository compartilhamentos;
    private GeradorHashSenha gerador;
    private AutorizacaoService autorizacao;
    private Conexao conexao;
 
-   public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos, GeradorHashSenha gerador,
+   public UsuarioService(UsuarioRepository usuarios, EventoRepository eventos,
+                         CompartilhamentoRepository compartilhamentos, GeradorHashSenha gerador,
                          AutorizacaoService autorizacao, Conexao conexao)
-<span class="fc" id="L45">   {</span>
-<span class="fc" id="L46">      this.usuarios = usuarios;</span>
-<span class="fc" id="L47">      this.eventos = eventos;</span>
-<span class="fc" id="L48">      this.gerador = gerador;</span>
-<span class="fc" id="L49">      this.autorizacao = autorizacao;</span>
-<span class="fc" id="L50">      this.conexao = conexao;</span>
-<span class="fc" id="L51">   }</span>
+<span class="fc" id="L50">   {</span>
+<span class="fc" id="L51">      this.usuarios = usuarios;</span>
+<span class="fc" id="L52">      this.eventos = eventos;</span>
+<span class="fc" id="L53">      this.compartilhamentos = compartilhamentos;</span>
+<span class="fc" id="L54">      this.gerador = gerador;</span>
+<span class="fc" id="L55">      this.autorizacao = autorizacao;</span>
+<span class="fc" id="L56">      this.conexao = conexao;</span>
+<span class="fc" id="L57">   }</span>
 
    public List&lt;Usuario&gt; listar(Usuario atual, FiltroUsuario filtro)
    {
-<span class="fc" id="L55">      autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">      return usuarios.listar(filtro == null ? new FiltroUsuario() : filtro);</span>
+<span class="fc" id="L61">      autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">      return usuarios.listar(filtro == null ? new FiltroUsuario() : filtro);</span>
    }
 
    public Usuario buscar(Usuario atual, int id)
    {
-<span class="fc" id="L61">      autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L62">      return obter(id);</span>
+<span class="fc" id="L67">      autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L68">      return obter(id);</span>
    }
 
    public Usuario criar(Usuario atual, String nome, String login, Perfil perfil, char senha[])
    {
       try
       {
-<span class="fc" id="L69">         autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L70">         String nomeValido = validarNome(nome);</span>
-<span class="fc" id="L71">         String loginValido = validarLogin(login);</span>
-<span class="fc" id="L72">         validarPerfil(perfil);</span>
-<span class="fc" id="L73">         validarSenha(senha);</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">         if (usuarios.existeLogin(loginValido, 0))</span>
-<span class="fc" id="L75">            throw new ValidacaoException(LOGIN_DUPLICADO);</span>
+<span class="fc" id="L75">         autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L76">         String nomeValido = validarNome(nome);</span>
+<span class="fc" id="L77">         String loginValido = validarLogin(login);</span>
+<span class="fc" id="L78">         validarPerfil(perfil);</span>
+<span class="fc" id="L79">         validarSenha(senha);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">         if (usuarios.existeLogin(loginValido, 0))</span>
+<span class="fc" id="L81">            throw new ValidacaoException(LOGIN_DUPLICADO);</span>
 
-<span class="fc" id="L77">         Usuario novo = new Usuario(nomeValido, loginValido, perfil);</span>
-<span class="fc" id="L78">         novo.setSenhaHash(gerador.gerarHash(senha));</span>
-<span class="fc" id="L79">         return usuarios.inserir(novo);</span>
+<span class="fc" id="L83">         Usuario novo = new Usuario(nomeValido, loginValido, perfil);</span>
+<span class="fc" id="L84">         novo.setSenhaHash(gerador.gerarHash(senha));</span>
+<span class="fc" id="L85">         return usuarios.inserir(novo);</span>
       }
       finally
       {
-<span class="fc" id="L83">         limpar(senha);</span>
+<span class="fc" id="L89">         limpar(senha);</span>
       }
    }
 
    public Usuario atualizar(Usuario atual, int id, String nome, String login, Perfil perfil)
    {
-<span class="fc" id="L89">      autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L90">      return conexao.emTransacao(() -&gt; atualizarNaTransacao(atual, id, nome, login, perfil));</span>
+<span class="fc" id="L95">      autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L96">      return conexao.emTransacao(() -&gt; atualizarNaTransacao(atual, id, nome, login, perfil));</span>
    }
 
    private Usuario atualizarNaTransacao(Usuario atual, int id, String nome, String login, Perfil perfil)
    {
-<span class="fc" id="L95">      Usuario usuario = obter(id);</span>
-<span class="fc" id="L96">      String nomeValido = validarNome(nome);</span>
-<span class="fc" id="L97">      String loginValido = validarLogin(login);</span>
-<span class="fc" id="L98">      validarPerfil(perfil);</span>
+<span class="fc" id="L101">      Usuario usuario = obter(id);</span>
+<span class="fc" id="L102">      String nomeValido = validarNome(nome);</span>
+<span class="fc" id="L103">      String loginValido = validarLogin(login);</span>
+<span class="fc" id="L104">      validarPerfil(perfil);</span>
 
-<span class="pc bpc" id="L100" title="1 of 4 branches missed.">      if (id == atual.getId() &amp;&amp; perfil != usuario.getPerfil())</span>
-<span class="fc" id="L101">         throw new RegraNegocioException(&quot;Você não pode alterar o seu próprio perfil.&quot;);</span>
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">      if (perfil != Perfil.ADMINISTRADOR)</span>
-<span class="fc" id="L103">         garantirOutroAdministrador(usuario);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">      if (usuarios.existeLogin(loginValido, id))</span>
-<span class="fc" id="L105">         throw new ValidacaoException(LOGIN_DUPLICADO);</span>
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">      if (id == atual.getId() &amp;&amp; perfil != usuario.getPerfil())</span>
+<span class="fc" id="L107">         throw new RegraNegocioException(&quot;Você não pode alterar o seu próprio perfil.&quot;);</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">      if (perfil != Perfil.ADMINISTRADOR)</span>
+<span class="fc" id="L109">         garantirOutroAdministrador(usuario);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">      if (usuarios.existeLogin(loginValido, id))</span>
+<span class="fc" id="L111">         throw new ValidacaoException(LOGIN_DUPLICADO);</span>
+      // eventos de um ex-autor ficariam sem dono que os possa gerenciar (guia 7.3)
+<span class="pc bpc" id="L113" title="1 of 6 branches missed.">      if (usuario.getPerfil() == Perfil.AUTOR &amp;&amp; perfil != Perfil.AUTOR &amp;&amp; eventos.contarDoAutor(id) &gt; 0)</span>
+<span class="fc" id="L114">         throw new RegraNegocioException(AUTOR_COM_EVENTOS_PERFIL);</span>
+<span class="fc bfc" id="L115" title="All 4 branches covered.">      boolean deixaDeSerVisualizador = usuario.getPerfil() == Perfil.VISUALIZADOR &amp;&amp; perfil != Perfil.VISUALIZADOR;</span>
 
-<span class="fc" id="L107">      usuario.setNome(nomeValido);</span>
-<span class="fc" id="L108">      usuario.setLogin(loginValido);</span>
-<span class="fc" id="L109">      usuario.setPerfil(perfil);</span>
-<span class="fc" id="L110">      usuarios.atualizar(usuario);</span>
-<span class="pc bpc" id="L111" title="1 of 2 branches missed.">      if (id == atual.getId())</span>
+<span class="fc" id="L117">      usuario.setNome(nomeValido);</span>
+<span class="fc" id="L118">      usuario.setLogin(loginValido);</span>
+<span class="fc" id="L119">      usuario.setPerfil(perfil);</span>
+<span class="fc" id="L120">      usuarios.atualizar(usuario);</span>
+      // quem deixa de ser visualizador perde os acessos (e não os recupera se voltar ao perfil)
+<span class="fc bfc" id="L122" title="All 2 branches covered.">      if (deixaDeSerVisualizador)</span>
+<span class="fc" id="L123">         compartilhamentos.removerDoVisualizador(id);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">      if (id == atual.getId())</span>
       {
-<span class="nc" id="L113">         atual.setNome(nomeValido);</span>
-<span class="nc" id="L114">         atual.setLogin(loginValido);</span>
+<span class="nc" id="L126">         atual.setNome(nomeValido);</span>
+<span class="nc" id="L127">         atual.setLogin(loginValido);</span>
       }
-<span class="fc" id="L116">      return usuario;</span>
+<span class="fc" id="L129">      return usuario;</span>
    }
 
    public void excluir(Usuario atual, int id)
    {
-<span class="fc" id="L121">      autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L122">      conexao.emTransacao(() -&gt;</span>
+<span class="fc" id="L134">      autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L135">      conexao.emTransacao(() -&gt;</span>
       {
-<span class="fc" id="L124">         excluirNaTransacao(atual, id);</span>
-<span class="fc" id="L125">         return null;</span>
+<span class="fc" id="L137">         excluirNaTransacao(atual, id);</span>
+<span class="fc" id="L138">         return null;</span>
       });
-<span class="fc" id="L127">   }</span>
+<span class="fc" id="L140">   }</span>
 
    private void excluirNaTransacao(Usuario atual, int id)
    {
-<span class="fc" id="L131">      Usuario usuario = obter(id);</span>
-<span class="fc bfc" id="L132" title="All 2 branches covered.">      if (id == atual.getId())</span>
-<span class="fc" id="L133">         throw new RegraNegocioException(&quot;Você não pode excluir a sua própria conta.&quot;);</span>
-<span class="fc" id="L134">      garantirOutroAdministrador(usuario);</span>
-<span class="fc bfc" id="L135" title="All 4 branches covered.">      if (usuario.getPerfil() == Perfil.AUTOR &amp;&amp; eventos.contarDoAutor(id) &gt; 0)</span>
-<span class="fc" id="L136">         throw new RegraNegocioException(&quot;Este autor possui eventos cadastrados. Desative a conta em vez de excluí-la.&quot;);</span>
+<span class="fc" id="L144">      Usuario usuario = obter(id);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">      if (id == atual.getId())</span>
+<span class="fc" id="L146">         throw new RegraNegocioException(&quot;Você não pode excluir a sua própria conta.&quot;);</span>
+<span class="fc" id="L147">      garantirOutroAdministrador(usuario);</span>
+      // vale para qualquer perfil: um banco antigo pode ter eventos de quem já não é autor
+<span class="fc bfc" id="L149" title="All 2 branches covered.">      if (eventos.contarDoAutor(id) &gt; 0)</span>
+<span class="fc" id="L150">         throw new RegraNegocioException(&quot;Este autor possui eventos cadastrados. Desative a conta em vez de excluí-la.&quot;);</span>
 
       // compartilhamentos de um visualizador saem em cascata no banco
-<span class="fc" id="L139">      usuarios.excluir(id);</span>
-<span class="fc" id="L140">   }</span>
+<span class="fc" id="L153">      usuarios.excluir(id);</span>
+<span class="fc" id="L154">   }</span>
 
    public void alterarSituacao(Usuario atual, int id, boolean ativo)
    {
-<span class="fc" id="L144">      autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L145">      conexao.emTransacao(() -&gt;</span>
+<span class="fc" id="L158">      autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L159">      conexao.emTransacao(() -&gt;</span>
       {
-<span class="fc" id="L147">         alterarSituacaoNaTransacao(atual, id, ativo);</span>
-<span class="fc" id="L148">         return null;</span>
+<span class="fc" id="L161">         alterarSituacaoNaTransacao(atual, id, ativo);</span>
+<span class="fc" id="L162">         return null;</span>
       });
-<span class="fc" id="L150">   }</span>
+<span class="fc" id="L164">   }</span>
 
    private void alterarSituacaoNaTransacao(Usuario atual, int id, boolean ativo)
    {
-<span class="fc" id="L154">      Usuario usuario = obter(id);</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">      if (!ativo)</span>
+<span class="fc" id="L168">      Usuario usuario = obter(id);</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">      if (!ativo)</span>
       {
-<span class="fc bfc" id="L157" title="All 2 branches covered.">         if (id == atual.getId())</span>
-<span class="fc" id="L158">            throw new RegraNegocioException(&quot;Você não pode desativar a sua própria conta.&quot;);</span>
-<span class="fc" id="L159">         garantirOutroAdministrador(usuario);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">         if (id == atual.getId())</span>
+<span class="fc" id="L172">            throw new RegraNegocioException(&quot;Você não pode desativar a sua própria conta.&quot;);</span>
+<span class="fc" id="L173">         garantirOutroAdministrador(usuario);</span>
       }
-<span class="fc" id="L161">      usuario.setAtivo(ativo);</span>
-<span class="fc" id="L162">      usuarios.atualizar(usuario);</span>
-<span class="fc" id="L163">   }</span>
+<span class="fc" id="L175">      usuario.setAtivo(ativo);</span>
+<span class="fc" id="L176">      usuarios.atualizar(usuario);</span>
+<span class="fc" id="L177">   }</span>
 
    public void redefinirSenha(Usuario atual, int id, char novaSenha[])
    {
       try
       {
-<span class="fc" id="L169">         autorizacao.exigirGerenciarUsuarios(atual);</span>
-<span class="fc" id="L170">         obter(id);</span>
-<span class="fc" id="L171">         validarSenha(novaSenha);</span>
-<span class="fc" id="L172">         usuarios.atualizarSenha(id, gerador.gerarHash(novaSenha));</span>
+<span class="fc" id="L183">         autorizacao.exigirGerenciarUsuarios(atual);</span>
+<span class="fc" id="L184">         obter(id);</span>
+<span class="fc" id="L185">         validarSenha(novaSenha);</span>
+<span class="fc" id="L186">         usuarios.atualizarSenha(id, gerador.gerarHash(novaSenha));</span>
       }
       finally
       {
-<span class="fc" id="L176">         limpar(novaSenha);</span>
+<span class="fc" id="L190">         limpar(novaSenha);</span>
       }
-<span class="fc" id="L178">   }</span>
+<span class="fc" id="L192">   }</span>
 
    public void alterarPropriaSenha(Usuario atual, char senhaAtual[], char novaSenha[])
    {
       try
       {
-<span class="pc bpc" id="L184" title="1 of 2 branches missed.">         if (!autorizacao.podeAlterarPropriaSenha(atual))</span>
-<span class="nc" id="L185">            throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);</span>
-<span class="fc" id="L186">         String hashGravado = usuarios.buscarSenhaHash(atual.getId())</span>
-<span class="pc" id="L187">            .orElseThrow(() -&gt; new NaoEncontradoException(&quot;Usuário não encontrado.&quot;));</span>
-<span class="fc bfc" id="L188" title="All 2 branches covered.">         if (!gerador.verificar(senhaAtual, hashGravado))</span>
-<span class="fc" id="L189">            throw new ValidacaoException(&quot;Senha atual incorreta.&quot;);</span>
-<span class="fc" id="L190">         validarSenha(novaSenha);</span>
-<span class="fc" id="L191">         usuarios.atualizarSenha(atual.getId(), gerador.gerarHash(novaSenha));</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">         if (!autorizacao.podeAlterarPropriaSenha(atual))</span>
+<span class="nc" id="L199">            throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);</span>
+<span class="fc" id="L200">         String hashGravado = usuarios.buscarSenhaHash(atual.getId())</span>
+<span class="pc" id="L201">            .orElseThrow(() -&gt; new NaoEncontradoException(&quot;Usuário não encontrado.&quot;));</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">         if (!gerador.verificar(senhaAtual, hashGravado))</span>
+<span class="fc" id="L203">            throw new ValidacaoException(&quot;Senha atual incorreta.&quot;);</span>
+<span class="fc" id="L204">         validarSenha(novaSenha);</span>
+<span class="fc" id="L205">         usuarios.atualizarSenha(atual.getId(), gerador.gerarHash(novaSenha));</span>
       }
       finally
       {
-<span class="fc" id="L195">         limpar(senhaAtual);</span>
-<span class="fc" id="L196">         limpar(novaSenha);</span>
+<span class="fc" id="L209">         limpar(senhaAtual);</span>
+<span class="fc" id="L210">         limpar(novaSenha);</span>
       }
-<span class="fc" id="L198">   }</span>
+<span class="fc" id="L212">   }</span>
 
    public Usuario alterarProprioNome(Usuario atual, String nome)
    {
-<span class="pc bpc" id="L202" title="1 of 2 branches missed.">      if (!autorizacao.podeAlterarPropriaSenha(atual))</span>
-<span class="nc" id="L203">         throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);</span>
-<span class="fc" id="L204">      String nomeValido = validarNome(nome);</span>
-<span class="fc" id="L205">      Usuario gravado = obter(atual.getId());</span>
-<span class="fc" id="L206">      gravado.setNome(nomeValido);</span>
-<span class="fc" id="L207">      usuarios.atualizar(gravado);</span>
-<span class="fc" id="L208">      atual.setNome(nomeValido);</span>
-<span class="fc" id="L209">      return gravado;</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">      if (!autorizacao.podeAlterarPropriaSenha(atual))</span>
+<span class="nc" id="L217">         throw new AcessoNegadoException(AutorizacaoService.MENSAGEM_NEGADO);</span>
+<span class="fc" id="L218">      String nomeValido = validarNome(nome);</span>
+<span class="fc" id="L219">      Usuario gravado = obter(atual.getId());</span>
+<span class="fc" id="L220">      gravado.setNome(nomeValido);</span>
+<span class="fc" id="L221">      usuarios.atualizar(gravado);</span>
+<span class="fc" id="L222">      atual.setNome(nomeValido);</span>
+<span class="fc" id="L223">      return gravado;</span>
    }
 
    /** Impede que a operação deixe o sistema sem nenhum administrador ativo. */
    private void garantirOutroAdministrador(Usuario alvo)
    {
-<span class="fc bfc" id="L215" title="All 6 branches covered.">      if (alvo.getPerfil() == Perfil.ADMINISTRADOR &amp;&amp; alvo.isAtivo() &amp;&amp; usuarios.contarAdministradoresAtivos() &lt;= 1)</span>
-<span class="fc" id="L216">         throw new RegraNegocioException(ULTIMO_ADMINISTRADOR);</span>
-<span class="fc" id="L217">   }</span>
+<span class="fc bfc" id="L229" title="All 6 branches covered.">      if (alvo.getPerfil() == Perfil.ADMINISTRADOR &amp;&amp; alvo.isAtivo() &amp;&amp; usuarios.contarAdministradoresAtivos() &lt;= 1)</span>
+<span class="fc" id="L230">         throw new RegraNegocioException(ULTIMO_ADMINISTRADOR);</span>
+<span class="fc" id="L231">   }</span>
 
    private Usuario obter(int id)
    {
-<span class="fc" id="L221">      return usuarios.buscarPorId(id).orElseThrow(() -&gt; new NaoEncontradoException(&quot;Usuário não encontrado.&quot;));</span>
+<span class="fc" id="L235">      return usuarios.buscarPorId(id).orElseThrow(() -&gt; new NaoEncontradoException(&quot;Usuário não encontrado.&quot;));</span>
    }
 
    static String validarNome(String nome)
    {
-<span class="fc bfc" id="L226" title="All 2 branches covered.">      String limpo = nome == null ? &quot;&quot; : nome.trim();</span>
-<span class="fc bfc" id="L227" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
-<span class="fc" id="L228">         throw new ValidacaoException(&quot;Informe o nome.&quot;);</span>
-<span class="fc bfc" id="L229" title="All 2 branches covered.">      if (limpo.length() &gt; TAMANHO_MAXIMO_NOME)</span>
-<span class="fc" id="L230">         throw new ValidacaoException(&quot;O nome deve ter no máximo &quot; + TAMANHO_MAXIMO_NOME + &quot; caracteres.&quot;);</span>
-<span class="fc" id="L231">      return limpo;</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">      String limpo = nome == null ? &quot;&quot; : nome.trim();</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
+<span class="fc" id="L242">         throw new ValidacaoException(&quot;Informe o nome.&quot;);</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">      if (limpo.length() &gt; TAMANHO_MAXIMO_NOME)</span>
+<span class="fc" id="L244">         throw new ValidacaoException(&quot;O nome deve ter no máximo &quot; + TAMANHO_MAXIMO_NOME + &quot; caracteres.&quot;);</span>
+<span class="fc" id="L245">      return limpo;</span>
    }
 
    static String validarLogin(String login)
    {
-<span class="pc bpc" id="L236" title="1 of 2 branches missed.">      String limpo = login == null ? &quot;&quot; : login.trim();</span>
-<span class="fc bfc" id="L237" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
-<span class="fc" id="L238">         throw new ValidacaoException(&quot;Informe o login.&quot;);</span>
-<span class="fc bfc" id="L239" title="All 2 branches covered.">      if (!PADRAO_LOGIN.matcher(limpo).matches())</span>
-<span class="fc" id="L240">         throw new ValidacaoException(&quot;O login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.&quot;);</span>
-<span class="fc" id="L241">      return limpo;</span>
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">      String limpo = login == null ? &quot;&quot; : login.trim();</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
+<span class="fc" id="L252">         throw new ValidacaoException(&quot;Informe o login.&quot;);</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">      if (!PADRAO_LOGIN.matcher(limpo).matches())</span>
+<span class="fc" id="L254">         throw new ValidacaoException(&quot;O login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.&quot;);</span>
+<span class="fc" id="L255">      return limpo;</span>
    }
 
    private static void validarPerfil(Perfil perfil)
    {
-<span class="fc bfc" id="L246" title="All 2 branches covered.">      if (perfil == null)</span>
-<span class="fc" id="L247">         throw new ValidacaoException(&quot;Selecione o perfil.&quot;);</span>
-<span class="fc" id="L248">   }</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">      if (perfil == null)</span>
+<span class="fc" id="L261">         throw new ValidacaoException(&quot;Selecione o perfil.&quot;);</span>
+<span class="fc" id="L262">   }</span>
 
    static void validarSenha(char senha[])
    {
-<span class="pc bpc" id="L252" title="1 of 4 branches missed.">      if (senha == null || senha.length &lt; TAMANHO_MINIMO_SENHA)</span>
-<span class="fc" id="L253">         throw new ValidacaoException(&quot;A senha deve ter pelo menos &quot; + TAMANHO_MINIMO_SENHA + &quot; caracteres.&quot;);</span>
-<span class="pc bpc" id="L254" title="1 of 2 branches missed.">      if (senha.length &gt; TAMANHO_MAXIMO_SENHA)</span>
-<span class="nc" id="L255">         throw new ValidacaoException(&quot;A senha deve ter no máximo &quot; + TAMANHO_MAXIMO_SENHA + &quot; caracteres.&quot;);</span>
-<span class="fc" id="L256">   }</span>
+<span class="pc bpc" id="L266" title="1 of 4 branches missed.">      if (senha == null || senha.length &lt; TAMANHO_MINIMO_SENHA)</span>
+<span class="fc" id="L267">         throw new ValidacaoException(&quot;A senha deve ter pelo menos &quot; + TAMANHO_MINIMO_SENHA + &quot; caracteres.&quot;);</span>
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">      if (senha.length &gt; TAMANHO_MAXIMO_SENHA)</span>
+<span class="nc" id="L269">         throw new ValidacaoException(&quot;A senha deve ter no máximo &quot; + TAMANHO_MAXIMO_SENHA + &quot; caracteres.&quot;);</span>
+<span class="fc" id="L270">   }</span>
 
    private static void limpar(char senha[])
    {
-<span class="pc bpc" id="L260" title="1 of 2 branches missed.">      if (senha != null)</span>
-<span class="fc" id="L261">         Arrays.fill(senha, '\0');</span>
-<span class="fc" id="L262">   }</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">      if (senha != null)</span>
+<span class="fc" id="L275">         Arrays.fill(senha, '\0');</span>
+<span class="fc" id="L276">   }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

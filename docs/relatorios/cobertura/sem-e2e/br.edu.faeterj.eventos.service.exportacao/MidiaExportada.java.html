@@ -3,41 +3,55 @@
 import br.edu.faeterj.eventos.entity.TipoMidia;
 
 /**
- * Mídia no formato de troca, com o conteúdo binário completo.
+ * Mídia no formato de troca. Na importação já vem com o conteúdo lido do arquivo; na
+ * exportação o conteúdo é buscado no banco só quando o exportador vai gravá-lo, para não
+ * manter na memória as mídias de todos os eventos ao mesmo tempo.
  */
 public class MidiaExportada
 {
+   /** Busca o conteúdo binário da mídia quando ele é pedido. */
+   public interface Conteudo
+   {
+      byte[] carregar();
+   }
+
    private TipoMidia tipo;
    private String nomeOriginal;
    private String tipoMime;
-   private byte conteudo[];
+   private Conteudo conteudo;
 
    public MidiaExportada(TipoMidia tipo, String nomeOriginal, String tipoMime, byte conteudo[])
-<span class="fc" id="L16">   {</span>
-<span class="fc" id="L17">      this.tipo = tipo;</span>
-<span class="fc" id="L18">      this.nomeOriginal = nomeOriginal;</span>
-<span class="fc" id="L19">      this.tipoMime = tipoMime;</span>
-<span class="fc" id="L20">      this.conteudo = conteudo;</span>
-<span class="fc" id="L21">   }</span>
+   {
+<span class="fc" id="L25">      this(tipo, nomeOriginal, tipoMime, () -&gt; conteudo);</span>
+<span class="fc" id="L26">   }</span>
+
+   public MidiaExportada(TipoMidia tipo, String nomeOriginal, String tipoMime, Conteudo conteudo)
+<span class="fc" id="L29">   {</span>
+<span class="fc" id="L30">      this.tipo = tipo;</span>
+<span class="fc" id="L31">      this.nomeOriginal = nomeOriginal;</span>
+<span class="fc" id="L32">      this.tipoMime = tipoMime;</span>
+<span class="fc" id="L33">      this.conteudo = conteudo;</span>
+<span class="fc" id="L34">   }</span>
 
    public TipoMidia getTipo()
    {
-<span class="fc" id="L25">      return tipo;</span>
+<span class="fc" id="L38">      return tipo;</span>
    }
 
    public String getNomeOriginal()
    {
-<span class="fc" id="L30">      return nomeOriginal;</span>
+<span class="fc" id="L43">      return nomeOriginal;</span>
    }
 
    public String getTipoMime()
    {
-<span class="fc" id="L35">      return tipoMime;</span>
+<span class="fc" id="L48">      return tipoMime;</span>
    }
 
+   /** Conteúdo binário; na exportação, cada chamada lê do banco (guarde numa variável). */
    public byte[] getConteudo()
    {
-<span class="fc" id="L40">      return conteudo;</span>
+<span class="fc" id="L54">      return conteudo.carregar();</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

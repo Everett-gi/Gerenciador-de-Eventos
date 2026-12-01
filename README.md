@@ -139,7 +139,8 @@ O teste dos dois instaladores, com prints, está em
 No Windows, se o PowerShell bloquear o script: `powershell -ExecutionPolicy Bypass -File scripts/verificar-tudo.ps1`.
 Sem tela (servidor Linux): `xvfb-run -a ./scripts/verificar-tudo.sh` ou `--sem-e2e`.
 
-Última execução completa (`mvn clean verify -Pe2e`, 01/12/2026): **208 unitários, 125 de integração e 3 E2E, 0 falhas**,
+Última execução completa (`scripts/verificar-tudo.ps1`, 01/12/2026): **221 unitários, 128 de integração e 3 E2E, 0 falhas**;
+SpotBugs/FindSecBugs sem apontamentos; nenhuma vulnerabilidade conhecida nas 24 dependências. A suíte roda
 em cerca de 1 minuto e meio (os E2E levam uns 30 segundos). Se uma etapa falhar, o Maven termina com
 `BUILD FAILURE` e indica o relatório da falha; o `verificar-tudo` para nessa etapa e mostra qual foi.
 

@@ -5,14 +5,16 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import javax.swing.plaf.basic.BasicHTML;
+
 /**
  * Formatação de valores para exibição (datas no padrão brasileiro e tamanhos).
  */
 public final class Formatos
 {
-<span class="fc" id="L13">   private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
-<span class="fc" id="L14">   private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;);</span>
-<span class="fc" id="L15">   private static final Locale BRASIL = Locale.forLanguageTag(&quot;pt-BR&quot;);</span>
+<span class="fc" id="L15">   private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</span>
+<span class="fc" id="L16">   private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;);</span>
+<span class="fc" id="L17">   private static final Locale BRASIL = Locale.forLanguageTag(&quot;pt-BR&quot;);</span>
 
    private Formatos()
    {
@@ -20,23 +22,37 @@ public final class Formatos
 
    public static String data(LocalDate data)
    {
-<span class="fc bfc" id="L23" title="All 2 branches covered.">      return data == null ? &quot;&quot; : data.format(DATA);</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">      return data == null ? &quot;&quot; : data.format(DATA);</span>
    }
 
    public static String dataHora(LocalDateTime dataHora)
    {
-<span class="pc bpc" id="L28" title="1 of 2 branches missed.">      return dataHora == null ? &quot;&quot; : dataHora.format(DATA_HORA);</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">      return dataHora == null ? &quot;&quot; : dataHora.format(DATA_HORA);</span>
    }
 
    /** Tamanho legível: &quot;512 bytes&quot;, &quot;1,5 KB&quot;, &quot;10,0 MB&quot;. */
    public static String tamanho(long bytes)
    {
-<span class="fc bfc" id="L34" title="All 2 branches covered.">      if (bytes &lt; 1024)</span>
-<span class="fc" id="L35">         return bytes + &quot; bytes&quot;;</span>
-<span class="fc" id="L36">      double kilobytes = bytes / 1024.0;</span>
-<span class="fc bfc" id="L37" title="All 2 branches covered.">      if (kilobytes &lt; 1024)</span>
-<span class="fc" id="L38">         return String.format(BRASIL, &quot;%.1f KB&quot;, kilobytes);</span>
-<span class="fc" id="L39">      return String.format(BRASIL, &quot;%.1f MB&quot;, kilobytes / 1024.0);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">      if (bytes &lt; 1024)</span>
+<span class="fc" id="L37">         return bytes + &quot; bytes&quot;;</span>
+<span class="fc" id="L38">      double kilobytes = bytes / 1024.0;</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">      if (kilobytes &lt; 1024)</span>
+<span class="fc" id="L40">         return String.format(BRASIL, &quot;%.1f KB&quot;, kilobytes);</span>
+<span class="fc" id="L41">      return String.format(BRASIL, &quot;%.1f MB&quot;, kilobytes / 1024.0);</span>
+   }
+
+   /**
+    * Texto vindo de usuário (nome, local, descrição, nome de arquivo) pronto para rótulo,
+    * célula ou dica. O Swing interpreta como HTML todo texto que começa com &quot;&amp;lt;html&amp;gt;&quot;
+    * (e carregaria imagens da rede); nesse caso o texto é exibido literalmente.
+    */
+   public static String seguro(String texto)
+   {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">      if (texto == null)</span>
+<span class="fc" id="L52">         return &quot;&quot;;</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">      if (!BasicHTML.isHTMLString(texto))</span>
+<span class="fc" id="L54">         return texto;</span>
+<span class="fc" id="L55">      return &quot;&lt;html&gt;&quot; + texto.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;) + &quot;&lt;/html&gt;&quot;;</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -166,7 +166,7 @@ public class PainelMiniaturas extends JPanel
 <span class="nc" id="L166">         rotulo.setHorizontalTextPosition(SwingConstants.CENTER);</span>
 <span class="nc" id="L167">         rotulo.setFont(rotulo.getFont().deriveFont(Font.PLAIN, 12f));</span>
 <span class="nc" id="L168">         rotulo.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 6));</span>
-<span class="nc" id="L169">         rotulo.setToolTipText(midia.getNomeOriginal());</span>
+<span class="nc" id="L169">         rotulo.setToolTipText(Formatos.seguro(midia.getNomeOriginal()));</span>
 <span class="nc" id="L170">         return rotulo;</span>
       }
    }

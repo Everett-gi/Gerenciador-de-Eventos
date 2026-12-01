@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="14.768" tests="42" errors="0" skipped="0" failures="0" flakes="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="19.171" tests="42" errors="0" skipped="0" failures="0" flakes="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.cpu.isalist" value="amd64"/>
     <property name="sun.jnu.encoding" value="Cp1252"/>
-    <property name="java.class.path" value="C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo\target\test-classes;C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo\target\gerenciador-eventos.jar;C:\Users\gmnas\.m2\repository\org\xerial\sqlite-jdbc\3.54.1.0\sqlite-jdbc-3.54.1.0.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf\3.8\flatlaf-3.8.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf-extras\3.8\flatlaf-extras-3.8.jar;C:\Users\gmnas\.m2\repository\com\github\weisj\jsvg\2.2.0\jsvg-2.2.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-swing\12.4.0\ikonli-swing-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-core\12.4.0\ikonli-core-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-materialdesign2-pack\12.4.0\ikonli-materialdesign2-pack-12.4.0.jar;C:\Users\gmnas\.m2\repository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;C:\Users\gmnas\.m2\repository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter\5.14.5\junit-jupiter-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.14.5\junit-jupiter-api-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-commons\1.14.5\junit-platform-commons-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.14.5\junit-jupiter-params-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.14.5\junit-jupiter-engine-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-engine\1.14.5\junit-platform-engine-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-core\5.25.0\mockito-core-5.25.0.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy\1.18.17\byte-buddy-1.18.17.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-junit-jupiter\5.25.0\mockito-junit-jupiter-5.25.0.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-swing\3.17.1\assertj-swing-3.17.1.jar;C:\Users\gmnas\.m2\repository\org\easytesting\fest-util\1.2.5\fest-util-1.2.5.jar"/>
+    <property name="java.class.path" value="C:\dev\Gerenciador de eventos\target\test-classes;C:\dev\Gerenciador de eventos\target\gerenciador-eventos.jar;C:\Users\gmnas\.m2\repository\org\xerial\sqlite-jdbc\3.54.1.0\sqlite-jdbc-3.54.1.0.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf\3.8\flatlaf-3.8.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf-extras\3.8\flatlaf-extras-3.8.jar;C:\Users\gmnas\.m2\repository\com\github\weisj\jsvg\2.2.0\jsvg-2.2.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-swing\12.4.0\ikonli-swing-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-core\12.4.0\ikonli-core-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-materialdesign2-pack\12.4.0\ikonli-materialdesign2-pack-12.4.0.jar;C:\Users\gmnas\.m2\repository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;C:\Users\gmnas\.m2\repository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter\5.14.5\junit-jupiter-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.14.5\junit-jupiter-api-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-commons\1.14.5\junit-platform-commons-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.14.5\junit-jupiter-params-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.14.5\junit-jupiter-engine-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-engine\1.14.5\junit-platform-engine-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-core\5.25.0\mockito-core-5.25.0.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy\1.18.17\byte-buddy-1.18.17.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-junit-jupiter\5.25.0\mockito-junit-jupiter-5.25.0.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-swing\3.17.1\assertj-swing-3.17.1.jar;C:\Users\gmnas\.m2\repository\org\easytesting\fest-util\1.2.5\fest-util-1.2.5.jar"/>
     <property name="java.vm.vendor" value="Eclipse Adoptium"/>
     <property name="sun.arch.data.model" value="64"/>
     <property name="user.variant" value=""/>
@@ -15,9 +15,9 @@
     <property name="user.country" value="BR"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="sun.boot.library.path" value="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin"/>
-    <property name="sun.java.command" value="C:\Users\gmnas\AppData\Local\Temp\surefire10669095546232031962\surefirebooter-20261201053017281_3.jar C:\Users\gmnas\AppData\Local\Temp\surefire10669095546232031962 2026-12-01T05-30-17_128-jvmRun1 surefire-20261201053017281_1tmp surefire_0-20261201053017281_2tmp"/>
+    <property name="sun.java.command" value="C:\Users\gmnas\AppData\Local\Temp\surefire15941760852814758394\surefirebooter-20261201063546923_3.jar C:\Users\gmnas\AppData\Local\Temp\surefire15941760852814758394 2026-12-01T06-35-46_737-jvmRun1 surefire-20261201063546923_1tmp surefire_0-20261201063546923_2tmp"/>
     <property name="jdk.debug" value="release"/>
-    <property name="surefire.test.class.path" value="C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo\target\test-classes;C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo\target\gerenciador-eventos.jar;C:\Users\gmnas\.m2\repository\org\xerial\sqlite-jdbc\3.54.1.0\sqlite-jdbc-3.54.1.0.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf\3.8\flatlaf-3.8.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf-extras\3.8\flatlaf-extras-3.8.jar;C:\Users\gmnas\.m2\repository\com\github\weisj\jsvg\2.2.0\jsvg-2.2.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-swing\12.4.0\ikonli-swing-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-core\12.4.0\ikonli-core-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-materialdesign2-pack\12.4.0\ikonli-materialdesign2-pack-12.4.0.jar;C:\Users\gmnas\.m2\repository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;C:\Users\gmnas\.m2\repository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter\5.14.5\junit-jupiter-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.14.5\junit-jupiter-api-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-commons\1.14.5\junit-platform-commons-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.14.5\junit-jupiter-params-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.14.5\junit-jupiter-engine-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-engine\1.14.5\junit-platform-engine-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-core\5.25.0\mockito-core-5.25.0.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy\1.18.17\byte-buddy-1.18.17.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-junit-jupiter\5.25.0\mockito-junit-jupiter-5.25.0.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-swing\3.17.1\assertj-swing-3.17.1.jar;C:\Users\gmnas\.m2\repository\org\easytesting\fest-util\1.2.5\fest-util-1.2.5.jar"/>
+    <property name="surefire.test.class.path" value="C:\dev\Gerenciador de eventos\target\test-classes;C:\dev\Gerenciador de eventos\target\gerenciador-eventos.jar;C:\Users\gmnas\.m2\repository\org\xerial\sqlite-jdbc\3.54.1.0\sqlite-jdbc-3.54.1.0.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf\3.8\flatlaf-3.8.jar;C:\Users\gmnas\.m2\repository\com\formdev\flatlaf-extras\3.8\flatlaf-extras-3.8.jar;C:\Users\gmnas\.m2\repository\com\github\weisj\jsvg\2.2.0\jsvg-2.2.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-swing\12.4.0\ikonli-swing-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-core\12.4.0\ikonli-core-12.4.0.jar;C:\Users\gmnas\.m2\repository\org\kordamp\ikonli\ikonli-materialdesign2-pack\12.4.0\ikonli-materialdesign2-pack-12.4.0.jar;C:\Users\gmnas\.m2\repository\com\google\code\gson\gson\2.15.0\gson-2.15.0.jar;C:\Users\gmnas\.m2\repository\com\google\errorprone\error_prone_annotations\2.50.0\error_prone_annotations-2.50.0.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter\5.14.5\junit-jupiter-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.14.5\junit-jupiter-api-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-commons\1.14.5\junit-platform-commons-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.14.5\junit-jupiter-params-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.14.5\junit-jupiter-engine-5.14.5.jar;C:\Users\gmnas\.m2\repository\org\junit\platform\junit-platform-engine\1.14.5\junit-platform-engine-1.14.5.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-core\5.25.0\mockito-core-5.25.0.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy\1.18.17\byte-buddy-1.18.17.jar;C:\Users\gmnas\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar;C:\Users\gmnas\.m2\repository\org\mockito\mockito-junit-jupiter\5.25.0\mockito-junit-jupiter-5.25.0.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\gmnas\.m2\repository\org\assertj\assertj-swing\3.17.1\assertj-swing-3.17.1.jar;C:\Users\gmnas\.m2\repository\org\easytesting\fest-util\1.2.5\fest-util-1.2.5.jar"/>
     <property name="sun.cpu.endian" value="little"/>
     <property name="user.home" value="C:\Users\gmnas"/>
     <property name="user.language" value="pt"/>
@@ -25,13 +25,13 @@
     <property name="java.version.date" value="2026-04-21"/>
     <property name="java.home" value="C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"/>
     <property name="file.separator" value="\"/>
-    <property name="basedir" value="C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo"/>
+    <property name="basedir" value="C:\dev\Gerenciador de eventos"/>
     <property name="java.vm.compressedOopsMode" value="Zero based"/>
     <property name="line.separator" value="&#10;"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="java.awt.headless" value="true"/>
-    <property name="surefire.real.class.path" value="C:\Users\gmnas\AppData\Local\Temp\surefire10669095546232031962\surefirebooter-20261201053017281_3.jar"/>
+    <property name="surefire.real.class.path" value="C:\Users\gmnas\AppData\Local\Temp\surefire15941760852814758394\surefirebooter-20261201063546923_3.jar"/>
     <property name="user.script" value=""/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.11+10-LTS"/>
@@ -47,7 +47,7 @@
     <property name="java.vendor.url.bug" value="https://github.com/adoptium/adoptium-support/issues"/>
     <property name="java.io.tmpdir" value="C:\Users\gmnas\AppData\Local\Temp\"/>
     <property name="java.version" value="21.0.11"/>
-    <property name="user.dir" value="C:\Users\gmnas\AppData\Local\Temp\claude\5f668b3a9b778f66\75c9529c-6747-4e5b-8951-1744854ac325\scratchpad\clone-limpo"/>
+    <property name="user.dir" value="C:\dev\Gerenciador de eventos"/>
     <property name="os.arch" value="amd64"/>
     <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
     <property name="sun.os.patch.level" value=""/>
@@ -60,353 +60,353 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="cb01" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="1.777">
-    <system-err><![CDATA[dez. 01, 2026 5:30:20 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb01" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="1.026">
+    <system-err><![CDATA[dez. 01, 2026 6:35:48 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:21 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb02" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.399">
-    <system-err><![CDATA[dez. 01, 2026 5:30:21 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb02" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.241">
+    <system-err><![CDATA[dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb03" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.371">
-    <system-err><![CDATA[dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb03" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.302">
+    <system-err><![CDATA[dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
-dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu2'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb04" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.271">
-    <system-err><![CDATA[dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb04" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.219">
+    <system-err><![CDATA[dez. 01, 2026 6:35:49 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:22 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:50 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'fantasma'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb05" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.283">
-    <system-err><![CDATA[dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb05" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.401">
+    <system-err><![CDATA[dez. 01, 2026 6:35:50 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:50 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb06" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.253">
-    <system-err><![CDATA[dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb06" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.413">
+    <system-err><![CDATA[dez. 01, 2026 6:35:50 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:50 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb07" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.261">
-    <system-err><![CDATA[dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb07" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.423">
+    <system-err><![CDATA[dez. 01, 2026 6:35:51 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:51 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb08" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.282">
-    <system-err><![CDATA[dez. 01, 2026 5:30:23 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb08" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.381">
+    <system-err><![CDATA[dez. 01, 2026 6:35:51 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:51 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb09" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.289">
-    <system-err><![CDATA[dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb09" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.401">
+    <system-err><![CDATA[dez. 01, 2026 6:35:51 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
-dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'novo1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb10" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.292">
-    <system-err><![CDATA[dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb10" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.422">
+    <system-err><![CDATA[dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb11" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.282">
-    <system-err><![CDATA[dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb11" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.351">
+    <system-err><![CDATA[dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb12" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.244">
-    <system-err><![CDATA[dez. 01, 2026 5:30:24 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb12" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.404">
+    <system-err><![CDATA[dez. 01, 2026 6:35:52 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:53 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb13" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.228">
-    <system-err><![CDATA[dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb13" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.411">
+    <system-err><![CDATA[dez. 01, 2026 6:35:53 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:53 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb14" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.214">
-    <system-err><![CDATA[dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb14" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.398">
+    <system-err><![CDATA[dez. 01, 2026 6:35:53 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb15" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.225">
-    <system-err><![CDATA[dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb15" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.364">
+    <system-err><![CDATA[dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb16" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.23">
-    <system-err><![CDATA[dez. 01, 2026 5:30:25 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb16" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.396">
+    <system-err><![CDATA[dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor2'.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb17" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.237">
-    <system-err><![CDATA[dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb17" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.406">
+    <system-err><![CDATA[dez. 01, 2026 6:35:54 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb18" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.26">
-    <system-err><![CDATA[dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb18" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.437">
+    <system-err><![CDATA[dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb19" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.473">
-    <system-err><![CDATA[dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb19" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.615">
+    <system-err><![CDATA[dez. 01, 2026 6:35:55 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:26 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb20" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.249">
-    <system-err><![CDATA[dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb20" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.435">
+    <system-err><![CDATA[dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb21" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="1.648">
-    <system-err><![CDATA[dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb21" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="2.094">
+    <system-err><![CDATA[dez. 01, 2026 6:35:56 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:57 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:27 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:57 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb22" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.506">
-    <system-err><![CDATA[dez. 01, 2026 5:30:28 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb22" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.742">
+    <system-err><![CDATA[dez. 01, 2026 6:35:58 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:59 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:59 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb23" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.256">
-    <system-err><![CDATA[dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb23" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.372">
+    <system-err><![CDATA[dez. 01, 2026 6:35:59 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:59 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:35:59 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb24" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.249">
-    <system-err><![CDATA[dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb24" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.374">
+    <system-err><![CDATA[dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb25" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.213">
-    <system-err><![CDATA[dez. 01, 2026 5:30:29 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb25" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.367">
+    <system-err><![CDATA[dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb26" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.224">
-    <system-err><![CDATA[dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb26" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.347">
+    <system-err><![CDATA[dez. 01, 2026 6:36:00 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb27" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.226">
-    <system-err><![CDATA[dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb27" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.351">
+    <system-err><![CDATA[dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb28" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.234">
-    <system-err><![CDATA[dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb28" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.387">
+    <system-err><![CDATA[dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb29" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.255">
-    <system-err><![CDATA[dez. 01, 2026 5:30:30 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb29" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.565">
+    <system-err><![CDATA[dez. 01, 2026 6:36:01 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'visu1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb30" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.242">
-    <system-err><![CDATA[dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb30" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.604">
+    <system-err><![CDATA[dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:02 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'admin'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb31" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.258">
-    <system-err><![CDATA[dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb31" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.342">
+    <system-err><![CDATA[dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'visu2'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb32" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.256">
-    <system-err><![CDATA[dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb32" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.369">
+    <system-err><![CDATA[dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'visu1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb33" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.198">
-    <system-err><![CDATA[dez. 01, 2026 5:30:31 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb33" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.348">
+    <system-err><![CDATA[dez. 01, 2026 6:36:03 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:32 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb34" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.199">
-    <system-err><![CDATA[dez. 01, 2026 5:30:32 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb34" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.352">
+    <system-err><![CDATA[dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:32 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'visu1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb35" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.722">
-    <system-err><![CDATA[dez. 01, 2026 5:30:32 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb35" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.353">
+    <system-err><![CDATA[dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:32 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb36" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.479">
-    <system-err><![CDATA[dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb36" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.343">
+    <system-err><![CDATA[dez. 01, 2026 6:36:04 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb37" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.234">
-    <system-err><![CDATA[dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb37" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.417">
+    <system-err><![CDATA[dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor2'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb38" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.238">
-    <system-err><![CDATA[dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb38" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.402">
+    <system-err><![CDATA[dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
-dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor2'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb39" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.235">
-    <system-err><![CDATA[dez. 01, 2026 5:30:33 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb39" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.37">
+    <system-err><![CDATA[dez. 01, 2026 6:36:05 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:06 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor2'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb40" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.231">
-    <system-err><![CDATA[dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb40" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.378">
+    <system-err><![CDATA[dez. 01, 2026 6:36:06 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:06 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'autor1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb41" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.186">
-    <system-err><![CDATA[dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb41" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.371">
+    <system-err><![CDATA[dez. 01, 2026 6:36:06 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Login realizado: 'AUTOR1'.
 ]]></system-err>
   </testcase>
-  <testcase name="cb42" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.221">
-    <system-err><![CDATA[dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
+  <testcase name="cb42" classname="br.edu.faeterj.eventos.caixapreta.CaixaPretaIT" time="0.361">
+    <system-err><![CDATA[dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.config.ContextoAplicacao inicializarBanco
 INFORMAÇÕES: Banco vazio: carregando os dados de demonstração.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu1'.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu1'.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu1'.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu1'.
-dez. 01, 2026 5:30:34 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
+dez. 01, 2026 6:36:07 AM br.edu.faeterj.eventos.service.AutenticacaoService autenticar
 INFORMAÇÕES: Tentativa de login sem sucesso para o login 'visu1'.
 ]]></system-err>
   </testcase>

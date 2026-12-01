@@ -134,8 +134,8 @@ public class DialogoMidias extends JDialog
 <span class="fc" id="L134">         rotuloDetalhes.setText(&quot; &quot;);</span>
 <span class="fc" id="L135">         return;</span>
       }
-<span class="nc" id="L137">      rotuloDetalhes.setText(midia.getNomeOriginal() + &quot; · &quot; + midia.getDescricaoTipo() + &quot; · &quot;</span>
-<span class="nc" id="L138">         + Formatos.tamanho(midia.getTamanho()) + &quot; · enviada em &quot; + Formatos.dataHora(midia.getCriadoEm()));</span>
+<span class="nc" id="L137">      rotuloDetalhes.setText(Formatos.seguro(midia.getNomeOriginal() + &quot; · &quot; + midia.getDescricaoTipo() + &quot; · &quot;</span>
+<span class="nc" id="L138">         + Formatos.tamanho(midia.getTamanho()) + &quot; · enviada em &quot; + Formatos.dataHora(midia.getCriadoEm())));</span>
 <span class="nc" id="L139">   }</span>
 
    private void adicionar()
@@ -164,7 +164,7 @@ public class DialogoMidias extends JDialog
             }
 <span class="nc" id="L165">            catch (ValidacaoException e)</span>
             {
-<span class="nc" id="L167">               resumo.recusados.add(arquivo.getName() + &quot;: &quot; + e.getMessage());</span>
+<span class="nc" id="L167">               resumo.recusados.add(Formatos.seguro(arquivo.getName() + &quot;: &quot; + e.getMessage()));</span>
 <span class="fc" id="L168">            }</span>
          }
 <span class="fc" id="L170">         return resumo;</span>

@@ -18,8 +18,11 @@ com JDK 21.0.11 e Maven 3.9.
 | 9. Fechar, reabrir, persistência | O mesmo `java -jar` fechado e aberto de novo sobre a mesma pasta | A 2ª abertura não recarregou a demonstração (o log não repete "Banco vazio") |
 | 10. Testes, cobertura e auditoria pelo README | `powershell -ExecutionPolicy Bypass -File scripts/verificar-tudo.ps1` | 4 etapas OK: `mvn clean verify` (208 + 125), `mvn verify -Pe2e` (+ 3 E2E), `mvn verify -Pseguranca` (SpotBugs/FindSecBugs: 0 apontamentos), OSV.dev (24 dependências, 0 vulnerabilidades) |
 
-Os relatórios dessa execução foram copiados para `docs/relatorios/` (testes, cobertura com e sem E2E, segurança).
-Interpretação da cobertura (83,5% das linhas, 68,9% dos ramos): `docs/testes/cobertura.md`.
+Depois desse roteiro, a revisão final do código (subagente Claude Opus) apontou 4 problemas Important, corrigidos
+com teste (`docs/uso-ia/registro.md`). A verificação completa foi repetida sobre o código final, com as 4 etapas OK:
+221 unitários, 128 de integração e 3 E2E, 0 falhas; SpotBugs 0; OSV 0/24. Os relatórios dessa última execução estão
+em `docs/relatorios/` (testes, cobertura com e sem E2E, segurança); interpretação da cobertura (83,4% das linhas,
+69,2% dos ramos) em `docs/testes/cobertura.md`.
 
 Os passos 3 a 8 também podem ser feitos à mão, como descrito no README (seção 4); os testes E2E fazem exatamente
 esses cliques na interface real, num banco temporário, e falham se algum passo não funcionar.

@@ -118,7 +118,7 @@ public class DialogoDetalhesEvento extends JDialog
 
    private JPanel criarCabecalho(Evento evento)
    {
-<span class="fc" id="L121">      JLabel nome = new JLabel(evento.getNome());</span>
+<span class="fc" id="L121">      JLabel nome = new JLabel(Formatos.seguro(evento.getNome()));</span>
 <span class="fc" id="L122">      nome.setName(&quot;rotuloNomeDetalhes&quot;);</span>
 <span class="fc" id="L123">      nome.setFont(Tema.fonte(Font.BOLD, 22f));</span>
 <span class="fc" id="L124">      nome.setForeground(Tema.COR_TEXTO);</span>
@@ -127,7 +127,7 @@ public class DialogoDetalhesEvento extends JDialog
 <span class="fc" id="L127">      cabecalho.setOpaque(false);</span>
 <span class="fc" id="L128">      cabecalho.add(nome, restricao(0, 0, 6));</span>
 <span class="fc" id="L129">      cabecalho.add(linhaInfo(Icones.DATA, Formatos.data(evento.getData()), &quot;rotuloDataDetalhes&quot;), restricao(0, 1, 2));</span>
-<span class="fc" id="L130">      cabecalho.add(linhaInfo(Icones.LOCAL, evento.getLocal(), &quot;rotuloLocalDetalhes&quot;), restricao(0, 2, 2));</span>
+<span class="fc" id="L130">      cabecalho.add(linhaInfo(Icones.LOCAL, Formatos.seguro(evento.getLocal()), &quot;rotuloLocalDetalhes&quot;), restricao(0, 2, 2));</span>
 <span class="fc" id="L131">      cabecalho.add(linhaInfo(Icones.USUARIO, &quot;Criado por &quot; + evento.getAutorNome(), &quot;rotuloAutorDetalhes&quot;),</span>
 <span class="fc" id="L132">         restricao(0, 3, 2));</span>
 <span class="fc" id="L133">      return cabecalho;</span>
@@ -417,10 +417,10 @@ public class DialogoDetalhesEvento extends JDialog
 <span class="fc" id="L417">         JLabel rotulo = (JLabel) super.getListCellRendererComponent(lista, valor, indice, selecionado, comFoco);</span>
 <span class="fc" id="L418">         Midia video = (Midia) valor;</span>
 <span class="fc bfc" id="L419" title="All 2 branches covered.">         rotulo.setIcon(Icones.criar(Icones.VIDEO, 20, selecionado ? lista.getSelectionForeground() : Tema.COR_PRIMARIA));</span>
-<span class="fc" id="L420">         rotulo.setText(video.getNomeOriginal() + &quot;  ·  &quot; + Formatos.tamanho(video.getTamanho()));</span>
+<span class="fc" id="L420">         rotulo.setText(Formatos.seguro(video.getNomeOriginal() + &quot;  ·  &quot; + Formatos.tamanho(video.getTamanho())));</span>
 <span class="fc" id="L421">         rotulo.setIconTextGap(10);</span>
 <span class="fc" id="L422">         rotulo.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));</span>
-<span class="fc" id="L423">         rotulo.setToolTipText(video.getNomeOriginal());</span>
+<span class="fc" id="L423">         rotulo.setToolTipText(Formatos.seguro(video.getNomeOriginal()));</span>
 <span class="fc" id="L424">         return rotulo;</span>
       }
    }

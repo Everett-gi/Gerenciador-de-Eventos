@@ -81,7 +81,7 @@ public class DialogoCompartilhamento extends JDialog
                                                        boolean comFoco)
          {
 <span class="nc bnc" id="L83" title="All 2 branches missed.">            String texto = valor instanceof Usuario usuario</span>
-<span class="nc" id="L84">               ? usuario.getNome() + &quot; (&quot; + usuario.getLogin() + &quot;)&quot; : String.valueOf(valor);</span>
+<span class="nc" id="L84">               ? Formatos.seguro(usuario.getNome() + &quot; (&quot; + usuario.getLogin() + &quot;)&quot;) : String.valueOf(valor);</span>
 <span class="nc" id="L85">            return super.getListCellRendererComponent(lista, texto, indice, selecionado, comFoco);</span>
          }
       });
