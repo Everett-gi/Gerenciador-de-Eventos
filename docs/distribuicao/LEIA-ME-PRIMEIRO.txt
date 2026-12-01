@@ -1,0 +1,49 @@
+GERENCIADOR DE EVENTOS 1.0.0 - LEIA-ME PRIMEIRO
+================================================
+
+Trabalho de PRJ (FAETERJ), prof. Mozar.
+Autor: Gildean Monteiro do Nascimento.
+
+O que há neste pacote
+---------------------
+  codigo-fonte/   Projeto Maven completo (sem target/, sem banco, sem segredos).
+                  Comece pelo codigo-fonte/README.md.
+  instalador/     GerenciadorEventos-1.0.0.msi        (Windows 10/11, instala por usuário)
+                  gerenciador-eventos_1.0.0_amd64.deb (Ubuntu/Debian 64 bits)
+                  Os dois trazem o Java embutido: não precisa de JDK para usar o programa.
+
+Caminho 1 - pelo código (o roteiro principal)
+---------------------------------------------
+  Requisitos: JDK 21 no PATH. O Maven é opcional: o projeto traz o Maven Wrapper.
+
+    cd codigo-fonte
+    mvn clean package                (ou: mvnw.cmd clean package / ./mvnw clean package)
+    java -jar target/gerenciador-eventos.jar
+
+  Testes:  mvn verify          (unitários + integração + cobertura)
+           mvn verify -Pe2e    (testes pela interface; não mexa no mouse enquanto rodam)
+
+Caminho 2 - pelo instalador
+---------------------------
+  Windows: dê dois cliques em instalador/GerenciadorEventos-1.0.0.msi e abra pelo atalho
+           "Gerenciador de Eventos" do menu Iniciar ou da área de trabalho.
+  Linux:   sudo apt install ./instalador/gerenciador-eventos_1.0.0_amd64.deb
+           e abra "Gerenciador de Eventos" no menu de aplicativos
+           (ou /opt/gerenciador-eventos/bin/GerenciadorEventos).
+
+Contas de demonstração (todas com a senha Demo@2026)
+----------------------------------------------------
+  admin            Administrador (gerencia usuários; não vê eventos)
+  autor1, autor2   Autor (cria eventos, mídias, compartilha, exporta e importa)
+  visu1, visu2     Visualizador (vê os eventos compartilhados com ele)
+
+Dados
+-----
+  O banco, os logs e os temporários ficam em <pasta do usuário>/.gerenciador-eventos
+  (Windows: C:\Users\<usuário>\.gerenciador-eventos; Linux: ~/.gerenciador-eventos).
+  Na primeira execução o programa cria o banco com os dados de demonstração.
+  Para recomeçar do zero: java -jar target/gerenciador-eventos.jar --reset-demo
+  Desinstalar não apaga essa pasta; apague-a à mão se quiser remover os dados.
+
+Exemplos de exportação para testar a importação (perfil Autor):
+  codigo-fonte/exemplos/exportacao/eventos-exemplo.json e eventos-exemplo.gevt

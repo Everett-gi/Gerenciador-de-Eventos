@@ -4,6 +4,7 @@ target/
 
 # Pacote de entrega gerado por scripts/montar-entrega
 entrega/
+/GerenciadorEventos-entrega-*.zip
 
 # Bancos de dados (o banco real fica em ${user.home}/.gerenciador-eventos)
 *.db
