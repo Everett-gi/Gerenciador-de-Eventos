@@ -237,7 +237,7 @@ public class UsuarioService
 <span class="fc bfc" id="L237" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
 <span class="fc" id="L238">         throw new ValidacaoException(&quot;Informe o login.&quot;);</span>
 <span class="fc bfc" id="L239" title="All 2 branches covered.">      if (!PADRAO_LOGIN.matcher(limpo).matches())</span>
-<span class="fc" id="L240">         throw new ValidacaoException(&quot;Login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.&quot;);</span>
+<span class="fc" id="L240">         throw new ValidacaoException(&quot;O login deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou sublinhado.&quot;);</span>
 <span class="fc" id="L241">      return limpo;</span>
    }
 

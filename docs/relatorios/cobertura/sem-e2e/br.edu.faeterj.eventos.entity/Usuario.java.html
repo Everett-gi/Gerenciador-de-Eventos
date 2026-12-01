@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Usuario.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.entity</a> &gt; <span class="el_source">Usuario.java</span></div><h1>Usuario.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.entity;
+
+import java.time.LocalDateTime;
+
+/**
+ * Conta de acesso ao sistema. Não conhece banco nem tela.
+ */
+public class Usuario
+{
+   private int id;
+   private String nome;
+   private String login;
+   private String senhaHash;
+   private Perfil perfil;
+   private boolean ativo;
+   private LocalDateTime criadoEm;
+
+   public Usuario()
+<span class="fc" id="L19">   {</span>
+<span class="fc" id="L20">      this.ativo = true;</span>
+<span class="fc" id="L21">   }</span>
+
+   public Usuario(String nome, String login, Perfil perfil)
+<span class="fc" id="L24">   {</span>
+<span class="fc" id="L25">      this.nome = nome;</span>
+<span class="fc" id="L26">      this.login = login;</span>
+<span class="fc" id="L27">      this.perfil = perfil;</span>
+<span class="fc" id="L28">      this.ativo = true;</span>
+<span class="fc" id="L29">   }</span>
+
+   public int getId()
+   {
+<span class="fc" id="L33">      return id;</span>
+   }
+
+   public void setId(int id)
+   {
+<span class="fc" id="L38">      this.id = id;</span>
+<span class="fc" id="L39">   }</span>
+
+   public String getNome()
+   {
+<span class="fc" id="L43">      return nome;</span>
+   }
+
+   public void setNome(String nome)
+   {
+<span class="fc" id="L48">      this.nome = nome;</span>
+<span class="fc" id="L49">   }</span>
+
+   public String getLogin()
+   {
+<span class="fc" id="L53">      return login;</span>
+   }
+
+   public void setLogin(String login)
+   {
+<span class="fc" id="L58">      this.login = login;</span>
+<span class="fc" id="L59">   }</span>
+
+   public String getSenhaHash()
+   {
+<span class="fc" id="L63">      return senhaHash;</span>
+   }
+
+   public void setSenhaHash(String senhaHash)
+   {
+<span class="fc" id="L68">      this.senhaHash = senhaHash;</span>
+<span class="fc" id="L69">   }</span>
+
+   public Perfil getPerfil()
+   {
+<span class="fc" id="L73">      return perfil;</span>
+   }
+
+   public void setPerfil(Perfil perfil)
+   {
+<span class="fc" id="L78">      this.perfil = perfil;</span>
+<span class="fc" id="L79">   }</span>
+
+   public boolean isAtivo()
+   {
+<span class="fc" id="L83">      return ativo;</span>
+   }
+
+   public void setAtivo(boolean ativo)
+   {
+<span class="fc" id="L88">      this.ativo = ativo;</span>
+<span class="fc" id="L89">   }</span>
+
+   public LocalDateTime getCriadoEm()
+   {
+<span class="fc" id="L93">      return criadoEm;</span>
+   }
+
+   public void setCriadoEm(LocalDateTime criadoEm)
+   {
+<span class="fc" id="L98">      this.criadoEm = criadoEm;</span>
+<span class="fc" id="L99">   }</span>
+
+   @Override
+   public String toString()
+   {
+<span class="nc" id="L104">      return nome + &quot; (&quot; + login + &quot;)&quot;;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

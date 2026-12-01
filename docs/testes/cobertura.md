@@ -1,7 +1,9 @@
 # Cobertura de testes (JaCoCo) e interpretação
 
-- **Execução:** `mvn clean verify -Pe2e` em 30/11/2026 (unitários + integração + E2E pela interface, no mesmo `jacoco.exec`).
-- **Resultado dos testes:** 332 testes, 0 falhas, 0 erros (`docs/relatorios/testes/resultado-testes.md`).
+- **Execução:** `scripts/verificar-tudo.ps1` num clone limpo em 01/12/2026 (etapa `mvn verify -Pe2e`: unitários +
+  integração + E2E pela interface, no mesmo `jacoco.exec`). Primeira medição: 30/11/2026 (83,1% de linhas).
+- **Resultado dos testes:** 336 testes (208 unitários, 125 de integração, 3 E2E), 0 falhas, 0 erros
+  (`docs/relatorios/testes/resultado-testes.md`).
 - **Relatório completo:** `docs/relatorios/cobertura/index.html` (cópia de `target/site/jacoco/`), com linhas
   e ramificações por pacote, classe e método; `jacoco.xml` e `jacoco.csv` para leitura por ferramenta.
 - **Skill:** `.claude/skills/cobertura/SKILL.md`.
@@ -17,14 +19,14 @@ documento explica o que está e o que não está coberto, e por quê.
 | `security` (hash de senha, sessão, tentativas) | 72/78 (92,3%) | 33/40 (82,5%) | 16/17 (94,1%) |
 | `service.exportacao` (JSON e binário) | 259/290 (89,3%) | 104/124 (83,9%) | 39/47 (83,0%) |
 | `entity` | 186/211 (88,2%) | 30/32 (93,8%) | 97/111 (87,4%) |
-| `repository.jdbc` (único lugar com SQL) | 293/333 (88,0%) | 77/84 (91,7%) | 51/51 (100%) |
-| `view.componentes` | 283/330 (85,8%) | 61/112 (54,5%) | 65/72 (90,3%) |
+| `repository.jdbc` (único lugar com SQL) | 297/337 (88,1%) | 77/84 (91,7%) | 52/52 (100%) |
+| `view.componentes` | 285/332 (85,8%) | 61/112 (54,5%) | 66/73 (90,4%) |
 | `controller` | 84/100 (84,0%) | 7/8 (87,5%) | 35/41 (85,4%) |
 | `config` (conexão, transações, schema, demonstração) | 232/278 (83,5%) | 45/58 (77,6%) | 57/63 (90,5%) |
-| `view` (telas Swing) | 1399/1801 (77,7%) | 180/386 (46,6%) | 182/272 (66,9%) |
+| `view` (telas Swing) | 1417/1807 (78,4%) | 187/388 (48,2%) | 186/274 (67,9%) |
 | `exception` | 12/12 (100%) | — | 6/6 (100%) |
 | raiz (`App`, ponto de entrada) | 0/39 (0%) | 0/4 (0%) | 0/9 (0%) |
-| **Total** | **3328/4004 (83,1%)** | **763/1116 (68,4%)** | **653/801 (81,5%)** |
+| **Total** | **3352/4016 (83,5%)** | **770/1118 (68,9%)** | **659/805 (81,9%)** |
 
 ## Interpretação
 
@@ -40,12 +42,14 @@ do SHA-256 (impossível numa JVM padrão) e o caminho de falha de `Files.write` 
 essas falhas exigiria falsificar o sistema de arquivos; o comportamento esperado (mensagem amigável e log) é o
 mesmo padrão já testado em outros pontos.
 
-**3. A camada `view` é coberta pelos testes E2E, e por isso a cobertura de ramos é menor (46,6%).** As telas só
-são exercitadas pelos dois testes de ponta a ponta (`FluxoCompartilhamentoE2E` e `GestaoUsuariosE2E`), que
+**3. A camada `view` é coberta pelos testes E2E, e por isso a cobertura de ramos é menor (48,2%).** As telas só
+são exercitadas pelos três testes de ponta a ponta (`FluxoCompartilhamentoE2E`, `GestaoUsuariosE2E` e
+`DetalhesEventoE2E`), que
 seguem os caminhos principais do roteiro do professor. Ramos não cobertos são, na maior parte, estados de
 habilitação de botões com combinações de seleção, mensagens de erro e diálogos que só aparecem em falhas
 (ex.: sem reprodutor de vídeo instalado, arquivo de exportação já existente). Medido: sem o perfil `e2e`
-(`mvn clean verify`), a camada `view` tem 0 de 1801 linhas cobertas (0%); toda a cobertura das telas vem dos
+(`mvn clean verify`), a camada `view` tem 0 de 1807 linhas cobertas (0%; relatório em
+`docs/relatorios/cobertura/sem-e2e/`); toda a cobertura das telas vem dos
 testes E2E, o que mostra que a interface é realmente exercitada por eles e não "de graça" por outros testes.
 (Os componentes de `view.componentes` também têm testes sem tela em `ComponentesTest`.)
 

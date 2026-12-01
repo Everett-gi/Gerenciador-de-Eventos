@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoImagemAmpliada.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoImagemAmpliada.java</span></div><h1>DialogoImagemAmpliada.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Image;
+import java.awt.Toolkit;
+import java.awt.Window;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
+
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+
+/**
+ * Imagem em tamanho real, com rolagem, ou ajustada à janela.
+ */
+public final class DialogoImagemAmpliada extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+
+   private BufferedImage imagem;
+   private JLabel rotuloImagem;
+   private JScrollPane rolagem;
+
+   public DialogoImagemAmpliada(Window dono, String titulo, byte conteudo[])
+   {
+<span class="nc" id="L43">      super(dono, titulo, ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L44">      setName(&quot;dialogoImagemAmpliada&quot;);</span>
+<span class="nc" id="L45">      imagem = decodificar(conteudo);</span>
+
+<span class="nc" id="L47">      rotuloImagem = new JLabel(new ImageIcon(imagem));</span>
+<span class="nc" id="L48">      rotuloImagem.setName(&quot;rotuloImagemAmpliada&quot;);</span>
+<span class="nc" id="L49">      rotuloImagem.setHorizontalAlignment(SwingConstants.CENTER);</span>
+<span class="nc" id="L50">      rolagem = new JScrollPane(rotuloImagem);</span>
+<span class="nc" id="L51">      rolagem.getVerticalScrollBar().setUnitIncrement(24);</span>
+<span class="nc" id="L52">      rolagem.getHorizontalScrollBar().setUnitIncrement(24);</span>
+
+<span class="nc" id="L54">      JCheckBox ajustar = new JCheckBox(&quot;Ajustar à janela&quot;);</span>
+<span class="nc" id="L55">      ajustar.setName(&quot;caixaAjustarImagem&quot;);</span>
+<span class="nc" id="L56">      ajustar.setMnemonic('A');</span>
+<span class="nc" id="L57">      ajustar.addActionListener(evento -&gt; mostrar(ajustar.isSelected()));</span>
+
+<span class="nc" id="L59">      JLabel informacoes = new JLabel(imagem.getWidth() + &quot; × &quot; + imagem.getHeight() + &quot; pixels · &quot;</span>
+<span class="nc" id="L60">         + Formatos.tamanho(conteudo.length));</span>
+<span class="nc" id="L61">      JButton fechar = Botoes.criar(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharImagem&quot;);</span>
+<span class="nc" id="L62">      fechar.addActionListener(evento -&gt; dispose());</span>
+
+<span class="nc" id="L64">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L65">      rodape.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));</span>
+<span class="nc" id="L66">      JPanel esquerda = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));</span>
+<span class="nc" id="L67">      esquerda.add(ajustar);</span>
+<span class="nc" id="L68">      esquerda.add(informacoes);</span>
+<span class="nc" id="L69">      rodape.add(esquerda, BorderLayout.WEST);</span>
+<span class="nc" id="L70">      rodape.add(fechar, BorderLayout.EAST);</span>
+
+<span class="nc" id="L72">      add(rolagem, BorderLayout.CENTER);</span>
+<span class="nc" id="L73">      add(rodape, BorderLayout.SOUTH);</span>
+<span class="nc" id="L74">      Janelas.configurar(this);</span>
+
+<span class="nc" id="L76">      Dimension tela = Toolkit.getDefaultToolkit().getScreenSize();</span>
+<span class="nc" id="L77">      int largura = Math.min(imagem.getWidth() + 40, (int) (tela.width * 0.85));</span>
+<span class="nc" id="L78">      int altura = Math.min(imagem.getHeight() + 110, (int) (tela.height * 0.85));</span>
+<span class="nc" id="L79">      setSize(Math.max(largura, 480), Math.max(altura, 360));</span>
+<span class="nc" id="L80">      setLocationRelativeTo(dono);</span>
+<span class="nc" id="L81">      getRootPane().setDefaultButton(fechar);</span>
+<span class="nc" id="L82">   }</span>
+
+   private void mostrar(boolean ajustar)
+   {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">      if (!ajustar)</span>
+      {
+<span class="nc" id="L88">         rotuloImagem.setIcon(new ImageIcon(imagem));</span>
+<span class="nc" id="L89">         return;</span>
+      }
+<span class="nc" id="L91">      Dimension area = rolagem.getViewport().getExtentSize();</span>
+<span class="nc" id="L92">      double escala = Math.min(1.0, Math.min((double) area.width / imagem.getWidth(), (double) area.height / imagem.getHeight()));</span>
+<span class="nc" id="L93">      int largura = Math.max(1, (int) (imagem.getWidth() * escala));</span>
+<span class="nc" id="L94">      int altura = Math.max(1, (int) (imagem.getHeight() * escala));</span>
+<span class="nc" id="L95">      rotuloImagem.setIcon(new ImageIcon(imagem.getScaledInstance(largura, altura, Image.SCALE_SMOOTH)));</span>
+<span class="nc" id="L96">   }</span>
+
+   private static BufferedImage decodificar(byte conteudo[])
+   {
+      try
+      {
+<span class="nc" id="L102">         BufferedImage lida = ImageIO.read(new ByteArrayInputStream(conteudo));</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">         if (lida == null)</span>
+<span class="nc" id="L104">            throw new ValidacaoException(&quot;Não foi possível exibir a imagem.&quot;);</span>
+<span class="nc" id="L105">         return lida;</span>
+      }
+<span class="nc" id="L107">      catch (IOException e)</span>
+      {
+<span class="nc" id="L109">         throw new ValidacaoException(&quot;Não foi possível exibir a imagem.&quot;);</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

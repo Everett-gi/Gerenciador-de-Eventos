@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ContextoAplicacao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">ContextoAplicacao.java</span></div><h1>ContextoAplicacao.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.logging.Logger;
+
+import br.edu.faeterj.eventos.controller.CompartilhamentoController;
+import br.edu.faeterj.eventos.controller.EventoController;
+import br.edu.faeterj.eventos.controller.ExportacaoController;
+import br.edu.faeterj.eventos.controller.LoginController;
+import br.edu.faeterj.eventos.controller.MidiaController;
+import br.edu.faeterj.eventos.controller.UsuarioController;
+import br.edu.faeterj.eventos.repository.CompartilhamentoRepository;
+import br.edu.faeterj.eventos.repository.EventoRepository;
+import br.edu.faeterj.eventos.repository.MidiaRepository;
+import br.edu.faeterj.eventos.repository.UsuarioRepository;
+import br.edu.faeterj.eventos.repository.jdbc.JdbcCompartilhamentoRepository;
+import br.edu.faeterj.eventos.repository.jdbc.JdbcEventoRepository;
+import br.edu.faeterj.eventos.repository.jdbc.JdbcMidiaRepository;
+import br.edu.faeterj.eventos.repository.jdbc.JdbcUsuarioRepository;
+import br.edu.faeterj.eventos.security.ControleTentativas;
+import br.edu.faeterj.eventos.security.GeradorHashSenha;
+import br.edu.faeterj.eventos.security.Sessao;
+import br.edu.faeterj.eventos.service.AutenticacaoService;
+import br.edu.faeterj.eventos.service.AutorizacaoService;
+import br.edu.faeterj.eventos.service.CompartilhamentoService;
+import br.edu.faeterj.eventos.service.EventoService;
+import br.edu.faeterj.eventos.service.ExportacaoService;
+import br.edu.faeterj.eventos.service.GeradorMiniatura;
+import br.edu.faeterj.eventos.service.MidiaService;
+import br.edu.faeterj.eventos.service.UsuarioService;
+
+/**
+ * Ponto único onde os objetos são criados e ligados (como o main do JogoVelha):
+ * repositórios JDBC, services, controllers e a sessão. As telas recebem este
+ * contexto e só usam os controllers.
+ */
+public class ContextoAplicacao
+{
+<span class="fc" id="L43">   private static final Logger LOG = Logger.getLogger(ContextoAplicacao.class.getName());</span>
+
+   private Configuracao configuracao;
+   private Conexao conexao;
+   private Sessao sessao;
+   private ArquivosTemporarios temporarios;
+   private GeradorHashSenha geradorHashSenha;
+
+   private UsuarioRepository usuarioRepository;
+   private EventoRepository eventoRepository;
+   private MidiaRepository midiaRepository;
+   private CompartilhamentoRepository compartilhamentoRepository;
+
+   private AutorizacaoService autorizacaoService;
+   private AutenticacaoService autenticacaoService;
+   private UsuarioService usuarioService;
+   private EventoService eventoService;
+   private MidiaService midiaService;
+   private CompartilhamentoService compartilhamentoService;
+   private ExportacaoService exportacaoService;
+
+   private LoginController loginController;
+   private UsuarioController usuarioController;
+   private EventoController eventoController;
+   private MidiaController midiaController;
+   private CompartilhamentoController compartilhamentoController;
+   private ExportacaoController exportacaoController;
+
+   public ContextoAplicacao(Configuracao configuracao)
+<span class="fc" id="L72">   {</span>
+<span class="fc" id="L73">      this.configuracao = configuracao;</span>
+<span class="fc" id="L74">      this.conexao = new Conexao(configuracao.getArquivoBanco());</span>
+<span class="fc" id="L75">      this.temporarios = new ArquivosTemporarios(configuracao.getDiretorioTemporario());</span>
+<span class="fc" id="L76">      this.geradorHashSenha = new GeradorHashSenha(configuracao.getIteracoesPbkdf2());</span>
+
+<span class="fc" id="L78">      this.usuarioRepository = new JdbcUsuarioRepository(conexao);</span>
+<span class="fc" id="L79">      this.sessao = new Sessao(usuarioRepository);</span>
+<span class="fc" id="L80">      this.eventoRepository = new JdbcEventoRepository(conexao);</span>
+<span class="fc" id="L81">      this.midiaRepository = new JdbcMidiaRepository(conexao);</span>
+<span class="fc" id="L82">      this.compartilhamentoRepository = new JdbcCompartilhamentoRepository(conexao);</span>
+
+<span class="fc" id="L84">      this.autorizacaoService = new AutorizacaoService(compartilhamentoRepository);</span>
+<span class="fc" id="L85">      this.autenticacaoService = new AutenticacaoService(usuarioRepository, geradorHashSenha,</span>
+<span class="fc" id="L86">         new ControleTentativas(Clock.systemUTC()));</span>
+<span class="fc" id="L87">      this.usuarioService = new UsuarioService(usuarioRepository, eventoRepository, geradorHashSenha, autorizacaoService,</span>
+         conexao);
+<span class="fc" id="L89">      this.eventoService = new EventoService(eventoRepository, autorizacaoService);</span>
+<span class="fc" id="L90">      this.midiaService = new MidiaService(midiaRepository, eventoRepository, autorizacaoService, new GeradorMiniatura(), temporarios);</span>
+<span class="fc" id="L91">      this.compartilhamentoService = new CompartilhamentoService(compartilhamentoRepository, eventoRepository,</span>
+         usuarioRepository, autorizacaoService, conexao);
+<span class="fc" id="L93">      this.exportacaoService = new ExportacaoService(eventoRepository, midiaRepository, compartilhamentoRepository,</span>
+         usuarioRepository, eventoService, midiaService, autorizacaoService, conexao);
+
+<span class="fc" id="L96">      this.loginController = new LoginController(autenticacaoService, sessao);</span>
+<span class="fc" id="L97">      this.usuarioController = new UsuarioController(usuarioService, sessao);</span>
+<span class="fc" id="L98">      this.eventoController = new EventoController(eventoService, sessao);</span>
+<span class="fc" id="L99">      this.midiaController = new MidiaController(midiaService, sessao);</span>
+<span class="fc" id="L100">      this.compartilhamentoController = new CompartilhamentoController(compartilhamentoService, sessao);</span>
+<span class="fc" id="L101">      this.exportacaoController = new ExportacaoController(exportacaoService, sessao);</span>
+<span class="fc" id="L102">   }</span>
+
+   /**
+    * Cria as pastas e as tabelas; se o banco estiver vazio, carrega os dados de
+    * demonstração. Com recriarDemo (opção --reset-demo), apaga o banco antes.
+    */
+   public void inicializarBanco(boolean recriarDemo)
+   {
+<span class="fc" id="L110">      configuracao.criarDiretorios();</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">      if (recriarDemo)</span>
+<span class="fc" id="L112">         apagarBanco();</span>
+
+<span class="fc" id="L114">      InicializadorBanco inicializador = new InicializadorBanco(conexao);</span>
+<span class="fc" id="L115">      inicializador.inicializar();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">      if (inicializador.bancoVazio())</span>
+      {
+<span class="fc" id="L118">         LOG.info(&quot;Banco vazio: carregando os dados de demonstração.&quot;);</span>
+<span class="fc" id="L119">         new DadosDemo(this).carregar();</span>
+      }
+<span class="fc" id="L121">   }</span>
+
+   private void apagarBanco()
+   {
+<span class="fc" id="L125">      sessao.encerrar();</span>
+<span class="fc" id="L126">      Path banco = configuracao.getArquivoBanco();</span>
+<span class="fc" id="L127">      String sufixos[] = { &quot;&quot;, &quot;-journal&quot;, &quot;-wal&quot;, &quot;-shm&quot; };</span>
+      try
+      {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">         for (String sufixo : sufixos)</span>
+<span class="fc" id="L131">            Files.deleteIfExists(banco.resolveSibling(banco.getFileName() + sufixo));</span>
+      }
+<span class="nc" id="L133">      catch (IOException e)</span>
+      {
+<span class="nc" id="L135">         throw new UncheckedIOException(&quot;Não foi possível apagar o banco atual para recriar os dados de demonstração.&quot;, e);</span>
+<span class="fc" id="L136">      }</span>
+<span class="fc" id="L137">   }</span>
+
+   public Configuracao getConfiguracao()
+   {
+<span class="fc" id="L141">      return configuracao;</span>
+   }
+
+   public Conexao getConexao()
+   {
+<span class="fc" id="L146">      return conexao;</span>
+   }
+
+   public Sessao getSessao()
+   {
+<span class="nc" id="L151">      return sessao;</span>
+   }
+
+   public ArquivosTemporarios getTemporarios()
+   {
+<span class="fc" id="L156">      return temporarios;</span>
+   }
+
+   public GeradorHashSenha getGeradorHashSenha()
+   {
+<span class="fc" id="L161">      return geradorHashSenha;</span>
+   }
+
+   public UsuarioRepository getUsuarioRepository()
+   {
+<span class="fc" id="L166">      return usuarioRepository;</span>
+   }
+
+   public EventoRepository getEventoRepository()
+   {
+<span class="nc" id="L171">      return eventoRepository;</span>
+   }
+
+   public MidiaRepository getMidiaRepository()
+   {
+<span class="nc" id="L176">      return midiaRepository;</span>
+   }
+
+   public CompartilhamentoRepository getCompartilhamentoRepository()
+   {
+<span class="nc" id="L181">      return compartilhamentoRepository;</span>
+   }
+
+   public AutorizacaoService getAutorizacaoService()
+   {
+<span class="nc" id="L186">      return autorizacaoService;</span>
+   }
+
+   public UsuarioService getUsuarioService()
+   {
+<span class="fc" id="L191">      return usuarioService;</span>
+   }
+
+   public EventoService getEventoService()
+   {
+<span class="fc" id="L196">      return eventoService;</span>
+   }
+
+   public MidiaService getMidiaService()
+   {
+<span class="fc" id="L201">      return midiaService;</span>
+   }
+
+   public CompartilhamentoService getCompartilhamentoService()
+   {
+<span class="fc" id="L206">      return compartilhamentoService;</span>
+   }
+
+   public ExportacaoService getExportacaoService()
+   {
+<span class="fc" id="L211">      return exportacaoService;</span>
+   }
+
+   public LoginController getLoginController()
+   {
+<span class="fc" id="L216">      return loginController;</span>
+   }
+
+   public UsuarioController getUsuarioController()
+   {
+<span class="fc" id="L221">      return usuarioController;</span>
+   }
+
+   public EventoController getEventoController()
+   {
+<span class="fc" id="L226">      return eventoController;</span>
+   }
+
+   public MidiaController getMidiaController()
+   {
+<span class="fc" id="L231">      return midiaController;</span>
+   }
+
+   public CompartilhamentoController getCompartilhamentoController()
+   {
+<span class="fc" id="L236">      return compartilhamentoController;</span>
+   }
+
+   public ExportacaoController getExportacaoController()
+   {
+<span class="fc" id="L241">      return exportacaoController;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

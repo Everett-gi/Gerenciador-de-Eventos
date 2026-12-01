@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JdbcMidiaRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.repository.jdbc</a> &gt; <span class="el_source">JdbcMidiaRepository.java</span></div><h1>JdbcMidiaRepository.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.repository.jdbc;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import br.edu.faeterj.eventos.config.Conexao;
+import br.edu.faeterj.eventos.entity.Midia;
+import br.edu.faeterj.eventos.entity.TipoMidia;
+import br.edu.faeterj.eventos.exception.PersistenciaException;
+import br.edu.faeterj.eventos.repository.MidiaRepository;
+
+/**
+ * Implementação JDBC de MidiaRepository. O conteúdo binário (BLOB) fica em
+ * midia_conteudo e só é lido por buscarConteudo.
+ */
+public class JdbcMidiaRepository implements MidiaRepository
+{
+   private static final String COLUNAS =
+      &quot;id, evento_id, tipo, nome_original, tipo_mime, tamanho, sha256, miniatura, criado_em&quot;;
+
+   private Conexao conexao;
+
+   public JdbcMidiaRepository(Conexao conexao)
+<span class="fc" id="L29">   {</span>
+<span class="fc" id="L30">      this.conexao = conexao;</span>
+<span class="fc" id="L31">   }</span>
+
+   @Override
+   public Midia inserir(Midia midia, byte conteudo[])
+   {
+<span class="fc" id="L36">      return conexao.emTransacao(() -&gt;</span>
+      {
+<span class="fc" id="L38">         int id = inserirDados(midia);</span>
+<span class="fc" id="L39">         inserirConteudo(id, conteudo);</span>
+<span class="fc" id="L40">         return buscarPorId(id).orElseThrow();</span>
+      });
+   }
+
+   private int inserirDados(Midia midia) throws SQLException
+   {
+<span class="fc" id="L46">      String sql = &quot;INSERT INTO midia (evento_id, tipo, nome_original, tipo_mime, tamanho, sha256, miniatura) &quot;</span>
+         + &quot;VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id&quot;;
+<span class="fc" id="L48">      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))</span>
+      {
+<span class="fc" id="L50">         ps.setInt(1, midia.getEventoId());</span>
+<span class="fc" id="L51">         ps.setString(2, midia.getTipo().name());</span>
+<span class="fc" id="L52">         ps.setString(3, midia.getNomeOriginal());</span>
+<span class="fc" id="L53">         ps.setString(4, midia.getTipoMime());</span>
+<span class="fc" id="L54">         ps.setLong(5, midia.getTamanho());</span>
+<span class="fc" id="L55">         ps.setString(6, midia.getSha256());</span>
+<span class="fc" id="L56">         ps.setBytes(7, midia.getMiniatura());</span>
+<span class="fc" id="L57">         try (ResultSet rs = ps.executeQuery())</span>
+         {
+<span class="fc" id="L59">            rs.next();</span>
+<span class="fc" id="L60">            return rs.getInt(1);</span>
+         }
+      }
+   }
+
+   private void inserirConteudo(int midiaId, byte conteudo[]) throws SQLException
+   {
+<span class="fc" id="L67">      String sql = &quot;INSERT INTO midia_conteudo (midia_id, conteudo) VALUES (?, ?)&quot;;</span>
+<span class="fc" id="L68">      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))</span>
+      {
+<span class="fc" id="L70">         ps.setInt(1, midiaId);</span>
+<span class="fc" id="L71">         ps.setBytes(2, conteudo);</span>
+<span class="fc" id="L72">         ps.executeUpdate();</span>
+      }
+<span class="fc" id="L74">   }</span>
+
+   @Override
+   public List&lt;Midia&gt; listarDoEvento(int eventoId)
+   {
+<span class="fc" id="L79">      return consultar(&quot;SELECT &quot; + COLUNAS + &quot; FROM midia WHERE evento_id = ? ORDER BY tipo, id&quot;, eventoId);</span>
+   }
+
+   @Override
+   public Optional&lt;Midia&gt; buscarPorId(int id)
+   {
+<span class="fc" id="L85">      List&lt;Midia&gt; lista = consultar(&quot;SELECT &quot; + COLUNAS + &quot; FROM midia WHERE id = ?&quot;, id);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">      return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));</span>
+   }
+
+   @Override
+   public Optional&lt;byte[]&gt; buscarConteudo(int midiaId)
+   {
+<span class="fc" id="L92">      String sql = &quot;SELECT conteudo FROM midia_conteudo WHERE midia_id = ?&quot;;</span>
+<span class="fc" id="L93">      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))</span>
+      {
+<span class="fc" id="L95">         ps.setInt(1, midiaId);</span>
+<span class="fc" id="L96">         try (ResultSet rs = ps.executeQuery())</span>
+         {
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            return rs.next() ? Optional.of(rs.getBytes(1)) : Optional.empty();</span>
+         }
+      }
+<span class="nc" id="L101">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L103">         throw new PersistenciaException(&quot;Erro ao ler o conteúdo da mídia.&quot;, e);</span>
+      }
+   }
+
+   @Override
+   public void excluir(int id)
+   {
+<span class="fc" id="L110">      String sql = &quot;DELETE FROM midia WHERE id = ?&quot;;</span>
+<span class="fc" id="L111">      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))</span>
+      {
+<span class="fc" id="L113">         ps.setInt(1, id);</span>
+<span class="fc" id="L114">         ps.executeUpdate();</span>
+      }
+<span class="nc" id="L116">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L118">         throw new PersistenciaException(&quot;Erro ao excluir a mídia.&quot;, e);</span>
+<span class="fc" id="L119">      }</span>
+<span class="fc" id="L120">   }</span>
+
+   private List&lt;Midia&gt; consultar(String sql, int parametro)
+   {
+<span class="fc" id="L124">      List&lt;Midia&gt; midias = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L125">      try (Connection c = conexao.abrir(); PreparedStatement ps = c.prepareStatement(sql))</span>
+      {
+<span class="fc" id="L127">         ps.setInt(1, parametro);</span>
+<span class="fc" id="L128">         try (ResultSet rs = ps.executeQuery())</span>
+         {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            while (rs.next())</span>
+<span class="fc" id="L131">               midias.add(mapear(rs));</span>
+         }
+<span class="fc" id="L133">         return midias;</span>
+      }
+<span class="nc" id="L135">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L137">         throw new PersistenciaException(&quot;Erro ao consultar mídias.&quot;, e);</span>
+      }
+   }
+
+   private static Midia mapear(ResultSet rs) throws SQLException
+   {
+<span class="fc" id="L143">      Midia midia = Midia.nova(TipoMidia.valueOf(rs.getString(&quot;tipo&quot;)));</span>
+<span class="fc" id="L144">      midia.setId(rs.getInt(&quot;id&quot;));</span>
+<span class="fc" id="L145">      midia.setEventoId(rs.getInt(&quot;evento_id&quot;));</span>
+<span class="fc" id="L146">      midia.setNomeOriginal(rs.getString(&quot;nome_original&quot;));</span>
+<span class="fc" id="L147">      midia.setTipoMime(rs.getString(&quot;tipo_mime&quot;));</span>
+<span class="fc" id="L148">      midia.setTamanho(rs.getLong(&quot;tamanho&quot;));</span>
+<span class="fc" id="L149">      midia.setSha256(rs.getString(&quot;sha256&quot;));</span>
+<span class="fc" id="L150">      midia.setMiniatura(rs.getBytes(&quot;miniatura&quot;));</span>
+<span class="fc" id="L151">      midia.setCriadoEm(UtilSql.lerDataHora(rs.getString(&quot;criado_em&quot;)));</span>
+<span class="fc" id="L152">      return midia;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

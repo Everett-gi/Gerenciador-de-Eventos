@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventoExportado.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service.exportacao</a> &gt; <span class="el_source">EventoExportado.java</span></div><h1>EventoExportado.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service.exportacao;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Evento no formato de troca: dados, mídias com conteúdo e os logins dos
+ * visualizadores com acesso (religados pelo login na importação).
+ */
+public class EventoExportado
+{
+   private String nome;
+   private String data;
+   private String local;
+   private String descricao;
+   private List&lt;MidiaExportada&gt; midias;
+   private List&lt;String&gt; loginsCompartilhados;
+
+   public EventoExportado(String nome, String data, String local, String descricao)
+<span class="fc" id="L20">   {</span>
+<span class="fc" id="L21">      this.nome = nome;</span>
+<span class="fc" id="L22">      this.data = data;</span>
+<span class="fc" id="L23">      this.local = local;</span>
+<span class="fc" id="L24">      this.descricao = descricao;</span>
+<span class="fc" id="L25">      this.midias = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L26">      this.loginsCompartilhados = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L27">   }</span>
+
+   public String getNome()
+   {
+<span class="fc" id="L31">      return nome;</span>
+   }
+
+   public void setNome(String nome)
+   {
+<span class="nc" id="L36">      this.nome = nome;</span>
+<span class="nc" id="L37">   }</span>
+
+   /** Data em ISO (yyyy-MM-dd). */
+   public String getData()
+   {
+<span class="fc" id="L42">      return data;</span>
+   }
+
+   public void setData(String data)
+   {
+<span class="nc" id="L47">      this.data = data;</span>
+<span class="nc" id="L48">   }</span>
+
+   public String getLocal()
+   {
+<span class="fc" id="L52">      return local;</span>
+   }
+
+   public void setLocal(String local)
+   {
+<span class="nc" id="L57">      this.local = local;</span>
+<span class="nc" id="L58">   }</span>
+
+   public String getDescricao()
+   {
+<span class="fc" id="L62">      return descricao;</span>
+   }
+
+   public void setDescricao(String descricao)
+   {
+<span class="nc" id="L67">      this.descricao = descricao;</span>
+<span class="nc" id="L68">   }</span>
+
+   public List&lt;MidiaExportada&gt; getMidias()
+   {
+<span class="fc" id="L72">      return midias;</span>
+   }
+
+   public List&lt;String&gt; getLoginsCompartilhados()
+   {
+<span class="fc" id="L77">      return loginsCompartilhados;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

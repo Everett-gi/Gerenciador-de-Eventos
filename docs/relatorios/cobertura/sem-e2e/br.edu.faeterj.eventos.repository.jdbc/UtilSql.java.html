@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UtilSql.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.repository.jdbc</a> &gt; <span class="el_source">UtilSql.java</span></div><h1>UtilSql.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.repository.jdbc;
+
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * Apoio aos repositórios JDBC: escape de curingas do LIKE, preenchimento de
+ * parâmetros e conversão das datas gravadas em texto pelo SQLite.
+ */
+public final class UtilSql
+{
+   /** Trecho padrão usado em todo filtro por parte do texto. */
+   public static final String LIKE = &quot; LIKE ? ESCAPE '\\'&quot;;
+
+<span class="fc" id="L21">   private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+
+   private UtilSql()
+   {
+   }
+
+   /** Escapa \, % e _ para que sejam procurados literalmente num LIKE com ESCAPE '\'. */
+   public static String escaparLike(String texto)
+   {
+<span class="fc" id="L30">      StringBuilder resultado = new StringBuilder(texto.length() + 8);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">      for (int i = 0; i &lt; texto.length(); i++)</span>
+      {
+<span class="fc" id="L33">         char c = texto.charAt(i);</span>
+<span class="fc bfc" id="L34" title="All 6 branches covered.">         if (c == '\\' || c == '%' || c == '_')</span>
+<span class="fc" id="L35">            resultado.append('\\');</span>
+<span class="fc" id="L36">         resultado.append(c);</span>
+      }
+<span class="fc" id="L38">      return resultado.toString();</span>
+   }
+
+   /** Padrão &quot;contém&quot; para LIKE, com o texto aparado e escapado. */
+   public static String padraoContem(String texto)
+   {
+<span class="fc" id="L44">      return &quot;%&quot; + escaparLike(texto.trim()) + &quot;%&quot;;</span>
+   }
+
+   public static boolean temTexto(String texto)
+   {
+<span class="fc bfc" id="L49" title="All 4 branches covered.">      return texto != null &amp;&amp; !texto.isBlank();</span>
+   }
+
+   /** Preenche os parâmetros na ordem, conforme o tipo de cada valor. */
+   public static void preencher(PreparedStatement comando, List&lt;Object&gt; parametros) throws SQLException
+   {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">      for (int i = 0; i &lt; parametros.size(); i++)</span>
+      {
+<span class="fc" id="L57">         Object valor = parametros.get(i);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">         if (valor instanceof Integer inteiro)</span>
+<span class="fc" id="L59">            comando.setInt(i + 1, inteiro);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">         else if (valor instanceof Long longo)</span>
+<span class="nc" id="L61">            comando.setLong(i + 1, longo);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">         else if (valor instanceof byte[] bytes)</span>
+<span class="nc" id="L63">            comando.setBytes(i + 1, bytes);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">         else if (valor == null)</span>
+<span class="nc" id="L65">            comando.setObject(i + 1, null);</span>
+         else
+<span class="fc" id="L67">            comando.setString(i + 1, valor.toString());</span>
+      }
+<span class="fc" id="L69">   }</span>
+
+   public static LocalDate lerData(String texto)
+   {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">      return texto == null ? null : LocalDate.parse(texto);</span>
+   }
+
+   /** Data e hora gravadas pelo datetime('now') do SQLite (UTC), convertidas para o fuso do computador. */
+   public static LocalDateTime lerDataHora(String texto)
+   {
+<span class="fc" id="L79">      return lerDataHora(texto, ZoneId.systemDefault());</span>
+   }
+
+   /** Converte a data e hora em UTC gravada no banco para o fuso informado. */
+   public static LocalDateTime lerDataHora(String texto, ZoneId zona)
+   {
+<span class="fc bfc" id="L85" title="All 2 branches covered.">      if (texto == null)</span>
+<span class="fc" id="L86">         return null;</span>
+<span class="fc" id="L87">      return LocalDateTime.parse(texto, FORMATO_DATA_HORA).atOffset(ZoneOffset.UTC)</span>
+<span class="fc" id="L88">         .atZoneSameInstant(zona).toLocalDateTime();</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

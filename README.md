@@ -75,7 +75,8 @@ fica bloqueado por 5 minutos.
 
 ## 4. Roteiro de verificação
 
-O roteiro abaixo é o da especificação (PDF, seção 11.2) e foi executado num clone limpo antes da entrega.
+O roteiro abaixo é o da especificação (PDF, seção 11.2) e foi executado num clone limpo antes da entrega
+([`docs/testes/roteiro-professor.md`](docs/testes/roteiro-professor.md)).
 
 Como as telas são organizadas: depois do login abre a janela principal, com o nome do usuário e os botões
 "Minha conta", "Sobre" e "Sair" no topo, uma aba com filtros e uma tabela no meio e **os botões de ação na barra

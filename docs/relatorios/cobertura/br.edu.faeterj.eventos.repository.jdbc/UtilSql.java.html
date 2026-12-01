@@ -4,6 +4,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -16,7 +18,7 @@ public final class UtilSql
    /** Trecho padrão usado em todo filtro por parte do texto. */
    public static final String LIKE = &quot; LIKE ? ESCAPE '\\'&quot;;
 
-<span class="fc" id="L19">   private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="fc" id="L21">   private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
 
    private UtilSql()
    {
@@ -25,55 +27,65 @@ public final class UtilSql
    /** Escapa \, % e _ para que sejam procurados literalmente num LIKE com ESCAPE '\'. */
    public static String escaparLike(String texto)
    {
-<span class="fc" id="L28">      StringBuilder resultado = new StringBuilder(texto.length() + 8);</span>
-<span class="fc bfc" id="L29" title="All 2 branches covered.">      for (int i = 0; i &lt; texto.length(); i++)</span>
+<span class="fc" id="L30">      StringBuilder resultado = new StringBuilder(texto.length() + 8);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">      for (int i = 0; i &lt; texto.length(); i++)</span>
       {
-<span class="fc" id="L31">         char c = texto.charAt(i);</span>
-<span class="fc bfc" id="L32" title="All 6 branches covered.">         if (c == '\\' || c == '%' || c == '_')</span>
-<span class="fc" id="L33">            resultado.append('\\');</span>
-<span class="fc" id="L34">         resultado.append(c);</span>
+<span class="fc" id="L33">         char c = texto.charAt(i);</span>
+<span class="fc bfc" id="L34" title="All 6 branches covered.">         if (c == '\\' || c == '%' || c == '_')</span>
+<span class="fc" id="L35">            resultado.append('\\');</span>
+<span class="fc" id="L36">         resultado.append(c);</span>
       }
-<span class="fc" id="L36">      return resultado.toString();</span>
+<span class="fc" id="L38">      return resultado.toString();</span>
    }
 
    /** Padrão &quot;contém&quot; para LIKE, com o texto aparado e escapado. */
    public static String padraoContem(String texto)
    {
-<span class="fc" id="L42">      return &quot;%&quot; + escaparLike(texto.trim()) + &quot;%&quot;;</span>
+<span class="fc" id="L44">      return &quot;%&quot; + escaparLike(texto.trim()) + &quot;%&quot;;</span>
    }
 
    public static boolean temTexto(String texto)
    {
-<span class="fc bfc" id="L47" title="All 4 branches covered.">      return texto != null &amp;&amp; !texto.isBlank();</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">      return texto != null &amp;&amp; !texto.isBlank();</span>
    }
 
    /** Preenche os parâmetros na ordem, conforme o tipo de cada valor. */
    public static void preencher(PreparedStatement comando, List&lt;Object&gt; parametros) throws SQLException
    {
-<span class="fc bfc" id="L53" title="All 2 branches covered.">      for (int i = 0; i &lt; parametros.size(); i++)</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">      for (int i = 0; i &lt; parametros.size(); i++)</span>
       {
-<span class="fc" id="L55">         Object valor = parametros.get(i);</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">         if (valor instanceof Integer inteiro)</span>
-<span class="fc" id="L57">            comando.setInt(i + 1, inteiro);</span>
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">         else if (valor instanceof Long longo)</span>
-<span class="nc" id="L59">            comando.setLong(i + 1, longo);</span>
-<span class="pc bpc" id="L60" title="1 of 2 branches missed.">         else if (valor instanceof byte[] bytes)</span>
-<span class="nc" id="L61">            comando.setBytes(i + 1, bytes);</span>
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">         else if (valor == null)</span>
-<span class="nc" id="L63">            comando.setObject(i + 1, null);</span>
+<span class="fc" id="L57">         Object valor = parametros.get(i);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">         if (valor instanceof Integer inteiro)</span>
+<span class="fc" id="L59">            comando.setInt(i + 1, inteiro);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">         else if (valor instanceof Long longo)</span>
+<span class="nc" id="L61">            comando.setLong(i + 1, longo);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">         else if (valor instanceof byte[] bytes)</span>
+<span class="nc" id="L63">            comando.setBytes(i + 1, bytes);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">         else if (valor == null)</span>
+<span class="nc" id="L65">            comando.setObject(i + 1, null);</span>
          else
-<span class="fc" id="L65">            comando.setString(i + 1, valor.toString());</span>
+<span class="fc" id="L67">            comando.setString(i + 1, valor.toString());</span>
       }
-<span class="fc" id="L67">   }</span>
+<span class="fc" id="L69">   }</span>
 
    public static LocalDate lerData(String texto)
    {
-<span class="fc bfc" id="L71" title="All 2 branches covered.">      return texto == null ? null : LocalDate.parse(texto);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">      return texto == null ? null : LocalDate.parse(texto);</span>
    }
 
+   /** Data e hora gravadas pelo datetime('now') do SQLite (UTC), convertidas para o fuso do computador. */
    public static LocalDateTime lerDataHora(String texto)
    {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">      return texto == null ? null : LocalDateTime.parse(texto, FORMATO_DATA_HORA);</span>
+<span class="fc" id="L79">      return lerDataHora(texto, ZoneId.systemDefault());</span>
+   }
+
+   /** Converte a data e hora em UTC gravada no banco para o fuso informado. */
+   public static LocalDateTime lerDataHora(String texto, ZoneId zona)
+   {
+<span class="fc bfc" id="L85" title="All 2 branches covered.">      if (texto == null)</span>
+<span class="fc" id="L86">         return null;</span>
+<span class="fc" id="L87">      return LocalDateTime.parse(texto, FORMATO_DATA_HORA).atOffset(ZoneOffset.UTC)</span>
+<span class="fc" id="L88">         .atZoneSameInstant(zona).toLocalDateTime();</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DadosDemo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">DadosDemo.java</span></div><h1>DadosDemo.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.service.CompartilhamentoService;
+import br.edu.faeterj.eventos.service.EventoService;
+import br.edu.faeterj.eventos.service.MidiaService;
+import br.edu.faeterj.eventos.service.UsuarioService;
+
+/**
+ * Dados de demonstração criados na primeira execução (banco vazio) ou com
+ * --reset-demo. Só o primeiro administrador entra direto pelo repositório; todo o
+ * resto passa pelos services, com as mesmas regras e permissões da interface.
+ *
+ * Contas (senha de demonstração, não é senha real): admin, autor1, autor2, visu1, visu2.
+ * O evento principal de autor1 é compartilhado só com visu1, para provar que visu2 não o vê.
+ */
+public class DadosDemo
+{
+   public static final String SENHA_DEMO = &quot;Demo@2026&quot;;
+   public static final String EVENTO_PRINCIPAL = &quot;Formatura de Engenharia 2026&quot;;
+
+   private ContextoAplicacao contexto;
+
+   public DadosDemo(ContextoAplicacao contexto)
+<span class="fc" id="L31">   {</span>
+<span class="fc" id="L32">      this.contexto = contexto;</span>
+<span class="fc" id="L33">   }</span>
+
+   /** Cria tudo numa única transação: ou entra tudo, ou nada. */
+   public void carregar()
+   {
+<span class="fc" id="L38">      contexto.getConexao().emTransacao(() -&gt;</span>
+      {
+<span class="fc" id="L40">         criarTudo();</span>
+<span class="fc" id="L41">         return null;</span>
+      });
+<span class="fc" id="L43">   }</span>
+
+   private void criarTudo()
+   {
+<span class="fc" id="L47">      Usuario admin = new Usuario(&quot;Administrador do Sistema&quot;, &quot;admin&quot;, Perfil.ADMINISTRADOR);</span>
+<span class="fc" id="L48">      admin.setSenhaHash(contexto.getGeradorHashSenha().gerarHash(senha()));</span>
+<span class="fc" id="L49">      admin = contexto.getUsuarioRepository().inserir(admin);</span>
+
+<span class="fc" id="L51">      UsuarioService usuarios = contexto.getUsuarioService();</span>
+<span class="fc" id="L52">      Usuario autor1 = usuarios.criar(admin, &quot;Ana Paula Souza&quot;, &quot;autor1&quot;, Perfil.AUTOR, senha());</span>
+<span class="fc" id="L53">      Usuario autor2 = usuarios.criar(admin, &quot;Bruno Lima&quot;, &quot;autor2&quot;, Perfil.AUTOR, senha());</span>
+<span class="fc" id="L54">      Usuario visu1 = usuarios.criar(admin, &quot;Carla Mendes&quot;, &quot;visu1&quot;, Perfil.VISUALIZADOR, senha());</span>
+<span class="fc" id="L55">      Usuario visu2 = usuarios.criar(admin, &quot;Diego Rocha&quot;, &quot;visu2&quot;, Perfil.VISUALIZADOR, senha());</span>
+
+<span class="fc" id="L57">      EventoService eventos = contexto.getEventoService();</span>
+<span class="fc" id="L58">      CompartilhamentoService compartilhamentos = contexto.getCompartilhamentoService();</span>
+
+<span class="fc" id="L60">      Evento formatura = eventos.criar(autor1, EVENTO_PRINCIPAL, &quot;19/12/2026&quot;, &quot;Theatro Municipal, Rio de Janeiro&quot;,</span>
+         &quot;Colação de grau da turma de Engenharia de 2026. Traje social; chegar 30 minutos antes.&quot;);
+<span class="fc" id="L62">      adicionarMidia(autor1, formatura, &quot;formatura-1.jpg&quot;);</span>
+<span class="fc" id="L63">      adicionarMidia(autor1, formatura, &quot;formatura-2.png&quot;);</span>
+<span class="fc" id="L64">      adicionarMidia(autor1, formatura, &quot;formatura-video.mp4&quot;);</span>
+<span class="fc" id="L65">      compartilhamentos.compartilhar(autor1, formatura.getId(), visu1.getId());</span>
+
+<span class="fc" id="L67">      Evento paraty = eventos.criar(autor1, &quot;Viagem a Paraty&quot;, &quot;15/01/2027&quot;, &quot;Paraty, RJ&quot;,</span>
+         &quot;Fim de semana no centro histórico, com passeio de barco pela baía.&quot;);
+<span class="fc" id="L69">      adicionarMidia(autor1, paraty, &quot;paraty-1.jpg&quot;);</span>
+<span class="fc" id="L70">      adicionarMidia(autor1, paraty, &quot;paraty-2.jpg&quot;);</span>
+<span class="fc" id="L71">      compartilhamentos.compartilhar(autor1, paraty.getId(), visu1.getId());</span>
+<span class="fc" id="L72">      compartilhamentos.compartilhar(autor1, paraty.getId(), visu2.getId());</span>
+
+<span class="fc" id="L74">      eventos.criar(autor1, &quot;Reunião de planejamento&quot;, &quot;05/12/2026&quot;, &quot;Sala 204, FAETERJ&quot;,</span>
+         &quot;Pauta: cronograma da formatura e orçamento da viagem.&quot;);
+
+<span class="fc" id="L77">      Evento aniversario = eventos.criar(autor2, &quot;Aniversário da Júlia&quot;, &quot;28/02/2027&quot;, &quot;Salão de festas, Niterói&quot;,</span>
+         &quot;Festa surpresa de 10 anos. Não contar para a Júlia!&quot;);
+<span class="fc" id="L79">      adicionarMidia(autor2, aniversario, &quot;aniversario-1.png&quot;);</span>
+<span class="fc" id="L80">      compartilhamentos.compartilhar(autor2, aniversario.getId(), visu1.getId());</span>
+
+<span class="fc" id="L82">      eventos.criar(autor2, &quot;Workshop de Java&quot;, &quot;10/03/2027&quot;, &quot;Laboratório 3&quot;, &quot;Introdução a Swing e JDBC com SQLite.&quot;);</span>
+<span class="fc" id="L83">   }</span>
+
+   private void adicionarMidia(Usuario autor, Evento evento, String recurso)
+   {
+<span class="fc" id="L87">      MidiaService midias = contexto.getMidiaService();</span>
+<span class="fc" id="L88">      midias.adicionar(autor, evento.getId(), recurso, lerRecurso(&quot;/demo/&quot; + recurso));</span>
+<span class="fc" id="L89">   }</span>
+
+   private static byte[] lerRecurso(String caminho)
+   {
+<span class="fc" id="L93">      try (InputStream entrada = DadosDemo.class.getResourceAsStream(caminho))</span>
+      {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">         if (entrada == null)</span>
+<span class="nc" id="L96">            throw new IllegalStateException(&quot;Recurso de demonstração não encontrado: &quot; + caminho);</span>
+<span class="fc" id="L97">         return entrada.readAllBytes();</span>
+      }
+<span class="nc" id="L99">      catch (IOException e)</span>
+      {
+<span class="nc" id="L101">         throw new UncheckedIOException(e);</span>
+      }
+   }
+
+   /** Cada chamada cria um vetor novo, pois os services zeram a senha depois de usar. */
+   private static char[] senha()
+   {
+<span class="fc" id="L108">      return SENHA_DEMO.toCharArray();</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

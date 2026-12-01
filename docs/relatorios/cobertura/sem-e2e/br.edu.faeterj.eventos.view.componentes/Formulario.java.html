@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Formulario.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Formulario.java</span></div><h1>Formulario.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+/**
+ * Painel de formulário em duas colunas (rótulo e campo), com espaçamento
+ * padrão e o rótulo ligado ao campo (acessibilidade e atalho de teclado).
+ */
+public class Formulario extends JPanel
+{
+   private static final long serialVersionUID = 1L;
+
+   private int linha;
+
+   public Formulario()
+   {
+<span class="nc" id="L23">      super(new GridBagLayout());</span>
+<span class="nc" id="L24">      setOpaque(false);</span>
+<span class="nc" id="L25">   }</span>
+
+   /** Linha com rótulo e campo; o caractere do mnemônico é a letra sublinhada (0 = nenhum). */
+   public JLabel adicionar(String rotulo, JComponent campo, char mnemonico)
+   {
+<span class="nc" id="L30">      JLabel etiqueta = new JLabel(rotulo);</span>
+<span class="nc" id="L31">      etiqueta.setLabelFor(campo);</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">      if (mnemonico != 0)</span>
+<span class="nc" id="L33">         etiqueta.setDisplayedMnemonic(mnemonico);</span>
+
+<span class="nc" id="L35">      GridBagConstraints c = new GridBagConstraints();</span>
+<span class="nc" id="L36">      c.gridx = 0;</span>
+<span class="nc" id="L37">      c.gridy = linha;</span>
+<span class="nc" id="L38">      c.anchor = GridBagConstraints.NORTHWEST;</span>
+<span class="nc" id="L39">      c.insets = new Insets(8, 0, 4, Tema.ESPACO);</span>
+<span class="nc" id="L40">      add(etiqueta, c);</span>
+
+<span class="nc" id="L42">      c = new GridBagConstraints();</span>
+<span class="nc" id="L43">      c.gridx = 1;</span>
+<span class="nc" id="L44">      c.gridy = linha;</span>
+<span class="nc" id="L45">      c.weightx = 1;</span>
+<span class="nc" id="L46">      c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="nc" id="L47">      c.insets = new Insets(4, 0, 4, 0);</span>
+<span class="nc" id="L48">      add(campo, c);</span>
+<span class="nc" id="L49">      linha++;</span>
+<span class="nc" id="L50">      return etiqueta;</span>
+   }
+
+   /** Linha que cresce na vertical (áreas de texto). */
+   public JLabel adicionarExpansivel(String rotulo, JComponent campo, char mnemonico)
+   {
+<span class="nc" id="L56">      JLabel etiqueta = adicionar(rotulo, campo, mnemonico);</span>
+<span class="nc" id="L57">      GridBagLayout layout = (GridBagLayout) getLayout();</span>
+<span class="nc" id="L58">      GridBagConstraints c = layout.getConstraints(campo);</span>
+<span class="nc" id="L59">      c.weighty = 1;</span>
+<span class="nc" id="L60">      c.fill = GridBagConstraints.BOTH;</span>
+<span class="nc" id="L61">      layout.setConstraints(campo, c);</span>
+<span class="nc" id="L62">      return etiqueta;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

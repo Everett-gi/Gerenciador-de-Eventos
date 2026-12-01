@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoCompartilhamento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoCompartilhamento.java</span></div><h1>DialogoCompartilhamento.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Compartilhamento;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.ModeloTabela;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Compartilhamento de um evento com visualizadores: conceder e revogar acesso.
+ * As regras (só visualizador ativo, só o dono do evento) ficam no service.
+ */
+public class DialogoCompartilhamento extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+   private static final String TEXTO_SEM_DISPONIVEIS = &quot;Nenhum visualizador disponível&quot;;
+   private static final String CARTAO_TABELA = &quot;tabela&quot;;
+   private static final String CARTAO_VAZIO = &quot;vazio&quot;;
+
+   private ContextoAplicacao contexto;
+   private Evento evento;
+   private JComboBox&lt;Object&gt; comboDisponiveis;
+   private JButton botaoConceder;
+   private JButton botaoRevogar;
+   private JTable tabela;
+   private ModeloAcessos modelo;
+   private JPanel areaTabela;
+   private CardLayout cartoes;
+
+   public DialogoCompartilhamento(Window dono, ContextoAplicacao contexto, Evento evento)
+   {
+<span class="nc" id="L63">      super(dono, &quot;Compartilhar — &quot; + evento.getNome(), ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L64">      this.contexto = contexto;</span>
+<span class="nc" id="L65">      this.evento = evento;</span>
+<span class="nc" id="L66">      setName(&quot;dialogoCompartilhamento&quot;);</span>
+
+<span class="nc" id="L68">      JLabel explicacao = new JLabel(&quot;&lt;html&gt;Apenas visualizadores ativos podem receber o evento. &quot;</span>
+         + &quot;Eles veem o evento e as mídias, sem poder alterar.&lt;/html&gt;&quot;);
+<span class="nc" id="L70">      explicacao.setName(&quot;rotuloExplicacaoCompartilhar&quot;);</span>
+<span class="nc" id="L71">      explicacao.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+
+<span class="nc" id="L73">      comboDisponiveis = new JComboBox&lt;&gt;();</span>
+<span class="nc" id="L74">      comboDisponiveis.setName(&quot;comboDisponiveis&quot;);</span>
+<span class="nc" id="L75">      comboDisponiveis.setRenderer(new DefaultListCellRenderer()</span>
+<span class="nc" id="L76">      {</span>
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         public Component getListCellRendererComponent(JList&lt;?&gt; lista, Object valor, int indice, boolean selecionado,
+                                                       boolean comFoco)
+         {
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            String texto = valor instanceof Usuario usuario</span>
+<span class="nc" id="L84">               ? usuario.getNome() + &quot; (&quot; + usuario.getLogin() + &quot;)&quot; : String.valueOf(valor);</span>
+<span class="nc" id="L85">            return super.getListCellRendererComponent(lista, texto, indice, selecionado, comFoco);</span>
+         }
+      });
+<span class="nc" id="L88">      botaoConceder = Botoes.primario(&quot;Conceder acesso&quot;, Icones.COMPARTILHAR, &quot;botaoConceder&quot;);</span>
+<span class="nc" id="L89">      botaoConceder.setMnemonic('C');</span>
+<span class="nc" id="L90">      botaoConceder.addActionListener(acao -&gt; conceder());</span>
+
+<span class="nc" id="L92">      JPanel linhaCombo = new JPanel(new BorderLayout(10, 0));</span>
+<span class="nc" id="L93">      linhaCombo.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));</span>
+<span class="nc" id="L94">      linhaCombo.add(comboDisponiveis, BorderLayout.CENTER);</span>
+<span class="nc" id="L95">      linhaCombo.add(botaoConceder, BorderLayout.EAST);</span>
+
+<span class="nc" id="L97">      JPanel topo = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L98">      topo.setBorder(BorderFactory.createEmptyBorder(14, 16, 8, 16));</span>
+<span class="nc" id="L99">      topo.add(explicacao, BorderLayout.NORTH);</span>
+<span class="nc" id="L100">      topo.add(linhaCombo, BorderLayout.CENTER);</span>
+
+<span class="nc" id="L102">      modelo = new ModeloAcessos();</span>
+<span class="nc" id="L103">      tabela = new JTable(modelo);</span>
+<span class="nc" id="L104">      tabela.setName(&quot;tabelaComAcesso&quot;);</span>
+<span class="nc" id="L105">      tabela.setAutoCreateRowSorter(true);</span>
+<span class="nc" id="L106">      tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="nc" id="L107">      tabela.setRowHeight(26);</span>
+<span class="nc" id="L108">      tabela.setFillsViewportHeight(true);</span>
+<span class="nc" id="L109">      tabela.getColumnModel().getColumn(2).setCellRenderer(new DefaultTableCellRenderer()</span>
+<span class="nc" id="L110">      {</span>
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         protected void setValue(Object valor)
+         {
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            setText(valor instanceof LocalDateTime data ? Formatos.dataHora(data) : &quot;&quot;);</span>
+<span class="nc" id="L117">         }</span>
+      });
+<span class="nc" id="L119">      tabela.getColumnModel().getColumn(2).setPreferredWidth(150);</span>
+<span class="nc" id="L120">      tabela.getSelectionModel().addListSelectionListener(evt -&gt; atualizarEstado());</span>
+
+<span class="nc" id="L122">      JLabel vazio = new JLabel(&quot;Ninguém tem acesso a este evento ainda.&quot;, SwingConstants.CENTER);</span>
+<span class="nc" id="L123">      vazio.setName(&quot;rotuloSemAcessos&quot;);</span>
+<span class="nc" id="L124">      vazio.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L125">      cartoes = new CardLayout();</span>
+<span class="nc" id="L126">      areaTabela = new JPanel(cartoes);</span>
+<span class="nc" id="L127">      areaTabela.add(new JScrollPane(tabela), CARTAO_TABELA);</span>
+<span class="nc" id="L128">      areaTabela.add(vazio, CARTAO_VAZIO);</span>
+<span class="nc" id="L129">      JLabel titulo = new JLabel(&quot;Pessoas com acesso&quot;);</span>
+<span class="nc" id="L130">      titulo.setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="nc" id="L131">      titulo.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));</span>
+<span class="nc" id="L132">      JPanel centro = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L133">      centro.setBorder(BorderFactory.createEmptyBorder(4, 16, 4, 16));</span>
+<span class="nc" id="L134">      centro.add(titulo, BorderLayout.NORTH);</span>
+<span class="nc" id="L135">      centro.add(areaTabela, BorderLayout.CENTER);</span>
+
+<span class="nc" id="L137">      botaoRevogar = Botoes.perigo(&quot;Revogar acesso&quot;, Icones.REVOGAR, &quot;botaoRevogar&quot;);</span>
+<span class="nc" id="L138">      botaoRevogar.setMnemonic('R');</span>
+<span class="nc" id="L139">      botaoRevogar.addActionListener(acao -&gt; revogar());</span>
+<span class="nc" id="L140">      JButton fechar = Botoes.criar(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharCompartilhamento&quot;);</span>
+<span class="nc" id="L141">      fechar.addActionListener(acao -&gt; dispose());</span>
+<span class="nc" id="L142">      JPanel esquerda = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));</span>
+<span class="nc" id="L143">      esquerda.add(botaoRevogar);</span>
+<span class="nc" id="L144">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L145">      rodape.setBorder(BorderFactory.createEmptyBorder(8, 16, 12, 16));</span>
+<span class="nc" id="L146">      rodape.add(esquerda, BorderLayout.WEST);</span>
+<span class="nc" id="L147">      rodape.add(fechar, BorderLayout.EAST);</span>
+
+<span class="nc" id="L149">      add(topo, BorderLayout.NORTH);</span>
+<span class="nc" id="L150">      add(centro, BorderLayout.CENTER);</span>
+<span class="nc" id="L151">      add(rodape, BorderLayout.SOUTH);</span>
+<span class="nc" id="L152">      Janelas.configurar(this);</span>
+<span class="nc" id="L153">      setSize(640, 480);</span>
+<span class="nc" id="L154">      setLocationRelativeTo(dono);</span>
+
+<span class="nc" id="L156">      atualizarEstado();</span>
+<span class="nc" id="L157">      recarregar();</span>
+<span class="nc" id="L158">   }</span>
+
+   private void recarregar()
+   {
+<span class="nc" id="L162">      Tarefa.executar(botaoConceder, () -&gt;</span>
+      {
+<span class="nc" id="L164">         List&lt;Usuario&gt; disponiveis = contexto.getCompartilhamentoController().listarDisponiveis(evento.getId());</span>
+<span class="nc" id="L165">         List&lt;Compartilhamento&gt; acessos = contexto.getCompartilhamentoController().listar(evento.getId());</span>
+<span class="nc" id="L166">         return new Dados(disponiveis, acessos);</span>
+      }, dados -&gt;
+      {
+<span class="nc" id="L169">         mostrarDisponiveis(dados.disponiveis);</span>
+<span class="nc" id="L170">         modelo.setLinhas(dados.acessos);</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">         cartoes.show(areaTabela, dados.acessos.isEmpty() ? CARTAO_VAZIO : CARTAO_TABELA);</span>
+<span class="nc" id="L172">         atualizarEstado();</span>
+<span class="nc" id="L173">      });</span>
+<span class="nc" id="L174">   }</span>
+
+   private void mostrarDisponiveis(List&lt;Usuario&gt; disponiveis)
+   {
+<span class="nc" id="L178">      DefaultComboBoxModel&lt;Object&gt; itens = new DefaultComboBoxModel&lt;&gt;();</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">      if (disponiveis.isEmpty())</span>
+<span class="nc" id="L180">         itens.addElement(TEXTO_SEM_DISPONIVEIS);</span>
+      else
+<span class="nc bnc" id="L182" title="All 2 branches missed.">         for (Usuario usuario : disponiveis)</span>
+<span class="nc" id="L183">            itens.addElement(usuario);</span>
+<span class="nc" id="L184">      comboDisponiveis.setModel(itens);</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">      comboDisponiveis.setEnabled(!disponiveis.isEmpty());</span>
+<span class="nc bnc" id="L186" title="All 2 branches missed.">      botaoConceder.setEnabled(!disponiveis.isEmpty());</span>
+<span class="nc" id="L187">   }</span>
+
+   private void atualizarEstado()
+   {
+<span class="nc bnc" id="L191" title="All 2 branches missed.">      botaoRevogar.setEnabled(tabela.getSelectedRow() &gt;= 0);</span>
+<span class="nc" id="L192">   }</span>
+
+   private void conceder()
+   {
+<span class="nc bnc" id="L196" title="All 2 branches missed.">      if (!(comboDisponiveis.getSelectedItem() instanceof Usuario usuario))</span>
+<span class="nc" id="L197">         return;</span>
+<span class="nc" id="L198">      Tarefa.executar(botaoConceder, () -&gt;</span>
+      {
+<span class="nc" id="L200">         contexto.getCompartilhamentoController().compartilhar(evento.getId(), usuario.getId());</span>
+<span class="nc" id="L201">         return null;</span>
+<span class="nc" id="L202">      }, resultado -&gt; recarregar());</span>
+<span class="nc" id="L203">   }</span>
+
+   private void revogar()
+   {
+<span class="nc" id="L207">      int linha = tabela.getSelectedRow();</span>
+<span class="nc bnc" id="L208" title="All 2 branches missed.">      if (linha &lt; 0)</span>
+<span class="nc" id="L209">         return;</span>
+<span class="nc" id="L210">      Compartilhamento acesso = modelo.getLinha(tabela.convertRowIndexToModel(linha));</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">      if (!Mensagens.confirmar(this, &quot;Revogar o acesso de \&quot;&quot; + acesso.getVisualizadorNome()</span>
+         + &quot;\&quot;? O evento deixa de aparecer para essa pessoa imediatamente.&quot;))
+<span class="nc" id="L213">         return;</span>
+<span class="nc" id="L214">      Tarefa.executar(botaoRevogar, () -&gt;</span>
+      {
+<span class="nc" id="L216">         contexto.getCompartilhamentoController().revogar(evento.getId(), acesso.getVisualizadorId());</span>
+<span class="nc" id="L217">         return null;</span>
+<span class="nc" id="L218">      }, resultado -&gt; recarregar());</span>
+<span class="nc" id="L219">   }</span>
+
+   /** Disponíveis e acessos atuais, lidos juntos fora da thread de eventos. */
+   private static class Dados
+   {
+      private List&lt;Usuario&gt; disponiveis;
+      private List&lt;Compartilhamento&gt; acessos;
+
+      private Dados(List&lt;Usuario&gt; disponiveis, List&lt;Compartilhamento&gt; acessos)
+<span class="nc" id="L228">      {</span>
+<span class="nc" id="L229">         this.disponiveis = disponiveis;</span>
+<span class="nc" id="L230">         this.acessos = acessos;</span>
+<span class="nc" id="L231">      }</span>
+   }
+
+   /** Colunas: Nome, Login e Desde (data e hora, ordenável pelo valor real). */
+   private static class ModeloAcessos extends ModeloTabela&lt;Compartilhamento&gt;
+   {
+      private static final long serialVersionUID = 1L;
+
+      private ModeloAcessos()
+      {
+<span class="nc" id="L241">         super(&quot;Nome&quot;, &quot;Login&quot;, &quot;Desde&quot;);</span>
+<span class="nc" id="L242">      }</span>
+
+      @Override
+      protected Object valor(Compartilhamento linha, int coluna)
+      {
+<span class="nc bnc" id="L247" title="All 3 branches missed.">         switch (coluna)</span>
+         {
+            case 0:
+<span class="nc" id="L250">               return linha.getVisualizadorNome();</span>
+            case 1:
+<span class="nc" id="L252">               return linha.getVisualizadorLogin();</span>
+            default:
+<span class="nc" id="L254">               return linha.getCriadoEm();</span>
+         }
+      }
+
+      @Override
+      public Class&lt;?&gt; getColumnClass(int coluna)
+      {
+<span class="nc bnc" id="L261" title="All 2 branches missed.">         return coluna == 2 ? LocalDateTime.class : String.class;</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

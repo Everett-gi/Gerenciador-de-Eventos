@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PainelMeusEventos.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">PainelMeusEventos.java</span></div><h1>PainelMeusEventos.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableRowSorter;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.service.exportacao.Exportador;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.CampoData;
+import br.edu.faeterj.eventos.view.componentes.Formatos;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Tela Meus eventos (Autor): tabela com filtros e ordenação, cadastro, alteração,
+ * exclusão, mídias, compartilhamento, detalhes, exportação e importação.
+ * Só monta componentes e chama os controllers; as regras estão nos services.
+ */
+public class PainelMeusEventos extends JPanel
+{
+   private static final long serialVersionUID = 1L;
+
+   private static final String CARTAO_TABELA = &quot;tabela&quot;;
+   private static final String CARTAO_VAZIO = &quot;vazio&quot;;
+
+   private ContextoAplicacao contexto;
+   private ModeloTabelaEventos modelo;
+   private JTable tabela;
+   private JTextField filtroNome;
+   private CampoData filtroDataInicio;
+   private CampoData filtroDataFim;
+   private JTextField filtroLocal;
+   private JPanel cartoes;
+   private JLabel rotuloContagem;
+   private JLabel rotuloVazio;
+   private JButton botaoEditar;
+   private JButton botaoExcluir;
+   private JButton botaoMidias;
+   private JButton botaoCompartilhar;
+   private JButton botaoDetalhes;
+
+   public PainelMeusEventos(ContextoAplicacao contexto)
+   {
+<span class="nc" id="L78">      super(new BorderLayout(0, 8));</span>
+<span class="nc" id="L79">      this.contexto = contexto;</span>
+<span class="nc" id="L80">      setName(&quot;painelMeusEventos&quot;);</span>
+<span class="nc" id="L81">      setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));</span>
+<span class="nc" id="L82">      add(criarFiltros(), BorderLayout.NORTH);</span>
+<span class="nc" id="L83">      add(criarCentro(), BorderLayout.CENTER);</span>
+<span class="nc" id="L84">      add(criarRodape(), BorderLayout.SOUTH);</span>
+<span class="nc" id="L85">      atualizarBotoes();</span>
+<span class="nc" id="L86">      atualizar();</span>
+<span class="nc" id="L87">   }</span>
+
+   /** Recarrega a lista com os filtros atuais. */
+   public void atualizar()
+   {
+      List&lt;Evento&gt; eventos;
+      try
+      {
+<span class="nc" id="L95">         eventos = contexto.getEventoController().listarMeusEventos(filtroNome.getText(),</span>
+<span class="nc" id="L96">            filtroDataInicio.getTextoData(), filtroDataFim.getTextoData(), filtroLocal.getText());</span>
+      }
+<span class="nc" id="L98">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L100">         Mensagens.erro(this, e);</span>
+<span class="nc" id="L101">         return;</span>
+<span class="nc" id="L102">      }</span>
+<span class="nc" id="L103">      List&lt;Integer&gt; selecionados = idsSelecionados();</span>
+<span class="nc" id="L104">      modelo.setLinhas(eventos);</span>
+<span class="nc" id="L105">      reselecionar(selecionados);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">      rotuloContagem.setText(eventos.size() == 1 ? &quot;1 evento&quot; : eventos.size() + &quot; eventos&quot;);</span>
+<span class="nc bnc" id="L107" title="All 4 branches missed.">      boolean filtrando = !filtroNome.getText().isBlank() || !filtroLocal.getText().isBlank()</span>
+<span class="nc bnc" id="L108" title="All 4 branches missed.">         || !filtroDataInicio.getTextoData().isEmpty() || !filtroDataFim.getTextoData().isEmpty();</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">      rotuloVazio.setText(filtrando</span>
+<span class="nc" id="L110">         ? &quot;Nenhum evento encontrado com esses filtros.&quot;</span>
+<span class="nc" id="L111">         : &quot;Nenhum evento encontrado. Clique em Novo evento para começar.&quot;);</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">      ((CardLayout) cartoes.getLayout()).show(cartoes, eventos.isEmpty() ? CARTAO_VAZIO : CARTAO_TABELA);</span>
+<span class="nc" id="L113">      atualizarBotoes();</span>
+<span class="nc" id="L114">   }</span>
+
+   // ---------- montagem ----------
+
+   private JPanel criarFiltros()
+   {
+<span class="nc" id="L120">      filtroNome = new JTextField(14);</span>
+<span class="nc" id="L121">      filtroNome.setName(&quot;filtroNomeEvento&quot;);</span>
+<span class="nc" id="L122">      filtroDataInicio = new CampoData();</span>
+<span class="nc" id="L123">      filtroDataInicio.setName(&quot;filtroDataInicio&quot;);</span>
+<span class="nc" id="L124">      filtroDataFim = new CampoData();</span>
+<span class="nc" id="L125">      filtroDataFim.setName(&quot;filtroDataFim&quot;);</span>
+<span class="nc" id="L126">      filtroLocal = new JTextField(14);</span>
+<span class="nc" id="L127">      filtroLocal.setName(&quot;filtroLocalEvento&quot;);</span>
+<span class="nc" id="L128">      JTextField campos[] = { filtroNome, filtroDataInicio, filtroDataFim, filtroLocal };</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">      for (JTextField campo : campos)</span>
+<span class="nc" id="L130">         campo.addActionListener(evento -&gt; atualizar());</span>
+
+<span class="nc" id="L132">      JButton buscar = Botoes.primario(&quot;Buscar&quot;, Icones.BUSCAR, &quot;botaoBuscar&quot;);</span>
+<span class="nc" id="L133">      buscar.addActionListener(evento -&gt; atualizar());</span>
+<span class="nc" id="L134">      JButton limpar = Botoes.criar(&quot;Limpar filtros&quot;, Icones.LIMPAR, &quot;botaoLimparFiltros&quot;);</span>
+<span class="nc" id="L135">      limpar.addActionListener(evento -&gt;</span>
+      {
+<span class="nc" id="L137">         filtroNome.setText(&quot;&quot;);</span>
+<span class="nc" id="L138">         filtroLocal.setText(&quot;&quot;);</span>
+<span class="nc" id="L139">         filtroDataInicio.limpar();</span>
+<span class="nc" id="L140">         filtroDataFim.limpar();</span>
+<span class="nc" id="L141">         atualizar();</span>
+<span class="nc" id="L142">      });</span>
+
+<span class="nc" id="L144">      JPanel linha = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));</span>
+<span class="nc" id="L145">      linha.setOpaque(false);</span>
+<span class="nc" id="L146">      linha.add(rotulo(&quot;Nome:&quot;, filtroNome, 'N'));</span>
+<span class="nc" id="L147">      linha.add(filtroNome);</span>
+<span class="nc" id="L148">      linha.add(rotulo(&quot;De:&quot;, filtroDataInicio, 'D'));</span>
+<span class="nc" id="L149">      linha.add(filtroDataInicio);</span>
+<span class="nc" id="L150">      linha.add(rotulo(&quot;Até:&quot;, filtroDataFim, 'A'));</span>
+<span class="nc" id="L151">      linha.add(filtroDataFim);</span>
+<span class="nc" id="L152">      linha.add(rotulo(&quot;Local:&quot;, filtroLocal, 'L'));</span>
+<span class="nc" id="L153">      linha.add(filtroLocal);</span>
+<span class="nc" id="L154">      linha.add(buscar);</span>
+<span class="nc" id="L155">      linha.add(limpar);</span>
+
+<span class="nc" id="L157">      JPanel painel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L158">      painel.setBorder(BorderFactory.createTitledBorder(&quot;Filtros&quot;));</span>
+<span class="nc" id="L159">      painel.add(linha, BorderLayout.CENTER);</span>
+<span class="nc" id="L160">      return painel;</span>
+   }
+
+   private static JLabel rotulo(String texto, Component campo, char mnemonico)
+   {
+<span class="nc" id="L165">      JLabel rotulo = new JLabel(texto);</span>
+<span class="nc" id="L166">      rotulo.setLabelFor(campo);</span>
+<span class="nc" id="L167">      rotulo.setDisplayedMnemonic(mnemonico);</span>
+<span class="nc" id="L168">      return rotulo;</span>
+   }
+
+   private JPanel criarCentro()
+   {
+<span class="nc" id="L173">      modelo = new ModeloTabelaEventos();</span>
+<span class="nc" id="L174">      tabela = new JTable(modelo);</span>
+<span class="nc" id="L175">      tabela.setName(&quot;tabelaEventos&quot;);</span>
+<span class="nc" id="L176">      tabela.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);</span>
+<span class="nc" id="L177">      tabela.setRowHeight(28);</span>
+<span class="nc" id="L178">      tabela.setFillsViewportHeight(true);</span>
+<span class="nc" id="L179">      tabela.setShowHorizontalLines(true);</span>
+<span class="nc" id="L180">      tabela.setShowVerticalLines(false);</span>
+
+<span class="nc" id="L182">      TableRowSorter&lt;ModeloTabelaEventos&gt; ordenador = new TableRowSorter&lt;&gt;(modelo);</span>
+<span class="nc" id="L183">      ordenador.setSortKeys(List.of(new RowSorter.SortKey(ModeloTabelaEventos.COLUNA_DATA, SortOrder.ASCENDING)));</span>
+<span class="nc" id="L184">      tabela.setRowSorter(ordenador);</span>
+
+<span class="nc" id="L186">      tabela.setDefaultRenderer(LocalDate.class, new DefaultTableCellRenderer()</span>
+<span class="nc" id="L187">      {</span>
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         protected void setValue(Object valor)
+         {
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            setText(valor instanceof LocalDate data ? Formatos.data(data) : &quot;&quot;);</span>
+<span class="nc" id="L194">         }</span>
+      });
+<span class="nc" id="L196">      tabela.getColumnModel().getColumn(ModeloTabelaEventos.COLUNA_NOME).setPreferredWidth(240);</span>
+<span class="nc" id="L197">      tabela.getColumnModel().getColumn(ModeloTabelaEventos.COLUNA_DATA).setPreferredWidth(100);</span>
+<span class="nc" id="L198">      tabela.getColumnModel().getColumn(ModeloTabelaEventos.COLUNA_LOCAL).setPreferredWidth(200);</span>
+<span class="nc" id="L199">      tabela.getColumnModel().getColumn(ModeloTabelaEventos.COLUNA_DESCRICAO).setPreferredWidth(380);</span>
+
+<span class="nc" id="L201">      tabela.getSelectionModel().addListSelectionListener(evento -&gt;</span>
+      {
+<span class="nc bnc" id="L203" title="All 2 branches missed.">         if (!evento.getValueIsAdjusting())</span>
+<span class="nc" id="L204">            atualizarBotoes();</span>
+<span class="nc" id="L205">      });</span>
+<span class="nc" id="L206">      tabela.addMouseListener(new MouseAdapter()</span>
+<span class="nc" id="L207">      {</span>
+         @Override
+         public void mouseClicked(MouseEvent evento)
+         {
+<span class="nc bnc" id="L211" title="All 4 branches missed.">            if (SwingUtilities.isLeftMouseButton(evento) &amp;&amp; evento.getClickCount() == 2</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">               &amp;&amp; tabela.rowAtPoint(evento.getPoint()) &gt;= 0)</span>
+<span class="nc" id="L213">               detalhes();</span>
+<span class="nc" id="L214">         }</span>
+      });
+
+<span class="nc" id="L217">      rotuloVazio = new JLabel(&quot;&quot;, SwingConstants.CENTER);</span>
+<span class="nc" id="L218">      rotuloVazio.setName(&quot;rotuloListaVazia&quot;);</span>
+<span class="nc" id="L219">      rotuloVazio.setFont(Tema.fonte(Font.PLAIN, 14f));</span>
+<span class="nc" id="L220">      rotuloVazio.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L221">      rotuloVazio.setIcon(Icones.criar(Icones.EVENTOS, 40, Tema.COR_TEXTO_SECUNDARIO));</span>
+<span class="nc" id="L222">      rotuloVazio.setVerticalTextPosition(SwingConstants.BOTTOM);</span>
+<span class="nc" id="L223">      rotuloVazio.setHorizontalTextPosition(SwingConstants.CENTER);</span>
+<span class="nc" id="L224">      rotuloVazio.setIconTextGap(10);</span>
+
+<span class="nc" id="L226">      cartoes = new JPanel(new CardLayout());</span>
+<span class="nc" id="L227">      cartoes.add(new JScrollPane(tabela), CARTAO_TABELA);</span>
+<span class="nc" id="L228">      cartoes.add(rotuloVazio, CARTAO_VAZIO);</span>
+<span class="nc" id="L229">      return cartoes;</span>
+   }
+
+   private JPanel criarRodape()
+   {
+<span class="nc" id="L234">      rotuloContagem = new JLabel(&quot;0 eventos&quot;);</span>
+<span class="nc" id="L235">      rotuloContagem.setName(&quot;rotuloContagemEventos&quot;);</span>
+<span class="nc" id="L236">      rotuloContagem.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+
+<span class="nc" id="L238">      JButton novo = Botoes.primario(&quot;Novo evento&quot;, Icones.NOVO, &quot;botaoNovoEvento&quot;);</span>
+<span class="nc" id="L239">      novo.addActionListener(evento -&gt; novoEvento());</span>
+<span class="nc" id="L240">      botaoEditar = Botoes.criar(&quot;Editar&quot;, Icones.EDITAR, &quot;botaoEditarEvento&quot;);</span>
+<span class="nc" id="L241">      botaoEditar.addActionListener(evento -&gt; editar());</span>
+<span class="nc" id="L242">      botaoExcluir = Botoes.perigo(&quot;Excluir&quot;, Icones.EXCLUIR, &quot;botaoExcluirEvento&quot;);</span>
+<span class="nc" id="L243">      botaoExcluir.addActionListener(evento -&gt; excluir());</span>
+<span class="nc" id="L244">      botaoMidias = Botoes.criar(&quot;Mídias&quot;, Icones.MIDIAS, &quot;botaoMidias&quot;);</span>
+<span class="nc" id="L245">      botaoMidias.addActionListener(evento -&gt; midias());</span>
+<span class="nc" id="L246">      botaoCompartilhar = Botoes.criar(&quot;Compartilhar&quot;, Icones.COMPARTILHAR, &quot;botaoCompartilhar&quot;);</span>
+<span class="nc" id="L247">      botaoCompartilhar.addActionListener(evento -&gt; compartilhar());</span>
+<span class="nc" id="L248">      botaoDetalhes = Botoes.criar(&quot;Detalhes&quot;, Icones.DETALHES, &quot;botaoDetalhes&quot;);</span>
+<span class="nc" id="L249">      botaoDetalhes.addActionListener(evento -&gt; detalhes());</span>
+<span class="nc" id="L250">      JButton exportar = Botoes.criar(&quot;Exportar&quot;, Icones.EXPORTAR, &quot;botaoExportar&quot;);</span>
+<span class="nc" id="L251">      exportar.addActionListener(evento -&gt; exportar(exportar));</span>
+<span class="nc" id="L252">      JButton importar = Botoes.criar(&quot;Importar&quot;, Icones.IMPORTAR, &quot;botaoImportar&quot;);</span>
+<span class="nc" id="L253">      importar.addActionListener(evento -&gt; importar(importar));</span>
+
+<span class="nc" id="L255">      JPanel acoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));</span>
+<span class="nc" id="L256">      acoes.setOpaque(false);</span>
+<span class="nc" id="L257">      acoes.add(novo);</span>
+<span class="nc" id="L258">      acoes.add(botaoEditar);</span>
+<span class="nc" id="L259">      acoes.add(botaoExcluir);</span>
+<span class="nc" id="L260">      acoes.add(botaoMidias);</span>
+<span class="nc" id="L261">      acoes.add(botaoCompartilhar);</span>
+<span class="nc" id="L262">      acoes.add(botaoDetalhes);</span>
+
+<span class="nc" id="L264">      JPanel arquivos = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));</span>
+<span class="nc" id="L265">      arquivos.setOpaque(false);</span>
+<span class="nc" id="L266">      arquivos.add(exportar);</span>
+<span class="nc" id="L267">      arquivos.add(importar);</span>
+
+<span class="nc" id="L269">      JPanel botoes = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L270">      botoes.setOpaque(false);</span>
+<span class="nc" id="L271">      botoes.add(acoes, BorderLayout.WEST);</span>
+<span class="nc" id="L272">      botoes.add(arquivos, BorderLayout.EAST);</span>
+
+<span class="nc" id="L274">      JPanel rodape = new JPanel(new BorderLayout(0, 6));</span>
+<span class="nc" id="L275">      rodape.setOpaque(false);</span>
+<span class="nc" id="L276">      rodape.add(rotuloContagem, BorderLayout.NORTH);</span>
+<span class="nc" id="L277">      rodape.add(botoes, BorderLayout.CENTER);</span>
+<span class="nc" id="L278">      return rodape;</span>
+   }
+
+   // ---------- seleção ----------
+
+   private void atualizarBotoes()
+   {
+<span class="nc bnc" id="L285" title="All 2 branches missed.">      boolean umaLinha = tabela.getSelectedRowCount() == 1;</span>
+<span class="nc" id="L286">      botaoEditar.setEnabled(umaLinha);</span>
+<span class="nc" id="L287">      botaoExcluir.setEnabled(umaLinha);</span>
+<span class="nc" id="L288">      botaoMidias.setEnabled(umaLinha);</span>
+<span class="nc" id="L289">      botaoCompartilhar.setEnabled(umaLinha);</span>
+<span class="nc" id="L290">      botaoDetalhes.setEnabled(umaLinha);</span>
+<span class="nc" id="L291">   }</span>
+
+   /** Evento da única linha selecionada, ou null se não houver exatamente uma. */
+   private Evento getSelecionado()
+   {
+<span class="nc bnc" id="L296" title="All 2 branches missed.">      if (tabela.getSelectedRowCount() != 1)</span>
+<span class="nc" id="L297">         return null;</span>
+<span class="nc" id="L298">      return modelo.getLinha(tabela.convertRowIndexToModel(tabela.getSelectedRow()));</span>
+   }
+
+   private List&lt;Integer&gt; idsSelecionados()
+   {
+<span class="nc" id="L303">      List&lt;Integer&gt; ids = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">      for (int linha : tabela.getSelectedRows())</span>
+<span class="nc" id="L305">         ids.add(modelo.getLinha(tabela.convertRowIndexToModel(linha)).getId());</span>
+<span class="nc" id="L306">      return ids;</span>
+   }
+
+   private void reselecionar(List&lt;Integer&gt; ids)
+   {
+<span class="nc" id="L311">      tabela.clearSelection();</span>
+<span class="nc bnc" id="L312" title="All 2 branches missed.">      for (int i = 0; i &lt; tabela.getRowCount(); i++)</span>
+      {
+<span class="nc" id="L314">         int id = modelo.getLinha(tabela.convertRowIndexToModel(i)).getId();</span>
+<span class="nc bnc" id="L315" title="All 2 branches missed.">         if (ids.contains(id))</span>
+<span class="nc" id="L316">            tabela.addRowSelectionInterval(i, i);</span>
+      }
+<span class="nc" id="L318">   }</span>
+
+   private Window janela()
+   {
+<span class="nc" id="L322">      return SwingUtilities.getWindowAncestor(this);</span>
+   }
+
+   // ---------- ações do evento ----------
+
+   private void novoEvento()
+   {
+<span class="nc" id="L329">      DialogoEvento dialogo = new DialogoEvento(janela(), contexto, null);</span>
+<span class="nc" id="L330">      dialogo.setVisible(true);</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">      if (dialogo.isSalvo())</span>
+<span class="nc" id="L332">         atualizar();</span>
+<span class="nc" id="L333">   }</span>
+
+   private void editar()
+   {
+<span class="nc" id="L337">      Evento selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L338" title="All 2 branches missed.">      if (selecionado == null)</span>
+<span class="nc" id="L339">         return;</span>
+      Evento atual;
+      try
+      {
+<span class="nc" id="L343">         atual = contexto.getEventoController().buscarParaAlteracao(selecionado.getId());</span>
+      }
+<span class="nc" id="L345">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L347">         Mensagens.erro(this, e);</span>
+<span class="nc" id="L348">         atualizar();</span>
+<span class="nc" id="L349">         return;</span>
+<span class="nc" id="L350">      }</span>
+<span class="nc" id="L351">      DialogoEvento dialogo = new DialogoEvento(janela(), contexto, atual);</span>
+<span class="nc" id="L352">      dialogo.setVisible(true);</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">      if (dialogo.isSalvo())</span>
+<span class="nc" id="L354">         atualizar();</span>
+<span class="nc" id="L355">   }</span>
+
+   private void excluir()
+   {
+<span class="nc" id="L359">      Evento selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L360" title="All 2 branches missed.">      if (selecionado == null)</span>
+<span class="nc" id="L361">         return;</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">      if (!Mensagens.confirmar(this, &quot;Excluir o evento \&quot;&quot; + selecionado.getNome()</span>
+         + &quot;\&quot;? As mídias e os compartilhamentos dele também serão apagados.&quot;))
+<span class="nc" id="L364">         return;</span>
+      try
+      {
+<span class="nc" id="L367">         contexto.getEventoController().excluir(selecionado.getId());</span>
+      }
+<span class="nc" id="L369">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L371">         Mensagens.erro(this, e);</span>
+<span class="nc" id="L372">      }</span>
+<span class="nc" id="L373">      atualizar();</span>
+<span class="nc" id="L374">   }</span>
+
+   private void midias()
+   {
+<span class="nc" id="L378">      Evento selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L379" title="All 2 branches missed.">      if (selecionado == null)</span>
+<span class="nc" id="L380">         return;</span>
+<span class="nc" id="L381">      new DialogoMidias(janela(), contexto, selecionado).setVisible(true);</span>
+<span class="nc" id="L382">      atualizar();</span>
+<span class="nc" id="L383">   }</span>
+
+   private void compartilhar()
+   {
+<span class="nc" id="L387">      Evento selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L388" title="All 2 branches missed.">      if (selecionado == null)</span>
+<span class="nc" id="L389">         return;</span>
+<span class="nc" id="L390">      new DialogoCompartilhamento(janela(), contexto, selecionado).setVisible(true);</span>
+<span class="nc" id="L391">      atualizar();</span>
+<span class="nc" id="L392">   }</span>
+
+   private void detalhes()
+   {
+<span class="nc" id="L396">      Evento selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">      if (selecionado == null)</span>
+<span class="nc" id="L398">         return;</span>
+<span class="nc" id="L399">      new DialogoDetalhesEvento(janela(), contexto, selecionado.getId()).setVisible(true);</span>
+<span class="nc" id="L400">      atualizar();</span>
+<span class="nc" id="L401">   }</span>
+
+   // ---------- exportar e importar ----------
+
+   private void exportar(JButton origem)
+   {
+<span class="nc" id="L407">      List&lt;Exportador&gt; formatos = contexto.getExportacaoController().getFormatos();</span>
+<span class="nc" id="L408">      JFileChooser seletor = new JFileChooser();</span>
+<span class="nc" id="L409">      seletor.setDialogTitle(&quot;Exportar eventos&quot;);</span>
+<span class="nc" id="L410">      seletor.setAcceptAllFileFilterUsed(false);</span>
+<span class="nc" id="L411">      FileNameExtensionFilter filtros[] = filtrosDosFormatos(formatos);</span>
+<span class="nc bnc" id="L412" title="All 2 branches missed.">      for (FileNameExtensionFilter filtro : filtros)</span>
+<span class="nc" id="L413">         seletor.addChoosableFileFilter(filtro);</span>
+<span class="nc" id="L414">      seletor.setFileFilter(filtros[0]);</span>
+<span class="nc" id="L415">      seletor.setSelectedFile(new File(&quot;meus-eventos.&quot; + formatos.get(0).getExtensao()));</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">      if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)</span>
+<span class="nc" id="L417">         return;</span>
+
+<span class="nc" id="L419">      Path destino = comExtensao(seletor.getSelectedFile().toPath(), seletor.getFileFilter(), formatos);</span>
+<span class="nc bnc" id="L420" title="All 4 branches missed.">      if (Files.exists(destino) &amp;&amp; !Mensagens.confirmar(this,</span>
+<span class="nc" id="L421">         &quot;O arquivo \&quot;&quot; + destino.getFileName() + &quot;\&quot; já existe. Deseja substituí-lo?&quot;))</span>
+<span class="nc" id="L422">         return;</span>
+
+<span class="nc" id="L424">      List&lt;Integer&gt; ids = idsSelecionados();</span>
+<span class="nc" id="L425">      Tarefa.executar(origem, () -&gt;</span>
+      {
+<span class="nc" id="L427">         contexto.getExportacaoController().exportar(ids, destino);</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">         return ids.isEmpty() ? contexto.getEventoController().listarMeusEventos(&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;).size() : ids.size();</span>
+      }, quantidade -&gt;
+      {
+<span class="nc bnc" id="L431" title="All 2 branches missed.">         String escopo = ids.isEmpty() ? &quot; Nenhum evento estava selecionado, então todos foram exportados.&quot; : &quot;&quot;;</span>
+<span class="nc" id="L432">         Mensagens.info(this, &quot;Exportação concluída: &quot; + quantidade + &quot; evento(s) em &quot; + destino + &quot;.&quot; + escopo);</span>
+<span class="nc" id="L433">      });</span>
+<span class="nc" id="L434">   }</span>
+
+   private void importar(JButton origem)
+   {
+<span class="nc" id="L438">      List&lt;Exportador&gt; formatos = contexto.getExportacaoController().getFormatos();</span>
+<span class="nc" id="L439">      JFileChooser seletor = new JFileChooser();</span>
+<span class="nc" id="L440">      seletor.setDialogTitle(&quot;Importar eventos&quot;);</span>
+<span class="nc" id="L441">      seletor.setAcceptAllFileFilterUsed(false);</span>
+<span class="nc" id="L442">      FileNameExtensionFilter filtros[] = filtrosDosFormatos(formatos);</span>
+<span class="nc" id="L443">      String extensoes[] = new String[formatos.size()];</span>
+<span class="nc bnc" id="L444" title="All 2 branches missed.">      for (int i = 0; i &lt; extensoes.length; i++)</span>
+<span class="nc" id="L445">         extensoes[i] = formatos.get(i).getExtensao();</span>
+<span class="nc" id="L446">      FileNameExtensionFilter todos = new FileNameExtensionFilter(&quot;Todos os formatos suportados&quot;, extensoes);</span>
+<span class="nc" id="L447">      seletor.addChoosableFileFilter(todos);</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">      for (FileNameExtensionFilter filtro : filtros)</span>
+<span class="nc" id="L449">         seletor.addChoosableFileFilter(filtro);</span>
+<span class="nc" id="L450">      seletor.setFileFilter(todos);</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">      if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION)</span>
+<span class="nc" id="L452">         return;</span>
+
+<span class="nc" id="L454">      Path arquivo = seletor.getSelectedFile().toPath();</span>
+<span class="nc" id="L455">      Tarefa.executar(origem, () -&gt; contexto.getExportacaoController().importar(arquivo), relatorio -&gt;</span>
+      {
+<span class="nc" id="L457">         Mensagens.info(this, relatorio.resumo());</span>
+<span class="nc" id="L458">         atualizar();</span>
+<span class="nc" id="L459">      });</span>
+<span class="nc" id="L460">   }</span>
+
+   private static FileNameExtensionFilter[] filtrosDosFormatos(List&lt;Exportador&gt; formatos)
+   {
+<span class="nc" id="L464">      FileNameExtensionFilter filtros[] = new FileNameExtensionFilter[formatos.size()];</span>
+<span class="nc bnc" id="L465" title="All 2 branches missed.">      for (int i = 0; i &lt; filtros.length; i++)</span>
+      {
+<span class="nc" id="L467">         Exportador formato = formatos.get(i);</span>
+<span class="nc" id="L468">         filtros[i] = new FileNameExtensionFilter(formato.getDescricao() + &quot; (*.&quot; + formato.getExtensao() + &quot;)&quot;,</span>
+<span class="nc" id="L469">            formato.getExtensao());</span>
+      }
+<span class="nc" id="L471">      return filtros;</span>
+   }
+
+   /** Acrescenta a extensão do filtro escolhido se o nome não termina em nenhum formato conhecido. */
+   private static Path comExtensao(Path arquivo, FileFilter filtro, List&lt;Exportador&gt; formatos)
+   {
+<span class="nc" id="L477">      Path nomeArquivo = arquivo.getFileName();</span>
+<span class="nc bnc" id="L478" title="All 2 branches missed.">      String nome = nomeArquivo == null ? &quot;&quot; : nomeArquivo.toString().toLowerCase(Locale.ROOT);</span>
+<span class="nc bnc" id="L479" title="All 2 branches missed.">      for (Exportador formato : formatos)</span>
+      {
+<span class="nc bnc" id="L481" title="All 2 branches missed.">         if (nome.endsWith(&quot;.&quot; + formato.getExtensao()))</span>
+<span class="nc" id="L482">            return arquivo;</span>
+<span class="nc" id="L483">      }</span>
+<span class="nc" id="L484">      String extensao = formatos.get(0).getExtensao();</span>
+<span class="nc bnc" id="L485" title="All 2 branches missed.">      if (filtro instanceof FileNameExtensionFilter escolhido)</span>
+<span class="nc" id="L486">         extensao = escolhido.getExtensions()[0];</span>
+<span class="nc" id="L487">      return arquivo.resolveSibling(arquivo.getFileName() + &quot;.&quot; + extensao);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

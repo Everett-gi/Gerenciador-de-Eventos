@@ -14,16 +14,19 @@ import com.formdev.flatlaf.FlatClientProperties;
  */
 public final class Botoes
 {
+   /** Propriedade que marca o botão de ação principal da tela. */
+   private static final String PRIMARIO = &quot;eventos.botaoPrimario&quot;;
+
    private Botoes()
    {
    }
 
    public static JButton criar(String texto, Ikon icone, String nome)
    {
-<span class="fc" id="L23">      JButton botao = new JButton(texto, Icones.criar(icone));</span>
-<span class="fc" id="L24">      botao.setName(nome);</span>
-<span class="fc" id="L25">      botao.setIconTextGap(6);</span>
-<span class="fc" id="L26">      return botao;</span>
+<span class="fc" id="L26">      JButton botao = new JButton(texto, Icones.criar(icone));</span>
+<span class="fc" id="L27">      botao.setName(nome);</span>
+<span class="fc" id="L28">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L29">      return botao;</span>
    }
 
    /**
@@ -32,22 +35,29 @@ public final class Botoes
     */
    public static JButton primario(String texto, Ikon icone, String nome)
    {
-<span class="fc" id="L35">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Color.WHITE));</span>
-<span class="fc" id="L36">      botao.setName(nome);</span>
-<span class="fc" id="L37">      botao.setIconTextGap(6);</span>
-<span class="fc" id="L38">      botao.putClientProperty(FlatClientProperties.STYLE,</span>
+<span class="fc" id="L38">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Color.WHITE));</span>
+<span class="fc" id="L39">      botao.setName(nome);</span>
+<span class="fc" id="L40">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L41">      botao.putClientProperty(FlatClientProperties.STYLE,</span>
          &quot;background: #4F46E5; foreground: #FFFFFF; hoverBackground: #4338CA; pressedBackground: #3730A3; borderWidth: 0; font: bold&quot;);
-<span class="fc" id="L40">      return botao;</span>
+<span class="fc" id="L43">      botao.putClientProperty(PRIMARIO, Boolean.TRUE);</span>
+<span class="fc" id="L44">      return botao;</span>
+   }
+
+   /** true se o botão foi criado por {@link #primario}. */
+   public static boolean ehPrimario(JButton botao)
+   {
+<span class="fc" id="L50">      return Boolean.TRUE.equals(botao.getClientProperty(PRIMARIO));</span>
    }
 
    /** Botão de ação destrutiva (excluir, revogar). */
    public static JButton perigo(String texto, Ikon icone, String nome)
    {
-<span class="fc" id="L46">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Tema.COR_PERIGO));</span>
-<span class="fc" id="L47">      botao.setName(nome);</span>
-<span class="fc" id="L48">      botao.setIconTextGap(6);</span>
-<span class="fc" id="L49">      botao.putClientProperty(FlatClientProperties.STYLE, &quot;foreground: #B91C1C&quot;);</span>
-<span class="fc" id="L50">      return botao;</span>
+<span class="fc" id="L56">      JButton botao = new JButton(texto, Icones.criar(icone, Icones.TAMANHO_PADRAO, Tema.COR_PERIGO));</span>
+<span class="fc" id="L57">      botao.setName(nome);</span>
+<span class="fc" id="L58">      botao.setIconTextGap(6);</span>
+<span class="fc" id="L59">      botao.putClientProperty(FlatClientProperties.STYLE, &quot;foreground: #B91C1C&quot;);</span>
+<span class="fc" id="L60">      return botao;</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

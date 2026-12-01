@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Tarefa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Tarefa.java</span></div><h1>Tarefa.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Window;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
+/**
+ * Executa uma operação demorada (login com PBKDF2, mídias, vídeo, exportação,
+ * importação) fora da thread de eventos do Swing, com cursor de espera e o
+ * componente de origem desabilitado (evita clique duplo).
+ */
+public final class Tarefa
+{
+<span class="fc" id="L21">   private static final AtomicInteger EM_ANDAMENTO = new AtomicInteger();</span>
+
+   private Tarefa()
+   {
+   }
+
+   /** Quantidade de tarefas em execução (usado pelos testes de interface para esperar). */
+   public static int emAndamento()
+   {
+<span class="fc" id="L30">      return EM_ANDAMENTO.get();</span>
+   }
+
+   /** Erros são mostrados por Mensagens.erro. */
+   public static &lt;T&gt; void executar(Component origem, Callable&lt;T&gt; trabalho, Consumer&lt;T&gt; aoConcluir)
+   {
+<span class="fc" id="L36">      Window janela = janelaDe(origem);</span>
+<span class="pc" id="L37">      executarComErro(origem, trabalho, aoConcluir, erro -&gt; Mensagens.erro(janela, erro));</span>
+<span class="fc" id="L38">   }</span>
+
+   /** Erros (já desembrulhados) vão para aoFalhar, na thread de eventos. */
+   public static &lt;T&gt; void executarComErro(Component origem, Callable&lt;T&gt; trabalho, Consumer&lt;T&gt; aoConcluir,
+                                          Consumer&lt;Throwable&gt; aoFalhar)
+   {
+<span class="fc" id="L44">      Window janela = janelaDe(origem);</span>
+<span class="pc bpc" id="L45" title="5 of 6 branches missed.">      boolean desabilitar = origem != null &amp;&amp; !(origem instanceof Window) &amp;&amp; origem.isEnabled();</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">      if (desabilitar)</span>
+<span class="nc" id="L47">         origem.setEnabled(false);</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">      Cursor anterior = janela != null ? janela.getCursor() : null;</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">      if (janela != null)</span>
+<span class="nc" id="L50">         janela.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));</span>
+<span class="fc" id="L51">      EM_ANDAMENTO.incrementAndGet();</span>
+
+<span class="fc" id="L53">      new SwingWorker&lt;T, Void&gt;()</span>
+<span class="fc" id="L54">      {</span>
+         @Override
+         protected T doInBackground() throws Exception
+         {
+<span class="fc" id="L58">            return trabalho.call();</span>
+         }
+
+         @Override
+         protected void done()
+         {
+            // o trabalho em segundo plano acabou: libera a tela antes dos callbacks,
+            // que podem abrir diálogos modais (resumo, erro)
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">            if (desabilitar)</span>
+<span class="nc" id="L67">               origem.setEnabled(true);</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">            if (janela != null)</span>
+<span class="nc" id="L69">               janela.setCursor(anterior);</span>
+<span class="fc" id="L70">            EM_ANDAMENTO.decrementAndGet();</span>
+            try
+            {
+<span class="fc" id="L73">               T resultado = get();</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">               if (aoConcluir != null)</span>
+<span class="fc" id="L75">                  aoConcluir.accept(resultado);</span>
+            }
+<span class="nc" id="L77">            catch (ExecutionException e)</span>
+            {
+<span class="nc bnc" id="L79" title="All 2 branches missed.">               aoFalhar.accept(e.getCause() != null ? e.getCause() : e);</span>
+            }
+<span class="nc" id="L81">            catch (InterruptedException e)</span>
+            {
+<span class="nc" id="L83">               Thread.currentThread().interrupt();</span>
+            }
+<span class="nc" id="L85">            catch (RuntimeException e)</span>
+            {
+<span class="nc" id="L87">               aoFalhar.accept(e);</span>
+<span class="pc" id="L88">            }</span>
+<span class="fc" id="L89">         }</span>
+<span class="fc" id="L90">      }.execute();</span>
+<span class="fc" id="L91">   }</span>
+
+   private static Window janelaDe(Component origem)
+   {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">      if (origem instanceof Window propria)</span>
+<span class="nc" id="L96">         return propria;</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">      return origem == null ? null : SwingUtilities.getWindowAncestor(origem);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

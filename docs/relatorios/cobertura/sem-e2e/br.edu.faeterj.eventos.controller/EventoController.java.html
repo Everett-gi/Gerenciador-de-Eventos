@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventoController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.controller</a> &gt; <span class="el_source">EventoController.java</span></div><h1>EventoController.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.controller;
+
+import java.util.List;
+
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.FiltroEvento;
+import br.edu.faeterj.eventos.security.Sessao;
+import br.edu.faeterj.eventos.service.EventoService;
+
+/**
+ * Ações das telas de eventos. Converte os campos de filtro digitados (datas em
+ * dd/mm/aaaa) e chama o service com o usuário da sessão.
+ */
+public class EventoController
+{
+   private EventoService servico;
+   private Sessao sessao;
+
+   public EventoController(EventoService servico, Sessao sessao)
+<span class="fc" id="L20">   {</span>
+<span class="fc" id="L21">      this.servico = servico;</span>
+<span class="fc" id="L22">      this.sessao = sessao;</span>
+<span class="fc" id="L23">   }</span>
+
+   public List&lt;Evento&gt; listarMeusEventos(String nome, String dataInicio, String dataFim, String local)
+   {
+<span class="fc" id="L27">      FiltroEvento filtro = new FiltroEvento(nome, EventoService.converterDataOpcional(dataInicio),</span>
+<span class="fc" id="L28">         EventoService.converterDataOpcional(dataFim), local, null);</span>
+<span class="fc" id="L29">      return servico.listarDoAutor(sessao.getUsuario(), filtro);</span>
+   }
+
+   public List&lt;Evento&gt; listarCompartilhados(String nome, String dataInicio, String dataFim, String local, String autor)
+   {
+<span class="fc" id="L34">      FiltroEvento filtro = new FiltroEvento(nome, EventoService.converterDataOpcional(dataInicio),</span>
+<span class="fc" id="L35">         EventoService.converterDataOpcional(dataFim), local, autor);</span>
+<span class="fc" id="L36">      return servico.listarCompartilhados(sessao.getUsuario(), filtro);</span>
+   }
+
+   public Evento criar(String nome, String data, String local, String descricao)
+   {
+<span class="fc" id="L41">      return servico.criar(sessao.getUsuario(), nome, data, local, descricao);</span>
+   }
+
+   public Evento atualizar(int id, String nome, String data, String local, String descricao)
+   {
+<span class="nc" id="L46">      return servico.atualizar(sessao.getUsuario(), id, nome, data, local, descricao);</span>
+   }
+
+   public void excluir(int id)
+   {
+<span class="nc" id="L51">      servico.excluir(sessao.getUsuario(), id);</span>
+<span class="nc" id="L52">   }</span>
+
+   public Evento buscarParaVisualizacao(int id)
+   {
+<span class="fc" id="L56">      return servico.buscarParaVisualizacao(sessao.getUsuario(), id);</span>
+   }
+
+   public Evento buscarParaAlteracao(int id)
+   {
+<span class="nc" id="L61">      return servico.buscarParaAlteracao(sessao.getUsuario(), id);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

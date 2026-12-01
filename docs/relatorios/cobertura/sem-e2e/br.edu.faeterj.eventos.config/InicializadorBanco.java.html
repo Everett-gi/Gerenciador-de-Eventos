@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InicializadorBanco.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.config</a> &gt; <span class="el_source">InicializadorBanco.java</span></div><h1>InicializadorBanco.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.config;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+import br.edu.faeterj.eventos.exception.PersistenciaException;
+
+/**
+ * Cria as tabelas executando o script db/schema.sql (idempotente) e informa
+ * se o banco ainda não tem usuários, para carregar os dados de demonstração.
+ */
+public class InicializadorBanco
+{
+   private static final String SCRIPT = &quot;/db/schema.sql&quot;;
+
+   private Conexao conexao;
+
+   public InicializadorBanco(Conexao conexao)
+<span class="fc" id="L27">   {</span>
+<span class="fc" id="L28">      this.conexao = conexao;</span>
+<span class="fc" id="L29">   }</span>
+
+   public void inicializar()
+   {
+<span class="fc" id="L33">      List&lt;String&gt; comandos = separarComandos(lerScript());</span>
+<span class="fc" id="L34">      try (Connection c = conexao.abrir(); Statement st = c.createStatement())</span>
+      {
+<span class="fc bfc" id="L36" title="All 2 branches covered.">         for (String comando : comandos)</span>
+<span class="fc" id="L37">            st.execute(comando);</span>
+      }
+<span class="nc" id="L39">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L41">         throw new PersistenciaException(&quot;Não foi possível criar as tabelas do banco de dados.&quot;, e);</span>
+<span class="fc" id="L42">      }</span>
+<span class="fc" id="L43">   }</span>
+
+   public boolean bancoVazio()
+   {
+<span class="fc" id="L47">      try (Connection c = conexao.abrir(); Statement st = c.createStatement();</span>
+<span class="fc" id="L48">           ResultSet rs = st.executeQuery(&quot;SELECT COUNT(*) FROM usuario&quot;))</span>
+      {
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">         return rs.next() &amp;&amp; rs.getInt(1) == 0;</span>
+      }
+<span class="nc" id="L52">      catch (SQLException e)</span>
+      {
+<span class="nc" id="L54">         throw new PersistenciaException(&quot;Não foi possível consultar o banco de dados.&quot;, e);</span>
+      }
+   }
+
+   /** Remove comentários &quot;--&quot; e separa os comandos pelo ponto e vírgula. */
+   static List&lt;String&gt; separarComandos(String script)
+   {
+<span class="fc" id="L61">      StringBuilder semComentarios = new StringBuilder();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">      for (String linha : script.split(&quot;\\R&quot;))</span>
+      {
+<span class="fc" id="L64">         int comentario = linha.indexOf(&quot;--&quot;);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">         semComentarios.append(comentario == -1 ? linha : linha.substring(0, comentario)).append('\n');</span>
+      }
+
+<span class="fc" id="L68">      List&lt;String&gt; comandos = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">      for (String comando : semComentarios.toString().split(&quot;;&quot;))</span>
+      {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">         if (!comando.isBlank())</span>
+<span class="fc" id="L72">            comandos.add(comando.trim());</span>
+      }
+<span class="fc" id="L74">      return comandos;</span>
+   }
+
+   private static String lerScript()
+   {
+<span class="fc" id="L79">      try (InputStream entrada = InicializadorBanco.class.getResourceAsStream(SCRIPT))</span>
+      {
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">         if (entrada == null)</span>
+<span class="nc" id="L82">            throw new IllegalStateException(&quot;Recurso &quot; + SCRIPT + &quot; não encontrado.&quot;);</span>
+<span class="fc" id="L83">         return new String(entrada.readAllBytes(), StandardCharsets.UTF_8);</span>
+      }
+<span class="nc" id="L85">      catch (IOException e)</span>
+      {
+<span class="nc" id="L87">         throw new UncheckedIOException(e);</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TelaPrincipal.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">TelaPrincipal.java</span></div><h1>TelaPrincipal.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
+
+import org.kordamp.ikonli.Ikon;
+
+import com.formdev.flatlaf.FlatClientProperties;
+
+import br.edu.faeterj.eventos.config.Configuracao;
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Imagens;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Janela principal. O menu (abas) é montado a partir do perfil da sessão:
+ * cada perfil vê somente as suas operações. As permissões de verdade são
+ * conferidas nos services; esconder abas aqui é só conforto visual.
+ */
+public class TelaPrincipal extends JFrame
+{
+   private static final long serialVersionUID = 1L;
+
+   private ContextoAplicacao contexto;
+   private JLabel rotuloUsuario;
+   private boolean encerrando;
+
+   public TelaPrincipal(ContextoAplicacao contexto)
+   {
+<span class="nc" id="L50">      super(&quot;Gerenciador de Eventos&quot;);</span>
+<span class="nc" id="L51">      this.contexto = contexto;</span>
+<span class="nc" id="L52">      setName(&quot;telaPrincipal&quot;);</span>
+<span class="nc" id="L53">      setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);</span>
+<span class="nc" id="L54">      Usuario usuario = contexto.getLoginController().getUsuarioLogado();</span>
+
+<span class="nc" id="L56">      JPanel conteudo = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L57">      conteudo.add(criarCabecalho(usuario), BorderLayout.NORTH);</span>
+<span class="nc" id="L58">      conteudo.add(criarAbas(usuario.getPerfil()), BorderLayout.CENTER);</span>
+<span class="nc" id="L59">      conteudo.add(criarRodape(), BorderLayout.SOUTH);</span>
+<span class="nc" id="L60">      setContentPane(conteudo);</span>
+<span class="nc" id="L61">      atualizarTitulo();</span>
+
+      // se a sessão cair (conta desativada em outra instância), volta ao login
+<span class="nc" id="L64">      Mensagens.setAoPerderAcesso(() -&gt;</span>
+      {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">         if (!contexto.getLoginController().isAutenticado())</span>
+<span class="nc" id="L67">            voltarAoLogin();</span>
+<span class="nc" id="L68">      });</span>
+
+<span class="nc" id="L70">      Janelas.configurar(this);</span>
+<span class="nc" id="L71">      setSize(1200, 760);</span>
+<span class="nc" id="L72">      setMinimumSize(new Dimension(980, 620));</span>
+<span class="nc" id="L73">      setLocationRelativeTo(null);</span>
+<span class="nc" id="L74">   }</span>
+
+   private JPanel criarCabecalho(Usuario usuario)
+   {
+<span class="nc" id="L78">      JPanel cabecalho = new JPanel(new BorderLayout())</span>
+<span class="nc" id="L79">      {</span>
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         protected void paintComponent(Graphics g)
+         {
+<span class="nc" id="L85">            Graphics2D g2 = (Graphics2D) g.create();</span>
+<span class="nc" id="L86">            g2.setPaint(new GradientPaint(0, 0, Tema.COR_PRIMARIA, getWidth(), 0, Tema.COR_SECUNDARIA));</span>
+<span class="nc" id="L87">            g2.fillRect(0, 0, getWidth(), getHeight());</span>
+<span class="nc" id="L88">            g2.dispose();</span>
+<span class="nc" id="L89">         }</span>
+      };
+<span class="nc" id="L91">      cabecalho.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 12));</span>
+
+<span class="nc" id="L93">      JLabel marca = new JLabel(&quot;Gerenciador de Eventos&quot;, Imagens.getLogo(34), JLabel.LEFT);</span>
+<span class="nc" id="L94">      marca.setIconTextGap(10);</span>
+<span class="nc" id="L95">      marca.setForeground(Color.WHITE);</span>
+<span class="nc" id="L96">      marca.setFont(Tema.fonte(Font.BOLD, 18f));</span>
+
+<span class="nc" id="L98">      JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));</span>
+<span class="nc" id="L99">      direita.setOpaque(false);</span>
+<span class="nc" id="L100">      rotuloUsuario = new JLabel();</span>
+<span class="nc" id="L101">      rotuloUsuario.setName(&quot;rotuloUsuarioLogado&quot;);</span>
+<span class="nc" id="L102">      rotuloUsuario.setForeground(Color.WHITE);</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">      Ikon iconePerfil = usuario.getPerfil() == Perfil.ADMINISTRADOR ? Icones.ADMINISTRADOR : Icones.USUARIO;</span>
+<span class="nc" id="L104">      rotuloUsuario.setIcon(Icones.criar(iconePerfil, 18, Color.WHITE));</span>
+<span class="nc" id="L105">      rotuloUsuario.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));</span>
+<span class="nc" id="L106">      atualizarRotuloUsuario();</span>
+
+<span class="nc" id="L108">      JButton conta = botaoCabecalho(&quot;Minha conta&quot;, Icones.CONTA, &quot;botaoMinhaConta&quot;);</span>
+<span class="nc" id="L109">      conta.addActionListener(evento -&gt; new DialogoMinhaConta(this, contexto, this::atualizarRotuloUsuario).setVisible(true));</span>
+<span class="nc" id="L110">      JButton sobre = botaoCabecalho(&quot;Sobre&quot;, Icones.SOBRE, &quot;botaoSobre&quot;);</span>
+<span class="nc" id="L111">      sobre.addActionListener(evento -&gt; new DialogoSobre(this).setVisible(true));</span>
+<span class="nc" id="L112">      JButton sair = botaoCabecalho(&quot;Sair&quot;, Icones.SAIR, &quot;botaoSair&quot;);</span>
+<span class="nc" id="L113">      sair.setMnemonic('r');</span>
+<span class="nc" id="L114">      sair.addActionListener(evento -&gt; sair());</span>
+
+<span class="nc" id="L116">      direita.add(rotuloUsuario);</span>
+<span class="nc" id="L117">      direita.add(conta);</span>
+<span class="nc" id="L118">      direita.add(sobre);</span>
+<span class="nc" id="L119">      direita.add(sair);</span>
+<span class="nc" id="L120">      cabecalho.add(marca, BorderLayout.WEST);</span>
+<span class="nc" id="L121">      cabecalho.add(direita, BorderLayout.EAST);</span>
+<span class="nc" id="L122">      return cabecalho;</span>
+   }
+
+   private static JButton botaoCabecalho(String texto, Ikon icone, String nome)
+   {
+<span class="nc" id="L127">      JButton botao = new JButton(texto, Icones.criar(icone, 16, Color.WHITE));</span>
+<span class="nc" id="L128">      botao.setName(nome);</span>
+<span class="nc" id="L129">      botao.setForeground(Color.WHITE);</span>
+<span class="nc" id="L130">      botao.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_TOOLBAR_BUTTON);</span>
+<span class="nc" id="L131">      botao.putClientProperty(FlatClientProperties.STYLE, &quot;hoverBackground: #FFFFFF33; pressedBackground: #FFFFFF55&quot;);</span>
+<span class="nc" id="L132">      return botao;</span>
+   }
+
+   private JTabbedPane criarAbas(Perfil perfil)
+   {
+<span class="nc" id="L137">      JTabbedPane abas = new JTabbedPane();</span>
+<span class="nc" id="L138">      abas.setName(&quot;abas&quot;);</span>
+<span class="nc" id="L139">      abas.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));</span>
+<span class="nc bnc" id="L140" title="All 4 branches missed.">      switch (perfil)</span>
+      {
+<span class="nc" id="L142">         case ADMINISTRADOR -&gt; abas.addTab(&quot;Usuários&quot;, Icones.criar(Icones.USUARIOS), new PainelUsuarios(contexto),</span>
+            &quot;Cadastro e situação das contas&quot;);
+<span class="nc" id="L144">         case AUTOR -&gt; abas.addTab(&quot;Meus eventos&quot;, Icones.criar(Icones.EVENTOS), new PainelMeusEventos(contexto),</span>
+            &quot;Eventos que você cadastrou&quot;);
+<span class="nc" id="L146">         case VISUALIZADOR -&gt; abas.addTab(&quot;Eventos compartilhados&quot;, Icones.criar(Icones.EVENTOS_RECEBIDOS),</span>
+            new PainelEventosCompartilhados(contexto), &quot;Eventos que compartilharam com você&quot;);
+      }
+<span class="nc" id="L149">      return abas;</span>
+   }
+
+   private JPanel criarRodape()
+   {
+<span class="nc" id="L154">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L155">      rodape.setBorder(BorderFactory.createEmptyBorder(4, 14, 6, 14));</span>
+<span class="nc" id="L156">      JLabel banco = new JLabel(&quot;Dados em: &quot; + contexto.getConfiguracao().getDiretorioDados());</span>
+<span class="nc" id="L157">      banco.setName(&quot;rotuloLocalDados&quot;);</span>
+<span class="nc" id="L158">      banco.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L159">      banco.setFont(Tema.fonte(Font.PLAIN, 11f));</span>
+<span class="nc" id="L160">      JLabel versao = new JLabel(&quot;Versão &quot; + Configuracao.getVersao());</span>
+<span class="nc" id="L161">      versao.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L162">      versao.setFont(Tema.fonte(Font.PLAIN, 11f));</span>
+<span class="nc" id="L163">      rodape.add(banco, BorderLayout.WEST);</span>
+<span class="nc" id="L164">      rodape.add(versao, BorderLayout.EAST);</span>
+<span class="nc" id="L165">      return rodape;</span>
+   }
+
+   private void atualizarRotuloUsuario()
+   {
+<span class="nc bnc" id="L170" title="All 2 branches missed.">      if (!contexto.getLoginController().isAutenticado())</span>
+<span class="nc" id="L171">         return;</span>
+<span class="nc" id="L172">      Usuario usuario = contexto.getLoginController().getUsuarioLogado();</span>
+<span class="nc" id="L173">      rotuloUsuario.setText(&quot;&lt;html&gt;&lt;b&gt;&quot; + escapar(usuario.getNome()) + &quot;&lt;/b&gt; &amp;nbsp;·&amp;nbsp; &quot;</span>
+<span class="nc" id="L174">         + usuario.getPerfil().getDescricao() + &quot;&lt;/html&gt;&quot;);</span>
+<span class="nc" id="L175">      atualizarTitulo();</span>
+<span class="nc" id="L176">   }</span>
+
+   private void atualizarTitulo()
+   {
+<span class="nc bnc" id="L180" title="All 2 branches missed.">      if (contexto.getLoginController().isAutenticado())</span>
+      {
+<span class="nc" id="L182">         Usuario usuario = contexto.getLoginController().getUsuarioLogado();</span>
+<span class="nc" id="L183">         setTitle(&quot;Gerenciador de Eventos — &quot; + usuario.getNome() + &quot; (&quot; + usuario.getPerfil().getDescricao() + &quot;)&quot;);</span>
+      }
+<span class="nc" id="L185">   }</span>
+
+   private void sair()
+   {
+<span class="nc" id="L189">      contexto.getLoginController().sair();</span>
+<span class="nc" id="L190">      voltarAoLogin();</span>
+<span class="nc" id="L191">   }</span>
+
+   private void voltarAoLogin()
+   {
+<span class="nc bnc" id="L195" title="All 2 branches missed.">      if (encerrando)</span>
+<span class="nc" id="L196">         return;</span>
+<span class="nc" id="L197">      encerrando = true;</span>
+<span class="nc" id="L198">      Mensagens.setAoPerderAcesso(null);</span>
+<span class="nc" id="L199">      dispose();</span>
+<span class="nc" id="L200">      SwingUtilities.invokeLater(() -&gt; new TelaLogin(contexto).setVisible(true));</span>
+<span class="nc" id="L201">   }</span>
+
+   private static String escapar(String texto)
+   {
+<span class="nc" id="L205">      return texto.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;);</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

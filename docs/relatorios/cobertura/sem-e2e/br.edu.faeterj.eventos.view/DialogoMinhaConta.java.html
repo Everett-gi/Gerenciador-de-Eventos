@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DialogoMinhaConta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">DialogoMinhaConta.java</span></div><h1>DialogoMinhaConta.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+import java.util.Arrays;
+
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formulario;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Janelas;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Minha conta (todos os perfis): alterar o próprio nome e a própria senha.
+ * Login e perfil aparecem só para leitura (ninguém altera o próprio perfil).
+ */
+public class DialogoMinhaConta extends JDialog
+{
+   private static final long serialVersionUID = 1L;
+
+   private ContextoAplicacao contexto;
+   private Runnable aoAlterarNome;
+   private JTextField campoNome;
+   private JPasswordField campoSenhaAtual;
+   private JPasswordField campoNovaSenha;
+   private JPasswordField campoConfirmarSenha;
+
+   public DialogoMinhaConta(Window dono, ContextoAplicacao contexto, Runnable aoAlterarNome)
+   {
+<span class="nc" id="L46">      super(dono, &quot;Minha conta&quot;, ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L47">      this.contexto = contexto;</span>
+<span class="nc" id="L48">      this.aoAlterarNome = aoAlterarNome;</span>
+<span class="nc" id="L49">      setName(&quot;dialogoMinhaConta&quot;);</span>
+<span class="nc" id="L50">      Usuario usuario = contexto.getLoginController().getUsuarioLogado();</span>
+
+<span class="nc" id="L52">      JPanel conteudo = new JPanel();</span>
+<span class="nc" id="L53">      conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));</span>
+<span class="nc" id="L54">      conteudo.setBorder(BorderFactory.createEmptyBorder(18, 22, 14, 22));</span>
+
+<span class="nc" id="L56">      Formulario dados = new Formulario();</span>
+<span class="nc" id="L57">      dados.setBorder(BorderFactory.createTitledBorder(&quot;Dados da conta&quot;));</span>
+<span class="nc" id="L58">      JLabel login = new JLabel(usuario.getLogin());</span>
+<span class="nc" id="L59">      login.setName(&quot;rotuloLoginConta&quot;);</span>
+<span class="nc" id="L60">      login.setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="nc" id="L61">      JLabel perfil = new JLabel(usuario.getPerfil().getDescricao());</span>
+<span class="nc" id="L62">      perfil.setName(&quot;rotuloPerfilConta&quot;);</span>
+<span class="nc" id="L63">      campoNome = new JTextField(usuario.getNome(), 24);</span>
+<span class="nc" id="L64">      campoNome.setName(&quot;campoNomeConta&quot;);</span>
+<span class="nc" id="L65">      JButton salvarNome = Botoes.criar(&quot;Salvar nome&quot;, Icones.SALVAR, &quot;botaoSalvarNome&quot;);</span>
+<span class="nc" id="L66">      salvarNome.addActionListener(evento -&gt; salvarNome(salvarNome));</span>
+<span class="nc" id="L67">      dados.adicionar(&quot;Login:&quot;, login, (char) 0);</span>
+<span class="nc" id="L68">      dados.adicionar(&quot;Perfil:&quot;, perfil, (char) 0);</span>
+<span class="nc" id="L69">      dados.adicionar(&quot;Nome:&quot;, campoNome, 'N');</span>
+<span class="nc" id="L70">      dados.adicionar(&quot;&quot;, alinharDireita(salvarNome), (char) 0);</span>
+
+<span class="nc" id="L72">      Formulario senha = new Formulario();</span>
+<span class="nc" id="L73">      senha.setBorder(BorderFactory.createTitledBorder(&quot;Alterar senha&quot;));</span>
+<span class="nc" id="L74">      campoSenhaAtual = new JPasswordField(24);</span>
+<span class="nc" id="L75">      campoSenhaAtual.setName(&quot;campoSenhaAtual&quot;);</span>
+<span class="nc" id="L76">      campoNovaSenha = new JPasswordField(24);</span>
+<span class="nc" id="L77">      campoNovaSenha.setName(&quot;campoNovaSenha&quot;);</span>
+<span class="nc" id="L78">      campoConfirmarSenha = new JPasswordField(24);</span>
+<span class="nc" id="L79">      campoConfirmarSenha.setName(&quot;campoConfirmarSenha&quot;);</span>
+<span class="nc" id="L80">      JButton alterarSenha = Botoes.primario(&quot;Alterar senha&quot;, Icones.SENHA, &quot;botaoAlterarSenha&quot;);</span>
+<span class="nc" id="L81">      alterarSenha.addActionListener(evento -&gt; alterarSenha(alterarSenha));</span>
+<span class="nc" id="L82">      JLabel dica = new JLabel(&quot;Mínimo de 8 caracteres.&quot;);</span>
+<span class="nc" id="L83">      dica.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L84">      senha.adicionar(&quot;Senha atual:&quot;, campoSenhaAtual, 'A');</span>
+<span class="nc" id="L85">      senha.adicionar(&quot;Nova senha:&quot;, campoNovaSenha, 'v');</span>
+<span class="nc" id="L86">      senha.adicionar(&quot;Confirmar:&quot;, campoConfirmarSenha, 'C');</span>
+<span class="nc" id="L87">      senha.adicionar(&quot;&quot;, dica, (char) 0);</span>
+<span class="nc" id="L88">      senha.adicionar(&quot;&quot;, alinharDireita(alterarSenha), (char) 0);</span>
+
+<span class="nc" id="L90">      JButton fechar = Botoes.criar(&quot;Fechar&quot;, Icones.CANCELAR, &quot;botaoFecharConta&quot;);</span>
+<span class="nc" id="L91">      fechar.addActionListener(evento -&gt; dispose());</span>
+
+<span class="nc" id="L93">      conteudo.add(dados);</span>
+<span class="nc" id="L94">      conteudo.add(javax.swing.Box.createVerticalStrut(12));</span>
+<span class="nc" id="L95">      conteudo.add(senha);</span>
+<span class="nc" id="L96">      conteudo.add(javax.swing.Box.createVerticalStrut(12));</span>
+<span class="nc" id="L97">      conteudo.add(alinharDireita(fechar));</span>
+<span class="nc" id="L98">      setContentPane(conteudo);</span>
+<span class="nc" id="L99">      Janelas.configurar(this);</span>
+<span class="nc" id="L100">      pack();</span>
+<span class="nc" id="L101">      setResizable(false);</span>
+<span class="nc" id="L102">      setLocationRelativeTo(dono);</span>
+<span class="nc" id="L103">   }</span>
+
+   private static JPanel alinharDireita(JButton botao)
+   {
+<span class="nc" id="L107">      JPanel painel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));</span>
+<span class="nc" id="L108">      painel.setOpaque(false);</span>
+<span class="nc" id="L109">      painel.add(botao);</span>
+<span class="nc" id="L110">      return painel;</span>
+   }
+
+   private void salvarNome(JButton origem)
+   {
+<span class="nc" id="L115">      String nome = campoNome.getText();</span>
+<span class="nc" id="L116">      Tarefa.executar(origem, () -&gt; contexto.getUsuarioController().alterarProprioNome(nome), usuario -&gt;</span>
+      {
+<span class="nc" id="L118">         campoNome.setText(usuario.getNome());</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">         if (aoAlterarNome != null)</span>
+<span class="nc" id="L120">            aoAlterarNome.run();</span>
+<span class="nc" id="L121">         Mensagens.info(this, &quot;Nome atualizado.&quot;);</span>
+<span class="nc" id="L122">      });</span>
+<span class="nc" id="L123">   }</span>
+
+   private void alterarSenha(JButton origem)
+   {
+<span class="nc" id="L127">      char atual[] = campoSenhaAtual.getPassword();</span>
+<span class="nc" id="L128">      char nova[] = campoNovaSenha.getPassword();</span>
+<span class="nc" id="L129">      char confirmacao[] = campoConfirmarSenha.getPassword();</span>
+<span class="nc" id="L130">      boolean confere = Arrays.equals(nova, confirmacao);</span>
+<span class="nc" id="L131">      Arrays.fill(confirmacao, '\0');</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">      if (!confere)</span>
+      {
+<span class="nc" id="L134">         Arrays.fill(atual, '\0');</span>
+<span class="nc" id="L135">         Arrays.fill(nova, '\0');</span>
+<span class="nc" id="L136">         Mensagens.erro(this, new ValidacaoException(</span>
+            &quot;A confirmação não confere com a nova senha.&quot;));
+<span class="nc" id="L138">         return;</span>
+      }
+<span class="nc" id="L140">      Tarefa.executar(origem, () -&gt;</span>
+      {
+<span class="nc" id="L142">         contexto.getUsuarioController().alterarPropriaSenha(atual, nova);</span>
+<span class="nc" id="L143">         return null;</span>
+      }, resultado -&gt;
+      {
+<span class="nc" id="L146">         campoSenhaAtual.setText(&quot;&quot;);</span>
+<span class="nc" id="L147">         campoNovaSenha.setText(&quot;&quot;);</span>
+<span class="nc" id="L148">         campoConfirmarSenha.setText(&quot;&quot;);</span>
+<span class="nc" id="L149">         Mensagens.info(this, &quot;Senha alterada com sucesso.&quot;);</span>
+<span class="nc" id="L150">      });</span>
+<span class="nc" id="L151">   }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModeloTabelaEventos.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">ModeloTabelaEventos.java</span></div><h1>ModeloTabelaEventos.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.time.LocalDate;
+
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.view.componentes.ModeloTabela;
+
+/**
+ * Modelo da tabela de eventos do autor. A coluna Data guarda o LocalDate (e não
+ * o texto), para a ordenação ser por data de verdade; quem formata é o renderizador.
+ */
+public class ModeloTabelaEventos extends ModeloTabela&lt;Evento&gt;
+{
+   private static final long serialVersionUID = 1L;
+
+   public static final int COLUNA_NOME = 0;
+   public static final int COLUNA_DATA = 1;
+   public static final int COLUNA_LOCAL = 2;
+   public static final int COLUNA_DESCRICAO = 3;
+
+   private static final int TAMANHO_RESUMO = 60;
+
+   public ModeloTabelaEventos()
+   {
+<span class="nc" id="L25">      super(&quot;Nome&quot;, &quot;Data&quot;, &quot;Local&quot;, &quot;Descrição&quot;);</span>
+<span class="nc" id="L26">   }</span>
+
+   @Override
+   protected Object valor(Evento evento, int coluna)
+   {
+<span class="nc bnc" id="L31" title="All 4 branches missed.">      return switch (coluna)</span>
+      {
+<span class="nc" id="L33">         case COLUNA_NOME -&gt; evento.getNome();</span>
+<span class="nc" id="L34">         case COLUNA_DATA -&gt; evento.getData();</span>
+<span class="nc" id="L35">         case COLUNA_LOCAL -&gt; evento.getLocal();</span>
+<span class="nc" id="L36">         default -&gt; resumir(evento.getDescricao());</span>
+      };
+   }
+
+   @Override
+   public Class&lt;?&gt; getColumnClass(int coluna)
+   {
+<span class="nc bnc" id="L43" title="All 2 branches missed.">      if (coluna == COLUNA_DATA)</span>
+<span class="nc" id="L44">         return LocalDate.class;</span>
+<span class="nc" id="L45">      return String.class;</span>
+   }
+
+   /** Descrição em uma linha só, com no máximo 60 caracteres. */
+   static String resumir(String descricao)
+   {
+<span class="nc bnc" id="L51" title="All 2 branches missed.">      if (descricao == null)</span>
+<span class="nc" id="L52">         return &quot;&quot;;</span>
+<span class="nc" id="L53">      String linha = descricao.replaceAll(&quot;\\s+&quot;, &quot; &quot;).trim();</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">      if (linha.length() &lt;= TAMANHO_RESUMO)</span>
+<span class="nc" id="L55">         return linha;</span>
+<span class="nc" id="L56">      return linha.substring(0, TAMANHO_RESUMO - 1).trim() + &quot;…&quot;;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Midia.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.entity</a> &gt; <span class="el_source">Midia.java</span></div><h1>Midia.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.entity;
+
+import java.time.LocalDateTime;
+import java.util.Locale;
+
+/**
+ * Mídia associada a um evento. Classe abstrata (como Animal/Forma das listas):
+ * cada tipo concreto define seu limite de tamanho, os formatos aceitos e como
+ * reconhecer a assinatura do arquivo (magic bytes). O conteúdo binário não fica
+ * aqui: é gravado e lido à parte, para listar mídias sem carregar vídeos inteiros.
+ */
+<span class="fc" id="L12">public abstract class Midia</span>
+{
+   private int id;
+   private int eventoId;
+   private String nomeOriginal;
+   private String tipoMime;
+   private long tamanho;
+   private String sha256;
+   private byte miniatura[];
+   private LocalDateTime criadoEm;
+
+   /** Limite de tamanho do arquivo, em bytes. */
+   public abstract long getTamanhoMaximo();
+
+   /** Confere a assinatura do arquivo (primeiros bytes), independentemente da extensão. */
+   public abstract boolean formatoValido(byte cabecalho[]);
+
+   /** Tipo MIME correspondente ao cabeçalho, ou null se o cabeçalho não for reconhecido. */
+   public abstract String mimePara(byte cabecalho[]);
+
+   public abstract String getDescricaoTipo();
+
+   public abstract TipoMidia getTipo();
+
+   /** Extensões aceitas, em minúsculas e sem ponto. */
+   public abstract String[] getExtensoesPermitidas();
+
+   /** Cria a mídia concreta correspondente ao tipo gravado no banco. */
+   public static Midia nova(TipoMidia tipo)
+   {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">      return switch (tipo)</span>
+      {
+<span class="fc" id="L44">         case IMAGEM -&gt; new Imagem();</span>
+<span class="fc" id="L45">         case VIDEO -&gt; new Video();</span>
+      };
+   }
+
+   /**
+    * Escolhe o tipo de mídia pela extensão do nome do arquivo (sem diferenciar
+    * maiúsculas). Devolve null quando a extensão não é suportada.
+    */
+   public static Midia paraArquivo(String nomeArquivo)
+   {
+<span class="fc" id="L55">      String extensao = extensaoDe(nomeArquivo);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">      if (extensao.isEmpty())</span>
+<span class="fc" id="L57">         return null;</span>
+
+<span class="fc bfc" id="L59" title="All 2 branches covered.">      for (TipoMidia tipo : TipoMidia.values())</span>
+      {
+<span class="fc" id="L61">         Midia candidata = nova(tipo);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">         for (String permitida : candidata.getExtensoesPermitidas())</span>
+         {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">            if (permitida.equals(extensao))</span>
+<span class="fc" id="L65">               return candidata;</span>
+         }
+      }
+<span class="fc" id="L68">      return null;</span>
+   }
+
+   /** Extensão do arquivo em minúsculas, sem o ponto; vazio se não houver. */
+   public static String extensaoDe(String nomeArquivo)
+   {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">      if (nomeArquivo == null)</span>
+<span class="fc" id="L75">         return &quot;&quot;;</span>
+<span class="fc" id="L76">      int ponto = nomeArquivo.lastIndexOf('.');</span>
+<span class="pc bpc" id="L77" title="1 of 4 branches missed.">      if (ponto == -1 || ponto == nomeArquivo.length() - 1)</span>
+<span class="fc" id="L78">         return &quot;&quot;;</span>
+<span class="fc" id="L79">      return nomeArquivo.substring(ponto + 1).toLowerCase(Locale.ROOT);</span>
+   }
+
+   /** Verdadeiro se os bytes a partir de &quot;deslocamento&quot; forem iguais à assinatura. */
+   protected static boolean contemAssinatura(byte dados[], int deslocamento, byte assinatura[])
+   {
+<span class="fc bfc" id="L85" title="All 4 branches covered.">      if (dados == null || dados.length &lt; deslocamento + assinatura.length)</span>
+<span class="fc" id="L86">         return false;</span>
+
+<span class="fc bfc" id="L88" title="All 2 branches covered.">      for (int i = 0; i &lt; assinatura.length; i++)</span>
+      {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">         if (dados[deslocamento + i] != assinatura[i])</span>
+<span class="fc" id="L91">            return false;</span>
+      }
+<span class="fc" id="L93">      return true;</span>
+   }
+
+   public int getId()
+   {
+<span class="fc" id="L98">      return id;</span>
+   }
+
+   public void setId(int id)
+   {
+<span class="fc" id="L103">      this.id = id;</span>
+<span class="fc" id="L104">   }</span>
+
+   public int getEventoId()
+   {
+<span class="fc" id="L108">      return eventoId;</span>
+   }
+
+   public void setEventoId(int eventoId)
+   {
+<span class="fc" id="L113">      this.eventoId = eventoId;</span>
+<span class="fc" id="L114">   }</span>
+
+   public String getNomeOriginal()
+   {
+<span class="fc" id="L118">      return nomeOriginal;</span>
+   }
+
+   public void setNomeOriginal(String nomeOriginal)
+   {
+<span class="fc" id="L123">      this.nomeOriginal = nomeOriginal;</span>
+<span class="fc" id="L124">   }</span>
+
+   public String getTipoMime()
+   {
+<span class="fc" id="L128">      return tipoMime;</span>
+   }
+
+   public void setTipoMime(String tipoMime)
+   {
+<span class="fc" id="L133">      this.tipoMime = tipoMime;</span>
+<span class="fc" id="L134">   }</span>
+
+   public long getTamanho()
+   {
+<span class="fc" id="L138">      return tamanho;</span>
+   }
+
+   public void setTamanho(long tamanho)
+   {
+<span class="fc" id="L143">      this.tamanho = tamanho;</span>
+<span class="fc" id="L144">   }</span>
+
+   public String getSha256()
+   {
+<span class="fc" id="L148">      return sha256;</span>
+   }
+
+   public void setSha256(String sha256)
+   {
+<span class="fc" id="L153">      this.sha256 = sha256;</span>
+<span class="fc" id="L154">   }</span>
+
+   public byte[] getMiniatura()
+   {
+<span class="fc" id="L158">      return miniatura;</span>
+   }
+
+   public void setMiniatura(byte miniatura[])
+   {
+<span class="fc" id="L163">      this.miniatura = miniatura;</span>
+<span class="fc" id="L164">   }</span>
+
+   public LocalDateTime getCriadoEm()
+   {
+<span class="fc" id="L168">      return criadoEm;</span>
+   }
+
+   public void setCriadoEm(LocalDateTime criadoEm)
+   {
+<span class="fc" id="L173">      this.criadoEm = criadoEm;</span>
+<span class="fc" id="L174">   }</span>
+
+   @Override
+   public String toString()
+   {
+<span class="nc" id="L179">      return nomeOriginal;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

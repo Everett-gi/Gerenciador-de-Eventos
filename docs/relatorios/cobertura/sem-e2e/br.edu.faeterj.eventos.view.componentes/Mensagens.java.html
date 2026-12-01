@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Mensagens.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view.componentes</a> &gt; <span class="el_source">Mensagens.java</span></div><h1>Mensagens.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view.componentes;
+
+import java.awt.Component;
+import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import javax.swing.JOptionPane;
+
+import br.edu.faeterj.eventos.exception.AcessoNegadoException;
+import br.edu.faeterj.eventos.exception.AplicacaoException;
+import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+import br.edu.faeterj.eventos.exception.RegraNegocioException;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+
+/**
+ * Mensagens ao usuário. Erros de negócio mostram a própria mensagem (já
+ * amigável); erros inesperados mostram um texto genérico e o detalhe técnico vai
+ * só para o log, nunca para a tela (sem stack trace para o usuário).
+ */
+public final class Mensagens
+{
+   public static final String ERRO_INESPERADO =
+      &quot;Não foi possível concluir a operação. Os detalhes técnicos foram registrados no log.&quot;;
+
+<span class="fc" id="L27">   private static final Logger LOG = Logger.getLogger(Mensagens.class.getName());</span>
+<span class="fc" id="L28">   private static final Object TRAVA = new Object();</span>
+   private static Runnable aoPerderAcesso;
+
+   private Mensagens()
+   {
+   }
+
+   /** Ação executada depois de mostrar um AcessoNegadoException (ex.: voltar ao login se a sessão caiu). */
+   public static void setAoPerderAcesso(Runnable acao)
+   {
+<span class="nc" id="L38">      synchronized (TRAVA)</span>
+      {
+<span class="nc" id="L40">         aoPerderAcesso = acao;</span>
+<span class="nc" id="L41">      }</span>
+<span class="nc" id="L42">   }</span>
+
+   public static void erro(Component pai, Throwable erro)
+   {
+<span class="nc" id="L46">      Throwable causa = desembrulhar(erro);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">      if (!(causa instanceof AplicacaoException))</span>
+<span class="nc" id="L48">         LOG.log(Level.SEVERE, &quot;Erro inesperado na interface&quot;, causa);</span>
+
+<span class="nc bnc" id="L50" title="All 2 branches missed.">      int tipo = causa instanceof ValidacaoException ? JOptionPane.WARNING_MESSAGE : JOptionPane.ERROR_MESSAGE;</span>
+<span class="nc" id="L51">      JOptionPane.showMessageDialog(pai, mensagemPara(causa), tituloPara(causa), tipo);</span>
+
+      Runnable acao;
+<span class="nc" id="L54">      synchronized (TRAVA)</span>
+      {
+<span class="nc" id="L56">         acao = aoPerderAcesso;</span>
+<span class="nc" id="L57">      }</span>
+<span class="nc bnc" id="L58" title="All 4 branches missed.">      if (causa instanceof AcessoNegadoException &amp;&amp; acao != null)</span>
+<span class="nc" id="L59">         acao.run();</span>
+<span class="nc" id="L60">   }</span>
+
+   public static void info(Component pai, String mensagem)
+   {
+<span class="nc" id="L64">      JOptionPane.showMessageDialog(pai, mensagem, &quot;Informação&quot;, JOptionPane.INFORMATION_MESSAGE);</span>
+<span class="nc" id="L65">   }</span>
+
+   /** Pergunta de confirmação; o botão &quot;Não&quot; vem selecionado, por segurança. */
+   public static boolean confirmar(Component pai, String mensagem)
+   {
+<span class="nc" id="L70">      Object opcoes[] = { &quot;Sim&quot;, &quot;Não&quot; };</span>
+<span class="nc" id="L71">      int escolha = JOptionPane.showOptionDialog(pai, mensagem, &quot;Confirmação&quot;, JOptionPane.YES_NO_OPTION,</span>
+         JOptionPane.WARNING_MESSAGE, null, opcoes, opcoes[1]);
+<span class="nc bnc" id="L73" title="All 2 branches missed.">      return escolha == 0;</span>
+   }
+
+   static String mensagemPara(Throwable erro)
+   {
+<span class="fc" id="L78">      Throwable causa = desembrulhar(erro);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">      if (causa instanceof AplicacaoException)</span>
+<span class="fc" id="L80">         return causa.getMessage();</span>
+<span class="fc" id="L81">      return ERRO_INESPERADO;</span>
+   }
+
+   static String tituloPara(Throwable erro)
+   {
+<span class="fc" id="L86">      Throwable causa = desembrulhar(erro);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">      if (causa instanceof ValidacaoException)</span>
+<span class="fc" id="L88">         return &quot;Verifique os dados&quot;;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">      if (causa instanceof AcessoNegadoException)</span>
+<span class="fc" id="L90">         return &quot;Acesso negado&quot;;</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">      if (causa instanceof NaoEncontradoException)</span>
+<span class="fc" id="L92">         return &quot;Não encontrado&quot;;</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">      if (causa instanceof RegraNegocioException)</span>
+<span class="nc" id="L94">         return &quot;Operação não permitida&quot;;</span>
+<span class="nc" id="L95">      return &quot;Erro&quot;;</span>
+   }
+
+   /** Tira os embrulhos de execução em segundo plano para chegar à exceção real. */
+   private static Throwable desembrulhar(Throwable erro)
+   {
+<span class="fc" id="L101">      Throwable atual = erro;</span>
+<span class="pc bpc" id="L102" title="2 of 6 branches missed.">      while ((atual instanceof ExecutionException || atual instanceof InvocationTargetException) &amp;&amp; atual.getCause() != null)</span>
+<span class="fc" id="L103">         atual = atual.getCause();</span>
+<span class="fc" id="L104">      return atual;</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

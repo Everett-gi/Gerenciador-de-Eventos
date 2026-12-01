@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.service</a> &gt; <span class="el_source">EventoService.java</span></div><h1>EventoService.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.service;
+
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+import java.util.List;
+
+import br.edu.faeterj.eventos.entity.Evento;
+import br.edu.faeterj.eventos.entity.FiltroEvento;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.NaoEncontradoException;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.repository.EventoRepository;
+
+/**
+ * Regras de eventos (guia 7.4). O autor vem sempre da sessão. Quem não pode ver
+ * ou alterar um evento recebe &quot;Evento não encontrado.&quot;, para não confirmar que
+ * um evento privado existe.
+ */
+public class EventoService
+{
+   public static final String FORMATO_DATA = &quot;dd/MM/uuuu&quot;;
+   public static final int TAMANHO_MAXIMO_NOME = 120;
+   public static final int TAMANHO_MAXIMO_LOCAL = 120;
+   public static final int TAMANHO_MAXIMO_DESCRICAO = 2000;
+   public static final int ANO_MINIMO = 1900;
+   public static final int ANO_MAXIMO = 2100;
+   public static final String NAO_ENCONTRADO = &quot;Evento não encontrado.&quot;;
+
+   /** STRICT rejeita datas impossíveis como 31/02 (o modo padrão ajustaria para 28/02). */
+<span class="fc" id="L33">   private static final DateTimeFormatter FORMATADOR =</span>
+<span class="fc" id="L34">      DateTimeFormatter.ofPattern(FORMATO_DATA).withResolverStyle(ResolverStyle.STRICT);</span>
+
+   private EventoRepository eventos;
+   private AutorizacaoService autorizacao;
+
+   public EventoService(EventoRepository eventos, AutorizacaoService autorizacao)
+<span class="fc" id="L40">   {</span>
+<span class="fc" id="L41">      this.eventos = eventos;</span>
+<span class="fc" id="L42">      this.autorizacao = autorizacao;</span>
+<span class="fc" id="L43">   }</span>
+
+   /** Converte dd/mm/aaaa, rejeitando datas inexistentes e fora de 1900–2100. */
+   public static LocalDate converterData(String texto)
+   {
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">      String limpo = texto == null ? &quot;&quot; : texto.trim();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">      if (limpo.isEmpty())</span>
+<span class="fc" id="L50">         throw new ValidacaoException(&quot;Informe a data do evento.&quot;);</span>
+      LocalDate data;
+      try
+      {
+<span class="fc" id="L54">         data = LocalDate.parse(limpo, FORMATADOR);</span>
+      }
+<span class="fc" id="L56">      catch (DateTimeException e)</span>
+      {
+<span class="fc" id="L58">         throw new ValidacaoException(&quot;Data inválida. Use o formato dd/mm/aaaa.&quot;);</span>
+<span class="fc" id="L59">      }</span>
+<span class="fc" id="L60">      validarAno(data);</span>
+<span class="fc" id="L61">      return data;</span>
+   }
+
+   /** Para filtros: campo vazio (ou só a máscara &quot;__/__/____&quot;) significa &quot;sem data&quot;. */
+   public static LocalDate converterDataOpcional(String texto)
+   {
+<span class="fc bfc" id="L67" title="All 4 branches covered.">      if (texto == null || texto.replaceAll(&quot;[\\s/_]&quot;, &quot;&quot;).isEmpty())</span>
+<span class="fc" id="L68">         return null;</span>
+<span class="fc" id="L69">      return converterData(texto);</span>
+   }
+
+   public static String formatarData(LocalDate data)
+   {
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">      return data == null ? &quot;&quot; : data.format(FORMATADOR);</span>
+   }
+
+   /** Valida os campos de um evento (também usado na importação). */
+   public void validar(String nome, LocalDate data, String local, String descricao)
+   {
+<span class="fc" id="L80">      exigirTexto(nome, &quot;Informe o nome do evento.&quot;);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">      if (nome.trim().length() &gt; TAMANHO_MAXIMO_NOME)</span>
+<span class="fc" id="L82">         throw new ValidacaoException(&quot;O nome do evento deve ter no máximo &quot; + TAMANHO_MAXIMO_NOME + &quot; caracteres.&quot;);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">      if (data == null)</span>
+<span class="nc" id="L84">         throw new ValidacaoException(&quot;Informe a data do evento.&quot;);</span>
+<span class="fc" id="L85">      validarAno(data);</span>
+<span class="fc" id="L86">      exigirTexto(local, &quot;Informe o local do evento.&quot;);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">      if (local.trim().length() &gt; TAMANHO_MAXIMO_LOCAL)</span>
+<span class="fc" id="L88">         throw new ValidacaoException(&quot;O local do evento deve ter no máximo &quot; + TAMANHO_MAXIMO_LOCAL + &quot; caracteres.&quot;);</span>
+<span class="fc bfc" id="L89" title="All 4 branches covered.">      if (descricao != null &amp;&amp; descricao.trim().length() &gt; TAMANHO_MAXIMO_DESCRICAO)</span>
+<span class="fc" id="L90">         throw new ValidacaoException(&quot;A descrição deve ter no máximo &quot; + TAMANHO_MAXIMO_DESCRICAO + &quot; caracteres.&quot;);</span>
+<span class="fc" id="L91">   }</span>
+
+   public Evento criar(Usuario atual, String nome, String data, String local, String descricao)
+   {
+<span class="fc" id="L95">      autorizacao.exigirCriarEvento(atual);</span>
+<span class="fc" id="L96">      exigirTexto(nome, &quot;Informe o nome do evento.&quot;);</span>
+<span class="fc" id="L97">      LocalDate dataValida = converterData(data);</span>
+<span class="fc" id="L98">      validar(nome, dataValida, local, descricao);</span>
+<span class="fc" id="L99">      Evento evento = new Evento(nome.trim(), dataValida, local.trim(), normalizarDescricao(descricao), atual.getId());</span>
+<span class="fc" id="L100">      return eventos.inserir(evento);</span>
+   }
+
+   public Evento atualizar(Usuario atual, int eventoId, String nome, String data, String local, String descricao)
+   {
+<span class="fc" id="L105">      Evento evento = buscarParaAlteracao(atual, eventoId);</span>
+<span class="fc" id="L106">      exigirTexto(nome, &quot;Informe o nome do evento.&quot;);</span>
+<span class="fc" id="L107">      LocalDate dataValida = converterData(data);</span>
+<span class="fc" id="L108">      validar(nome, dataValida, local, descricao);</span>
+<span class="fc" id="L109">      evento.setNome(nome.trim());</span>
+<span class="fc" id="L110">      evento.setData(dataValida);</span>
+<span class="fc" id="L111">      evento.setLocal(local.trim());</span>
+<span class="fc" id="L112">      evento.setDescricao(normalizarDescricao(descricao));</span>
+<span class="fc" id="L113">      eventos.atualizar(evento);</span>
+<span class="fc" id="L114">      return evento;</span>
+   }
+
+   /** Exclui o evento; mídias e compartilhamentos saem em cascata no banco. */
+   public void excluir(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L120">      buscarParaAlteracao(atual, eventoId);</span>
+<span class="fc" id="L121">      eventos.excluir(eventoId);</span>
+<span class="fc" id="L122">   }</span>
+
+   public List&lt;Evento&gt; listarDoAutor(Usuario atual, FiltroEvento filtro)
+   {
+<span class="fc" id="L126">      autorizacao.exigirPerfil(atual, Perfil.AUTOR);</span>
+<span class="fc" id="L127">      FiltroEvento valido = validarFiltro(filtro);</span>
+<span class="fc" id="L128">      return eventos.listarDoAutor(atual.getId(), valido);</span>
+   }
+
+   public List&lt;Evento&gt; listarCompartilhados(Usuario atual, FiltroEvento filtro)
+   {
+<span class="fc" id="L133">      autorizacao.exigirPerfil(atual, Perfil.VISUALIZADOR);</span>
+<span class="fc" id="L134">      FiltroEvento valido = validarFiltro(filtro);</span>
+<span class="fc" id="L135">      return eventos.listarCompartilhadosCom(atual.getId(), valido);</span>
+   }
+
+   public Evento buscarParaVisualizacao(Usuario atual, int eventoId)
+   {
+<span class="fc" id="L140">      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -&gt; new NaoEncontradoException(NAO_ENCONTRADO));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">      if (!autorizacao.podeVerEvento(atual, evento))</span>
+<span class="fc" id="L142">         throw new NaoEncontradoException(NAO_ENCONTRADO);</span>
+<span class="fc" id="L143">      return evento;</span>
+   }
+
+   public Evento buscarParaAlteracao(Usuario atual, int eventoId)
+   {
+<span class="pc" id="L148">      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -&gt; new NaoEncontradoException(NAO_ENCONTRADO));</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
+<span class="fc" id="L150">         throw new NaoEncontradoException(NAO_ENCONTRADO);</span>
+<span class="fc" id="L151">      return evento;</span>
+   }
+
+   private static FiltroEvento validarFiltro(FiltroEvento filtro)
+   {
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">      if (filtro == null)</span>
+<span class="nc" id="L157">         return new FiltroEvento();</span>
+<span class="pc bpc" id="L158" title="1 of 4 branches missed.">      if (filtro.getDataInicio() != null &amp;&amp; filtro.getDataFim() != null</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">         &amp;&amp; filtro.getDataInicio().isAfter(filtro.getDataFim()))</span>
+<span class="fc" id="L160">         throw new ValidacaoException(&quot;A data inicial não pode ser posterior à data final.&quot;);</span>
+<span class="fc" id="L161">      return filtro;</span>
+   }
+
+   private static void validarAno(LocalDate data)
+   {
+<span class="fc bfc" id="L166" title="All 4 branches covered.">      if (data.getYear() &lt; ANO_MINIMO || data.getYear() &gt; ANO_MAXIMO)</span>
+<span class="fc" id="L167">         throw new ValidacaoException(&quot;A data deve estar entre os anos &quot; + ANO_MINIMO + &quot; e &quot; + ANO_MAXIMO + &quot;.&quot;);</span>
+<span class="fc" id="L168">   }</span>
+
+   private static void exigirTexto(String texto, String mensagem)
+   {
+<span class="fc bfc" id="L172" title="All 4 branches covered.">      if (texto == null || texto.isBlank())</span>
+<span class="fc" id="L173">         throw new ValidacaoException(mensagem);</span>
+<span class="fc" id="L174">   }</span>
+
+   private static String normalizarDescricao(String descricao)
+   {
+<span class="fc bfc" id="L178" title="All 4 branches covered.">      if (descricao == null || descricao.isBlank())</span>
+<span class="fc" id="L179">         return null;</span>
+<span class="fc" id="L180">      return descricao.trim();</span>
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

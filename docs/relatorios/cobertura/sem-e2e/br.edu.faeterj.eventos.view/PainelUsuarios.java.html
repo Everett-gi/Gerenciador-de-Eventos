@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PainelUsuarios.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Gerenciador de Eventos</a> &gt; <a href="index.source.html" class="el_package">br.edu.faeterj.eventos.view</a> &gt; <span class="el_source">PainelUsuarios.java</span></div><h1>PainelUsuarios.java</h1><pre class="source lang-java linenums">package br.edu.faeterj.eventos.view;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableRowSorter;
+
+import br.edu.faeterj.eventos.config.ContextoAplicacao;
+import br.edu.faeterj.eventos.entity.Perfil;
+import br.edu.faeterj.eventos.entity.Usuario;
+import br.edu.faeterj.eventos.exception.ValidacaoException;
+import br.edu.faeterj.eventos.view.componentes.Botoes;
+import br.edu.faeterj.eventos.view.componentes.Formulario;
+import br.edu.faeterj.eventos.view.componentes.Icones;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
+import br.edu.faeterj.eventos.view.componentes.Tarefa;
+import br.edu.faeterj.eventos.view.componentes.Tema;
+
+/**
+ * Tela Usuários (Administrador): tabela com filtros por nome, login e perfil;
+ * incluir, editar, excluir, ativar/desativar e redefinir senha. Toda regra de
+ * negócio e permissão está no service; aqui só há componentes e chamadas ao controller.
+ */
+public class PainelUsuarios extends JPanel
+{
+   private static final long serialVersionUID = 1L;
+
+   private static final String TODOS = &quot;Todos&quot;;
+
+   private ContextoAplicacao contexto;
+   private JTextField filtroNome;
+   private JTextField filtroLogin;
+   private JComboBox&lt;String&gt; filtroPerfil;
+   private ModeloTabelaUsuarios modelo;
+   private JTable tabela;
+   private JLabel rotuloContagem;
+   private JButton botaoEditar;
+   private JButton botaoAtivarDesativar;
+   private JButton botaoRedefinirSenha;
+   private JButton botaoExcluir;
+
+   public PainelUsuarios(ContextoAplicacao contexto)
+   {
+<span class="nc" id="L65">      super(new BorderLayout(0, Tema.ESPACO));</span>
+<span class="nc" id="L66">      this.contexto = contexto;</span>
+<span class="nc" id="L67">      setName(&quot;painelUsuarios&quot;);</span>
+<span class="nc" id="L68">      setBorder(BorderFactory.createEmptyBorder(Tema.ESPACO, Tema.ESPACO, Tema.ESPACO, Tema.ESPACO));</span>
+
+<span class="nc" id="L70">      add(criarFiltros(), BorderLayout.NORTH);</span>
+<span class="nc" id="L71">      add(criarTabela(), BorderLayout.CENTER);</span>
+<span class="nc" id="L72">      add(criarRodape(), BorderLayout.SOUTH);</span>
+<span class="nc" id="L73">      atualizarBotoes();</span>
+<span class="nc" id="L74">      atualizar();</span>
+<span class="nc" id="L75">   }</span>
+
+   private JPanel criarFiltros()
+   {
+<span class="nc" id="L79">      filtroNome = new JTextField(16);</span>
+<span class="nc" id="L80">      filtroNome.setName(&quot;filtroNomeUsuario&quot;);</span>
+<span class="nc" id="L81">      filtroLogin = new JTextField(12);</span>
+<span class="nc" id="L82">      filtroLogin.setName(&quot;filtroLoginUsuario&quot;);</span>
+<span class="nc" id="L83">      filtroPerfil = new JComboBox&lt;&gt;();</span>
+<span class="nc" id="L84">      filtroPerfil.setName(&quot;filtroPerfilUsuario&quot;);</span>
+<span class="nc" id="L85">      filtroPerfil.addItem(TODOS);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">      for (Perfil perfil : Perfil.values())</span>
+<span class="nc" id="L87">         filtroPerfil.addItem(perfil.getDescricao());</span>
+
+<span class="nc" id="L89">      JButton buscar = Botoes.primario(&quot;Buscar&quot;, Icones.BUSCAR, &quot;botaoBuscarUsuarios&quot;);</span>
+<span class="nc" id="L90">      buscar.addActionListener(evento -&gt; atualizar());</span>
+<span class="nc" id="L91">      JButton limpar = Botoes.criar(&quot;Limpar filtros&quot;, Icones.LIMPAR, &quot;botaoLimparFiltrosUsuarios&quot;);</span>
+<span class="nc" id="L92">      limpar.addActionListener(evento -&gt;</span>
+      {
+<span class="nc" id="L94">         filtroNome.setText(&quot;&quot;);</span>
+<span class="nc" id="L95">         filtroLogin.setText(&quot;&quot;);</span>
+<span class="nc" id="L96">         filtroPerfil.setSelectedIndex(0);</span>
+<span class="nc" id="L97">         atualizar();</span>
+<span class="nc" id="L98">      });</span>
+<span class="nc" id="L99">      filtroNome.addActionListener(evento -&gt; atualizar());</span>
+<span class="nc" id="L100">      filtroLogin.addActionListener(evento -&gt; atualizar());</span>
+
+<span class="nc" id="L102">      JPanel linha = new JPanel(new FlowLayout(FlowLayout.LEFT, Tema.ESPACO, 0));</span>
+<span class="nc" id="L103">      linha.add(rotulado(&quot;Nome:&quot;, filtroNome, 'N'));</span>
+<span class="nc" id="L104">      linha.add(rotulado(&quot;Login:&quot;, filtroLogin, 'L'));</span>
+<span class="nc" id="L105">      linha.add(rotulado(&quot;Perfil:&quot;, filtroPerfil, 'P'));</span>
+<span class="nc" id="L106">      linha.add(buscar);</span>
+<span class="nc" id="L107">      linha.add(limpar);</span>
+<span class="nc" id="L108">      linha.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));</span>
+
+<span class="nc" id="L110">      JPanel painel = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L111">      painel.setBorder(BorderFactory.createTitledBorder(&quot;Filtros&quot;));</span>
+<span class="nc" id="L112">      painel.add(linha, BorderLayout.CENTER);</span>
+<span class="nc" id="L113">      return painel;</span>
+   }
+
+   private static JPanel rotulado(String texto, Component campo, char mnemonico)
+   {
+<span class="nc" id="L118">      JLabel rotulo = new JLabel(texto);</span>
+<span class="nc" id="L119">      rotulo.setDisplayedMnemonic(mnemonico);</span>
+<span class="nc" id="L120">      rotulo.setLabelFor(campo);</span>
+<span class="nc" id="L121">      JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));</span>
+<span class="nc" id="L122">      painel.add(rotulo);</span>
+<span class="nc" id="L123">      painel.add(campo);</span>
+<span class="nc" id="L124">      return painel;</span>
+   }
+
+   private JScrollPane criarTabela()
+   {
+<span class="nc" id="L129">      modelo = new ModeloTabelaUsuarios();</span>
+<span class="nc" id="L130">      tabela = new JTable(modelo);</span>
+<span class="nc" id="L131">      tabela.setName(&quot;tabelaUsuarios&quot;);</span>
+<span class="nc" id="L132">      tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="nc" id="L133">      tabela.setRowHeight(28);</span>
+<span class="nc" id="L134">      tabela.setRowSorter(new TableRowSorter&lt;&gt;(modelo));</span>
+<span class="nc" id="L135">      tabela.setFillsViewportHeight(true);</span>
+<span class="nc" id="L136">      tabela.getColumnModel().getColumn(ModeloTabelaUsuarios.COLUNA_SITUACAO).setCellRenderer(new RenderizadorSituacao());</span>
+<span class="nc" id="L137">      tabela.getColumnModel().getColumn(0).setPreferredWidth(260);</span>
+<span class="nc" id="L138">      tabela.getColumnModel().getColumn(1).setPreferredWidth(140);</span>
+<span class="nc" id="L139">      tabela.getColumnModel().getColumn(2).setPreferredWidth(120);</span>
+<span class="nc" id="L140">      tabela.getColumnModel().getColumn(3).setPreferredWidth(90);</span>
+<span class="nc" id="L141">      tabela.getColumnModel().getColumn(4).setPreferredWidth(140);</span>
+<span class="nc" id="L142">      tabela.getSelectionModel().addListSelectionListener(evento -&gt;</span>
+      {
+<span class="nc bnc" id="L144" title="All 2 branches missed.">         if (!evento.getValueIsAdjusting())</span>
+<span class="nc" id="L145">            atualizarBotoes();</span>
+<span class="nc" id="L146">      });</span>
+<span class="nc" id="L147">      tabela.addMouseListener(new MouseAdapter()</span>
+<span class="nc" id="L148">      {</span>
+         @Override
+         public void mouseClicked(MouseEvent evento)
+         {
+<span class="nc bnc" id="L152" title="All 4 branches missed.">            if (SwingUtilities.isLeftMouseButton(evento) &amp;&amp; evento.getClickCount() == 2</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">               &amp;&amp; tabela.rowAtPoint(evento.getPoint()) &gt;= 0)</span>
+<span class="nc" id="L154">               editar();</span>
+<span class="nc" id="L155">         }</span>
+      });
+<span class="nc" id="L157">      return new JScrollPane(tabela);</span>
+   }
+
+   private JPanel criarRodape()
+   {
+<span class="nc" id="L162">      rotuloContagem = new JLabel(&quot; &quot;);</span>
+<span class="nc" id="L163">      rotuloContagem.setName(&quot;rotuloContagemUsuarios&quot;);</span>
+<span class="nc" id="L164">      rotuloContagem.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+
+<span class="nc" id="L166">      JButton novo = Botoes.primario(&quot;Novo usuário&quot;, Icones.NOVO_USUARIO, &quot;botaoNovoUsuario&quot;);</span>
+<span class="nc" id="L167">      novo.addActionListener(evento -&gt; novo());</span>
+<span class="nc" id="L168">      botaoEditar = Botoes.criar(&quot;Editar&quot;, Icones.EDITAR, &quot;botaoEditarUsuario&quot;);</span>
+<span class="nc" id="L169">      botaoEditar.addActionListener(evento -&gt; editar());</span>
+<span class="nc" id="L170">      botaoAtivarDesativar = Botoes.criar(&quot;Desativar&quot;, Icones.DESATIVAR, &quot;botaoAtivarDesativar&quot;);</span>
+<span class="nc" id="L171">      botaoAtivarDesativar.addActionListener(evento -&gt; alterarSituacao());</span>
+<span class="nc" id="L172">      botaoRedefinirSenha = Botoes.criar(&quot;Redefinir senha&quot;, Icones.REDEFINIR_SENHA, &quot;botaoRedefinirSenha&quot;);</span>
+<span class="nc" id="L173">      botaoRedefinirSenha.addActionListener(evento -&gt; redefinirSenha());</span>
+<span class="nc" id="L174">      botaoExcluir = Botoes.perigo(&quot;Excluir&quot;, Icones.EXCLUIR_USUARIO, &quot;botaoExcluirUsuario&quot;);</span>
+<span class="nc" id="L175">      botaoExcluir.addActionListener(evento -&gt; excluir());</span>
+
+<span class="nc" id="L177">      JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="nc" id="L178">      botoes.add(novo);</span>
+<span class="nc" id="L179">      botoes.add(botaoEditar);</span>
+<span class="nc" id="L180">      botoes.add(botaoAtivarDesativar);</span>
+<span class="nc" id="L181">      botoes.add(botaoRedefinirSenha);</span>
+<span class="nc" id="L182">      botoes.add(botaoExcluir);</span>
+
+<span class="nc" id="L184">      JPanel rodape = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L185">      rodape.add(rotuloContagem, BorderLayout.WEST);</span>
+<span class="nc" id="L186">      rodape.add(botoes, BorderLayout.EAST);</span>
+<span class="nc" id="L187">      return rodape;</span>
+   }
+
+   /** Recarrega a tabela com os filtros atuais, mantendo a seleção quando o usuário ainda aparece. */
+   public void atualizar()
+   {
+<span class="nc" id="L193">      Usuario selecionado = getSelecionado();</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">      int idSelecionado = selecionado == null ? -1 : selecionado.getId();</span>
+<span class="nc" id="L195">      String nome = filtroNome.getText();</span>
+<span class="nc" id="L196">      String login = filtroLogin.getText();</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">      Perfil perfil = filtroPerfil.getSelectedIndex() &lt;= 0 ? null : Perfil.values()[filtroPerfil.getSelectedIndex() - 1];</span>
+      try
+      {
+<span class="nc" id="L200">         List&lt;Usuario&gt; usuarios = contexto.getUsuarioController().listar(nome, login, perfil);</span>
+<span class="nc" id="L201">         modelo.setLinhas(usuarios);</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">         rotuloContagem.setText(usuarios.size() == 1 ? &quot;1 usuário&quot; : usuarios.size() + &quot; usuários&quot;);</span>
+<span class="nc" id="L203">         selecionarPorId(idSelecionado);</span>
+      }
+<span class="nc" id="L205">      catch (RuntimeException e)</span>
+      {
+<span class="nc" id="L207">         Mensagens.erro(this, e);</span>
+<span class="nc" id="L208">      }</span>
+<span class="nc" id="L209">      atualizarBotoes();</span>
+<span class="nc" id="L210">   }</span>
+
+   private void selecionarPorId(int id)
+   {
+<span class="nc bnc" id="L214" title="All 2 branches missed.">      if (id &lt; 0)</span>
+<span class="nc" id="L215">         return;</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">      for (int i = 0; i &lt; modelo.getRowCount(); i++)</span>
+      {
+<span class="nc bnc" id="L218" title="All 2 branches missed.">         if (modelo.getLinha(i).getId() == id)</span>
+         {
+<span class="nc" id="L220">            int visual = tabela.convertRowIndexToView(i);</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">            if (visual &gt;= 0)</span>
+<span class="nc" id="L222">               tabela.setRowSelectionInterval(visual, visual);</span>
+<span class="nc" id="L223">            return;</span>
+         }
+      }
+<span class="nc" id="L226">   }</span>
+
+   private Usuario getSelecionado()
+   {
+<span class="nc" id="L230">      int visual = tabela.getSelectedRow();</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">      if (visual &lt; 0)</span>
+<span class="nc" id="L232">         return null;</span>
+<span class="nc" id="L233">      return modelo.getLinha(tabela.convertRowIndexToModel(visual));</span>
+   }
+
+   private void atualizarBotoes()
+   {
+<span class="nc" id="L238">      Usuario usuario = getSelecionado();</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">      boolean tem = usuario != null;</span>
+<span class="nc" id="L240">      botaoEditar.setEnabled(tem);</span>
+<span class="nc" id="L241">      botaoAtivarDesativar.setEnabled(tem);</span>
+<span class="nc" id="L242">      botaoRedefinirSenha.setEnabled(tem);</span>
+<span class="nc" id="L243">      botaoExcluir.setEnabled(tem);</span>
+<span class="nc bnc" id="L244" title="All 4 branches missed.">      boolean inativo = tem &amp;&amp; !usuario.isAtivo();</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">      botaoAtivarDesativar.setText(inativo ? &quot;Ativar&quot; : &quot;Desativar&quot;);</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">      botaoAtivarDesativar.setIcon(Icones.criar(inativo ? Icones.ATIVAR : Icones.DESATIVAR));</span>
+<span class="nc" id="L247">   }</span>
+
+   private void novo()
+   {
+<span class="nc" id="L251">      DialogoUsuario dialogo = new DialogoUsuario(SwingUtilities.getWindowAncestor(this), contexto, null);</span>
+<span class="nc" id="L252">      dialogo.setVisible(true);</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">      if (dialogo.isSalvo())</span>
+<span class="nc" id="L254">         atualizar();</span>
+<span class="nc" id="L255">   }</span>
+
+   private void editar()
+   {
+<span class="nc" id="L259">      Usuario usuario = getSelecionado();</span>
+<span class="nc bnc" id="L260" title="All 2 branches missed.">      if (usuario == null)</span>
+<span class="nc" id="L261">         return;</span>
+<span class="nc" id="L262">      DialogoUsuario dialogo = new DialogoUsuario(SwingUtilities.getWindowAncestor(this), contexto, usuario);</span>
+<span class="nc" id="L263">      dialogo.setVisible(true);</span>
+<span class="nc bnc" id="L264" title="All 2 branches missed.">      if (dialogo.isSalvo())</span>
+<span class="nc" id="L265">         atualizar();</span>
+<span class="nc" id="L266">   }</span>
+
+   private void alterarSituacao()
+   {
+<span class="nc" id="L270">      Usuario usuario = getSelecionado();</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">      if (usuario == null)</span>
+<span class="nc" id="L272">         return;</span>
+<span class="nc bnc" id="L273" title="All 2 branches missed.">      boolean ativar = !usuario.isAtivo();</span>
+<span class="nc bnc" id="L274" title="All 4 branches missed.">      if (!ativar &amp;&amp; !Mensagens.confirmar(this, &quot;Desativar a conta de \&quot;&quot; + usuario.getNome()</span>
+         + &quot;\&quot;? A pessoa não conseguirá mais entrar no sistema.&quot;))
+<span class="nc" id="L276">         return;</span>
+<span class="nc" id="L277">      int id = usuario.getId();</span>
+<span class="nc" id="L278">      Tarefa.executar(botaoAtivarDesativar, () -&gt;</span>
+      {
+<span class="nc" id="L280">         contexto.getUsuarioController().alterarSituacao(id, ativar);</span>
+<span class="nc" id="L281">         return null;</span>
+<span class="nc" id="L282">      }, resultado -&gt; atualizar());</span>
+<span class="nc" id="L283">   }</span>
+
+   private void excluir()
+   {
+<span class="nc" id="L287">      Usuario usuario = getSelecionado();</span>
+<span class="nc bnc" id="L288" title="All 2 branches missed.">      if (usuario == null)</span>
+<span class="nc" id="L289">         return;</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">      if (!Mensagens.confirmar(this, &quot;Excluir o usuário \&quot;&quot; + usuario.getNome() + &quot;\&quot; (&quot; + usuario.getLogin()</span>
+         + &quot;)? Esta ação não pode ser desfeita.&quot;))
+<span class="nc" id="L292">         return;</span>
+<span class="nc" id="L293">      int id = usuario.getId();</span>
+<span class="nc" id="L294">      Tarefa.executar(botaoExcluir, () -&gt;</span>
+      {
+<span class="nc" id="L296">         contexto.getUsuarioController().excluir(id);</span>
+<span class="nc" id="L297">         return null;</span>
+      }, resultado -&gt;
+      {
+<span class="nc" id="L300">         tabela.clearSelection();</span>
+<span class="nc" id="L301">         atualizar();</span>
+<span class="nc" id="L302">      });</span>
+<span class="nc" id="L303">   }</span>
+
+   private void redefinirSenha()
+   {
+<span class="nc" id="L307">      Usuario usuario = getSelecionado();</span>
+<span class="nc bnc" id="L308" title="All 2 branches missed.">      if (usuario == null)</span>
+<span class="nc" id="L309">         return;</span>
+<span class="nc" id="L310">      JPasswordField novaSenha = new JPasswordField(22);</span>
+<span class="nc" id="L311">      novaSenha.setName(&quot;campoNovaSenhaUsuario&quot;);</span>
+<span class="nc" id="L312">      JPasswordField confirmacao = new JPasswordField(22);</span>
+<span class="nc" id="L313">      confirmacao.setName(&quot;campoConfirmacaoNovaSenha&quot;);</span>
+<span class="nc" id="L314">      Formulario formulario = new Formulario();</span>
+<span class="nc" id="L315">      JLabel titulo = new JLabel(&quot;Nova senha para \&quot;&quot; + usuario.getNome() + &quot;\&quot;&quot;);</span>
+<span class="nc" id="L316">      titulo.setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="nc" id="L317">      formulario.adicionar(&quot;&quot;, titulo, (char) 0);</span>
+<span class="nc" id="L318">      formulario.adicionar(&quot;Nova senha:&quot;, novaSenha, 'N');</span>
+<span class="nc" id="L319">      formulario.adicionar(&quot;Confirmar:&quot;, confirmacao, 'C');</span>
+<span class="nc" id="L320">      JLabel dica = new JLabel(&quot;Mínimo de 8 caracteres.&quot;);</span>
+<span class="nc" id="L321">      dica.setForeground(Tema.COR_TEXTO_SECUNDARIO);</span>
+<span class="nc" id="L322">      formulario.adicionar(&quot;&quot;, dica, (char) 0);</span>
+
+<span class="nc" id="L324">      int escolha = JOptionPane.showConfirmDialog(this, formulario, &quot;Redefinir senha&quot;, JOptionPane.OK_CANCEL_OPTION,</span>
+         JOptionPane.PLAIN_MESSAGE);
+<span class="nc" id="L326">      char nova[] = novaSenha.getPassword();</span>
+<span class="nc" id="L327">      char confirmar[] = confirmacao.getPassword();</span>
+<span class="nc" id="L328">      boolean confere = Arrays.equals(nova, confirmar);</span>
+<span class="nc" id="L329">      Arrays.fill(confirmar, '\0');</span>
+<span class="nc bnc" id="L330" title="All 2 branches missed.">      if (escolha != JOptionPane.OK_OPTION)</span>
+      {
+<span class="nc" id="L332">         Arrays.fill(nova, '\0');</span>
+<span class="nc" id="L333">         return;</span>
+      }
+<span class="nc bnc" id="L335" title="All 2 branches missed.">      if (!confere)</span>
+      {
+<span class="nc" id="L337">         Arrays.fill(nova, '\0');</span>
+<span class="nc" id="L338">         Mensagens.erro(this, new ValidacaoException(&quot;A confirmação não confere com a senha.&quot;));</span>
+<span class="nc" id="L339">         return;</span>
+      }
+<span class="nc bnc" id="L341" title="All 2 branches missed.">      if (!Mensagens.confirmar(this, &quot;Redefinir a senha de \&quot;&quot; + usuario.getNome() + &quot;\&quot;?&quot;))</span>
+      {
+<span class="nc" id="L343">         Arrays.fill(nova, '\0');</span>
+<span class="nc" id="L344">         return;</span>
+      }
+<span class="nc" id="L346">      int id = usuario.getId();</span>
+<span class="nc" id="L347">      Tarefa.executar(botaoRedefinirSenha, () -&gt;</span>
+      {
+<span class="nc" id="L349">         contexto.getUsuarioController().redefinirSenha(id, nova);</span>
+<span class="nc" id="L350">         return null;</span>
+<span class="nc" id="L351">      }, resultado -&gt; Mensagens.info(this, &quot;Senha redefinida com sucesso.&quot;));</span>
+<span class="nc" id="L352">   }</span>
+
+   /** Situação: &quot;Ativo&quot; em verde, &quot;Inativo&quot; em vermelho. */
+   private static class RenderizadorSituacao extends DefaultTableCellRenderer
+   {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public Component getTableCellRendererComponent(JTable tabela, Object valor, boolean selecionado, boolean foco,
+                                                     int linha, int coluna)
+      {
+<span class="nc" id="L363">         Component componente = super.getTableCellRendererComponent(tabela, valor, selecionado, foco, linha, coluna);</span>
+<span class="nc" id="L364">         setHorizontalAlignment(SwingConstants.LEFT);</span>
+<span class="nc" id="L365">         setFont(Tema.fonte(Font.BOLD, 13f));</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">         if (!selecionado)</span>
+         {
+<span class="nc bnc" id="L368" title="All 2 branches missed.">            Color cor = &quot;Ativo&quot;.equals(valor) ? Tema.COR_SUCESSO : Tema.COR_PERIGO;</span>
+<span class="nc" id="L369">            setForeground(cor);</span>
+         }
+<span class="nc" id="L371">         return componente;</span>
+      }
+   }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
