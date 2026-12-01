@@ -61,10 +61,13 @@ public final class Tarefa
          @Override
          protected void done()
          {
+            // o trabalho em segundo plano acabou: libera a tela antes dos callbacks,
+            // que podem abrir diálogos modais (resumo, erro)
             if (desabilitar)
                origem.setEnabled(true);
             if (janela != null)
                janela.setCursor(anterior);
+            EM_ANDAMENTO.decrementAndGet();
             try
             {
                T resultado = get();
@@ -82,10 +85,6 @@ public final class Tarefa
             catch (RuntimeException e)
             {
                aoFalhar.accept(e);
-            }
-            finally
-            {
-               EM_ANDAMENTO.decrementAndGet();
             }
          }
       }.execute();

@@ -114,6 +114,23 @@ class ComponentesTest
    }
 
    @Test
+   void tarefaJaNaoContaComoEmAndamentoQuandoOCallbackRoda() throws Exception
+   {
+      java.util.concurrent.CountDownLatch fim = new java.util.concurrent.CountDownLatch(1);
+      int contagemNoCallback[] = { -1 };
+
+      Tarefa.executar(null, () -> "pronto", resultado ->
+      {
+         // o callback pode abrir um diálogo modal; a tarefa em segundo plano já terminou
+         contagemNoCallback[0] = Tarefa.emAndamento();
+         fim.countDown();
+      });
+
+      assertThat(fim.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+      assertThat(contagemNoCallback[0]).isZero();
+   }
+
+   @Test
    void imagensDaAplicacaoCarregam()
    {
       assertThat(Imagens.getIconesAplicacao()).hasSize(7);
