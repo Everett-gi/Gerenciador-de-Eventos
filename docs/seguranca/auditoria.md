@@ -5,7 +5,7 @@ Auditoria do Gerenciador de Eventos conforme o item 7.6 do PDF e a seção 13.7 
 **resultado**: **Confirmada** (vulnerabilidade existe), **Suspeita** (indício não comprovado) ou
 **Sem problemas**. Todos os testes de segurança rodam só na própria aplicação, contra banco temporário.
 
-- Data: 30/11/2026 (versão 1.0.0)
+- Data: 30/11/2026 (versão 1.0.0); verificação forte e segunda auditoria independente em 01/12/2026
 - Skill usada: `.claude/skills/auditoria-seguranca/SKILL.md`
 
 ## Como reproduzir
@@ -14,8 +14,11 @@ Auditoria do Gerenciador de Eventos conforme o item 7.6 do PDF e a seção 13.7 
 mvn verify                                   # testes, inclusive os de segurança (*SegurancaIT, AcessoIndevidoIT, InjecaoSqlIT)
 mvn verify -Pseguranca                       # + SpotBugs/FindSecBugs; Dependency-Check se NVD_API_KEY existir
 python scripts/seguranca/verificar-dependencias-osv.py   # dependências na base OSV.dev (sem chave)
+python scripts/seguranca/varrer-segredos.py --zip target/gerenciador-eventos.jar   # segredos no histórico do Git e no JAR
 git grep -nIiE "(password|senha|secret|token|api[_-]?key)\s*[=:]" -- ':!docs' ':!*Test.java' ':!*IT.java'
 ```
+
+Tudo isso roda em sequência em `scripts/verificar-tudo.ps1` (ou `.sh`).
 
 ## Resumo
 
@@ -46,6 +49,38 @@ Resposta bruta: `docs/uso-ia/omniroute/respostas/2026-11-30-auditoria-gpt-5.6-te
 | A-06 | Log de login aceitava caracteres de controle além de CR/LF (ESC/ANSI) | Baixa | Confirmada | Todo `\p{Cntrl}` trocado por `_` e tamanho limitado; `AutenticacaoServiceTest#logNaoRecebeCaracteresDeControleDoLogin` |
 
 Cada correção teve primeiro um teste que falhou (vermelho) e depois passou (verde).
+
+## Segunda auditoria independente (GPT-5.6 Terra, 01/12/2026)
+
+Com o código final (depois da revisão de código, que já tinha corrigido o HTML do Swing em texto de usuário,
+a troca de perfil com eventos, a exportação sem limite e o `--reset-demo` sem confirmação), 44 arquivos de
+segurança, serviços, repositórios, exportação, controllers, schema e scripts do instalador foram enviados de novo
+ao GPT-5.6 Terra, pedindo os achados que ainda existissem. Prompt:
+`docs/uso-ia/omniroute/respostas/2026-12-01-auditoria-2-prompt.txt`; resposta e decisões:
+`2026-12-01-auditoria-2-gpt-5.6-terra.md`.
+
+| ID | Achado | Severidade dada | Decisão após análise | Correção e teste que prova |
+|---|---|---|---|---|
+| A-07 | Quem usa a mesma conta do sistema operacional abre o `eventos.db` direto e ignora os perfis | Alta | **Risco aceito**: é o limite da arquitetura pedida (PDF 3.5: "a mesma instalação e a mesma base de dados, alternando as sessões de login") | Documentado em "Pendências". Contra outras contas do computador, ver A-11 |
+| A-08 | Corrida entre ler a sessão e gravar: conta desativada no meio de uma operação longa | Alta | **Confirmada só na importação**, em que a leitura do arquivo pode durar minutos antes da transação; nas demais operações a janela é de milissegundos (risco aceito) | A conta é relida e conferida dentro da transação da importação; `ExportacaoServiceTest#contaDesativadaDuranteALeituraDoArquivoNaoImportaNada` (RED→GREEN) |
+| A-09 | Limites de contagem só por evento: 10 mil eventos × 10 mil logins, ou textos enormes, enchiam a memória | Alta | **Confirmada** | Limites globais por arquivo (10 mil mídias, 10 mil compartilhamentos) e tamanho máximo de cada texto (255; descrição 2.000), nos dois formatos (`LimitesImportacao`); `LimitesImportacaoTest` (8 casos, RED→GREEN) |
+| A-10 | O bloqueio por tentativas fica só na memória: reiniciar a aplicação zera | Média | **Risco aceito**: o bloqueio é opcional no guia (9.2); cada tentativa já custa 600 mil iterações de PBKDF2; guardar o contador no banco não protege contra quem edita o banco (A-07) | — |
+| A-11 | Pasta de dados criada com as permissões padrão (no Linux, 755): outras contas do computador liam banco, logs e vídeos temporários | Média | **Confirmada no Linux** (no Windows a pasta do usuário já é privada) | Pasta de dados em `rwx------` em sistemas POSIX, também quando já existe; `ConfiguracaoTest#pastaDeDadosSoODonoAcessaEmPosix` (RED→GREEN no Ubuntu do WSL; pulado no Windows) |
+| A-12 | Scripts `postinst`/`prerm` do `.deb` (rodam como root) chamam ferramentas sem caminho absoluto | Média | **Confirmada** (em tese: depende de o administrador instalar com um `PATH` contaminado) | `PATH=/usr/sbin:/usr/bin:/sbin:/bin` fixo no começo dos dois scripts; sintaxe conferida com `sh -n` |
+
+## Verificações fortes (01/12/2026)
+
+Testes feitos para tentar quebrar a aplicação. Todos rodam no `mvn verify` e no `verificar-tudo`.
+
+| Verificação | Como | Resultado |
+|---|---|---|
+| Acesso indevido por chamada direta, sem a tela (PDF 3.4) | `MatrizAcessoIT`: 4 intrusos (admin, autor2, visu2 e visu1 depois de revogado) × 14 operações (ver, alterar, excluir, listar/ler/reproduzir/adicionar/remover mídia, listar/conceder/revogar acesso, exportar) sobre o evento de autor1 | As 56 chamadas são recusadas; cada resposta é **idêntica** à de um id inexistente (não revela que o evento ou a mídia existem); nada muda no banco e nenhum arquivo é gerado. Validado por mutação: liberando a visualização no `AutorizacaoService`, o teste falha |
+| Arquivos de importação corrompidos | `FuzzImportacaoTest`: 4.000 versões corrompidas de um arquivo válido em cada formato (bits trocados, cortes, lixo inserido, trechos duplicados, contadores extremos) | Cada versão é lida ou recusada com uma das mensagens previstas; nenhuma outra exceção nem demora acima de 2 s. Validado plantando um erro (sem o tratamento de `IllegalArgumentException`, o fuzz falha) |
+| Importação corrompida pela pilha real | `FuzzImportacaoIT`: 300 versões corrompidas de cada exportação real (eventos da demonstração com imagens, vídeo e compartilhamentos) importadas por autor2 | Cada importação entra inteira ou é recusada com mensagem, e então o banco fica como estava (nenhuma gravação parcial) |
+| Mídias corrompidas | `FuzzMidiaTest`: 1.200 versões corrompidas das imagens JPEG/PNG e do vídeo MP4 de demonstração e 400 arquivos aleatórios com cada extensão aceita | Todos aceitos ou recusados com mensagem; nenhuma exceção de decodificação escapa |
+| Segredos no histórico e nos pacotes | `scripts/seguranca/varrer-segredos.py`: todas as versões de todos os arquivos do Git (935 blobs), o JAR (1.765 arquivos) e o pacote de entrega (796 arquivos, com o JAR interno). Procura chave privada, AWS, GitHub, Slack, Google, OpenAI/Anthropic, Firecrawl e JWT, e o **valor** das variáveis de ambiente com nome de segredo desta máquina (OMNIROUTE_API_KEY, FIRECRAWL_API_KEY etc.), sem imprimi-lo | Nenhum segredo e nenhum arquivo proibido (`.db`, `.env`, chaves). Validado plantando num pacote de teste um token falso, um `.db` e o valor real de uma chave: os três foram apontados |
+| APIs perigosas no código de produção | Busca por `Runtime.exec`/`ProcessBuilder`, desserialização nativa, parsers XML, `ScriptEngine`/reflexão, `Statement` sem parâmetro, `File.createTempFile`, `Random`/`Math.random`, MD5/SHA-1, `printStackTrace`/`System.out` e ZIP | Nada encontrado. Os únicos `Statement` sem parâmetro executam SQL fixo (`PRAGMA foreign_keys`, o `schema.sql` do JAR, `SELECT COUNT(*)`) |
+| Roteiro do professor | `RoteiroProfessorIT` (os 10 passos do PDF 11.2 pela pilha real, com vídeo, conteúdo conferido por SHA-256, reprodução, fechar e reabrir, e importação dos arquivos de exemplo) e `FluxoCompartilhamentoE2E` pela interface (imagem e vídeo, abas por perfil, ordenação pelo cabeçalho) | Verde |
 
 ## Triagem do SpotBugs + FindSecBugs
 
@@ -83,5 +118,14 @@ Depois das correções e exclusões: **0 apontamentos** (`mvn verify -Pseguranca
   `NVD_API_KEY` existe (chave gratuita do NVD). Nesta máquina não havia chave; a consulta equivalente foi feita
   na OSV.dev, que inclui os avisos do NVD e do GitHub. Com a chave, rodar `mvn verify -Pseguranca` e copiar
   `target/dependency-check-report.html` para `docs/relatorios/seguranca/`.
-- Riscos aceitos: um aplicativo desktop de um usuário por vez; quem tem acesso ao arquivo `eventos.db` na pasta
-  do usuário consegue ler os eventos (o banco não é criptografado); fora do escopo do trabalho.
+- **Riscos aceitos** (decisão consciente, não esquecimento):
+  - A-07: os perfis separam o que cada pessoa faz **pela aplicação**. Quem usa a mesma conta do sistema
+    operacional consegue abrir o `eventos.db` com outra ferramenta e ler ou alterar tudo; o banco não é
+    criptografado (a chave teria de ficar na mesma máquina). É o modelo pedido pelo PDF (3.5). Contra outras contas
+    do computador, a pasta de dados é privada (A-11).
+  - A-08 fora da importação: uma conta desativada exatamente durante uma operação já iniciada pode concluí-la; a
+    operação seguinte já é recusada (a sessão relê a conta a cada uso).
+  - A-10: o bloqueio por tentativas não sobrevive a reiniciar a aplicação.
+  - Arquivo de importação com um único texto enorme (centenas de MB numa só string) ainda é lido até a memória
+    acabar; a falta de memória vira a mensagem "O arquivo é grande demais para a memória disponível ou está
+    corrompido. Nada foi importado." (`ExportacaoControllerTest`).

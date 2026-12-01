@@ -145,7 +145,7 @@ public class EventoService
 
    public Evento buscarParaAlteracao(Usuario atual, int eventoId)
    {
-<span class="pc" id="L148">      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -&gt; new NaoEncontradoException(NAO_ENCONTRADO));</span>
+<span class="fc" id="L148">      Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -&gt; new NaoEncontradoException(NAO_ENCONTRADO));</span>
 <span class="fc bfc" id="L149" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
 <span class="fc" id="L150">         throw new NaoEncontradoException(NAO_ENCONTRADO);</span>
 <span class="fc" id="L151">      return evento;</span>

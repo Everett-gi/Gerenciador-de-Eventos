@@ -6,6 +6,7 @@
 #   2. mvn verify -Pe2e          (E2E pela interface; precisa de tela; pule com --sem-e2e)
 #   3. mvn verify -Pseguranca    (SpotBugs + FindSecBugs; Dependency-Check se NVD_API_KEY existir)
 #   4. python scripts/seguranca/verificar-dependencias-osv.py   (pulado, com aviso, se não houver Python)
+#   5. python scripts/seguranca/varrer-segredos.py --zip target/gerenciador-eventos.jar   (histórico do Git + JAR)
 # Os relatórios são copiados para docs/relatorios/ (testes, cobertura, seguranca).
 #
 # Uso: ./scripts/verificar-tudo.sh [--sem-e2e]
@@ -18,7 +19,7 @@ for argumento in "$@"; do
    case "$argumento" in
       --sem-e2e) SEM_E2E=1 ;;
       -h|--help)
-         sed -n '2,12p' "$0"
+         sed -n '2,13p' "$0"
          exit 0
          ;;
       *)
@@ -121,6 +122,8 @@ if [ -z "$PYTHON" ]; then
    RESUMO+=("--  verificar-dependencias-osv.py (pulada: sem Python)")
 else
    executar_etapa "verificar-dependencias-osv.py" "$PYTHON" scripts/seguranca/verificar-dependencias-osv.py
+   # 5. Segredos no histórico inteiro do Git e no JAR gerado
+   executar_etapa "varrer-segredos.py" "$PYTHON" scripts/seguranca/varrer-segredos.py --zip target/gerenciador-eventos.jar
 fi
 
 echo

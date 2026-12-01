@@ -1,6 +1,6 @@
 # Vulnerabilidades conhecidas nas dependências (OSV.dev)
 
-- Data da consulta: 2026-12-01T06:38:39-03:00
+- Data da consulta: 2026-12-01T10:27:54-03:00
 - Fonte: https://osv.dev (GitHub Security Advisories, NVD e outras)
 - Comando: `python scripts/seguranca/verificar-dependencias-osv.py`
 - Dependências consultadas: 24; com vulnerabilidade conhecida: 0

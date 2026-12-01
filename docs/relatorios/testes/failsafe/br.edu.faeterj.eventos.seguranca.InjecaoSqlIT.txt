@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: br.edu.faeterj.eventos.seguranca.InjecaoSqlIT
 -------------------------------------------------------------------------------
-Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.363 s -- in br.edu.faeterj.eventos.seguranca.InjecaoSqlIT
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.250 s -- in br.edu.faeterj.eventos.seguranca.InjecaoSqlIT

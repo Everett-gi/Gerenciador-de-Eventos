@@ -20,9 +20,11 @@ com JDK 21.0.11 e Maven 3.9.
 
 Depois desse roteiro, a revisão final do código (subagente Claude Opus) apontou 4 problemas Important, corrigidos
 com teste (`docs/uso-ia/registro.md`). A verificação completa foi repetida sobre o código final, com as 4 etapas OK:
-221 unitários, 128 de integração e 3 E2E, 0 falhas; SpotBugs 0; OSV 0/24. Os relatórios dessa última execução estão
-em `docs/relatorios/` (testes, cobertura com e sem E2E, segurança); interpretação da cobertura (83,4% das linhas,
-69,2% dos ramos) em `docs/testes/cobertura.md`.
+221 unitários, 128 de integração e 3 E2E, 0 falhas; SpotBugs 0; OSV 0/24. Depois, a verificação forte (segunda
+auditoria independente, matriz de acesso, fuzzing, `RoteiroProfessorIT` com os 10 passos e reabertura) levou a
+234 unitários, 136 de integração e 3 E2E, 0 falhas, e nenhum segredo no histórico. Os relatórios dessa última execução estão
+em `docs/relatorios/` (testes, cobertura com e sem E2E, segurança); interpretação da cobertura (83,7% das linhas,
+70,2% dos ramos) em `docs/testes/cobertura.md`.
 
 Os passos 3 a 8 também podem ser feitos à mão, como descrito no README (seção 4); os testes E2E fazem exatamente
 esses cliques na interface real, num banco temporário, e falham se algum passo não funcionar.

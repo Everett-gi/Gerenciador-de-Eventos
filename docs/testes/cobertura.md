@@ -1,9 +1,9 @@
 # Cobertura de testes (JaCoCo) e interpretação
 
-- **Execução:** `scripts/verificar-tudo.ps1` em 01/12/2026, depois das correções da revisão final (etapa
+- **Execução:** `scripts/verificar-tudo.ps1` em 01/12/2026, depois da verificação forte e da segunda auditoria (etapa
   `mvn verify -Pe2e`: unitários + integração + E2E pela interface, no mesmo `jacoco.exec`). Medições anteriores:
-  83,1% (30/11) e 83,5% (01/12, antes das correções).
-- **Resultado dos testes:** 352 testes (221 unitários, 128 de integração, 3 E2E), 0 falhas, 0 erros
+  83,1% (30/11), 83,5% e 83,4% (01/12, antes e depois da revisão de código).
+- **Resultado dos testes:** 373 testes (234 unitários, um deles só roda no Linux; 136 de integração; 3 E2E), 0 falhas, 0 erros
   (`docs/relatorios/testes/resultado-testes.md`).
 - **Relatório completo:** `docs/relatorios/cobertura/index.html` (cópia de `target/site/jacoco/`), com linhas
   e ramificações por pacote, classe e método; `jacoco.xml` e `jacoco.csv` para leitura por ferramenta.
@@ -16,18 +16,18 @@ documento explica o que está e o que não está coberto, e por quê.
 
 | Pacote (camada) | Linhas | Ramificações | Métodos |
 |---|---|---|---|
-| `service` (regras de negócio e autorização) | 522/546 (95,6%) | 239/282 (84,8%) | 106/113 (93,8%) |
+| `service` (regras de negócio e autorização) | 524/548 (95,6%) | 239/282 (84,8%) | 109/113 (96,5%) |
 | `security` (hash de senha, sessão, tentativas) | 72/78 (92,3%) | 33/40 (82,5%) | 16/17 (94,1%) |
-| `service.exportacao` (JSON e binário) | 263/294 (89,5%) | 104/124 (83,9%) | 41/49 (83,7%) |
-| `entity` | 186/211 (88,2%) | 30/32 (93,8%) | 97/111 (87,4%) |
+| `service.exportacao` (JSON e binário) | 279/308 (90,6%) | 119/128 (93,0%) | 46/54 (85,2%) |
+| `entity` | 187/211 (88,6%) | 30/32 (93,8%) | 98/111 (88,3%) |
 | `repository.jdbc` (único lugar com SQL) | 301/343 (87,8%) | 77/84 (91,7%) | 53/53 (100%) |
-| `view.componentes` | 291/338 (86,1%) | 67/118 (56,8%) | 67/74 (90,5%) |
-| `controller` | 95/113 (84,1%) | 8/10 (80,0%) | 37/42 (88,1%) |
-| `config` (conexão, transações, schema, demonstração) | 232/278 (83,5%) | 45/58 (77,6%) | 57/63 (90,5%) |
-| `view` (telas Swing) | 1417/1807 (78,4%) | 187/388 (48,2%) | 186/274 (67,9%) |
+| `view.componentes` | 293/338 (86,7%) | 69/118 (58,5%) | 67/74 (90,5%) |
+| `controller` | 96/113 (85,0%) | 8/10 (80,0%) | 38/42 (90,5%) |
+| `config` (conexão, transações, schema, demonstração) | 235/282 (83,3%) | 46/60 (76,7%) | 58/64 (90,6%) |
+| `view` (telas Swing) | 1417/1807 (78,4%) | 185/388 (47,7%) | 186/274 (67,9%) |
 | `exception` | 12/12 (100%) | — | 6/6 (100%) |
 | raiz (`App`, ponto de entrada) | 2/46 (4,3%) | 4/12 (33,3%) | 2/11 (18,2%) |
-| **Total** | **3393/4066 (83,4%)** | **794/1148 (69,2%)** | **668/813 (82,2%)** |
+| **Total** | **3418/4086 (83,7%)** | **810/1154 (70,2%)** | **679/819 (82,9%)** |
 
 ## Interpretação
 
@@ -43,7 +43,7 @@ do SHA-256 (impossível numa JVM padrão) e o caminho de falha de `Files.write` 
 essas falhas exigiria falsificar o sistema de arquivos; o comportamento esperado (mensagem amigável e log) é o
 mesmo padrão já testado em outros pontos.
 
-**3. A camada `view` é coberta pelos testes E2E, e por isso a cobertura de ramos é menor (48,2%).** As telas só
+**3. A camada `view` é coberta pelos testes E2E, e por isso a cobertura de ramos é menor (47,7%).** As telas só
 são exercitadas pelos três testes de ponta a ponta (`FluxoCompartilhamentoE2E`, `GestaoUsuariosE2E` e
 `DetalhesEventoE2E`), que
 seguem os caminhos principais do roteiro do professor. Ramos não cobertos são, na maior parte, estados de

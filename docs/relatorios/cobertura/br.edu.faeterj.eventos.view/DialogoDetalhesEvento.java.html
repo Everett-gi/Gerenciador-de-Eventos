@@ -281,7 +281,7 @@ public class DialogoDetalhesEvento extends JDialog
 <span class="fc" id="L281">      botaoReproduzir.setEnabled(false);</span>
 <span class="pc" id="L282">      botaoReproduzir.addActionListener(evento -&gt; reproduzir());</span>
       // o primeiro vídeo já vem selecionado: Reproduzir funciona sem clique extra
-<span class="fc bfc" id="L284" title="All 2 branches covered.">      if (!videos.isEmpty())</span>
+<span class="pc bpc" id="L284" title="1 of 2 branches missed.">      if (!videos.isEmpty())</span>
 <span class="fc" id="L285">         listaVideos.setSelectedIndex(0);</span>
 
 <span class="fc" id="L287">      JScrollPane rolagem = new JScrollPane(listaVideos);</span>
@@ -347,7 +347,7 @@ public class DialogoDetalhesEvento extends JDialog
 <span class="fc" id="L347">      cartoes.setOpaque(false);</span>
 <span class="fc" id="L348">      cartoes.add(conteudo, CARTAO_LISTA);</span>
 <span class="fc" id="L349">      cartoes.add(rotulo, CARTAO_VAZIO);</span>
-<span class="fc bfc" id="L350" title="All 2 branches covered.">      ((CardLayout) cartoes.getLayout()).show(cartoes, vazio ? CARTAO_VAZIO : CARTAO_LISTA);</span>
+<span class="pc bpc" id="L350" title="1 of 2 branches missed.">      ((CardLayout) cartoes.getLayout()).show(cartoes, vazio ? CARTAO_VAZIO : CARTAO_LISTA);</span>
 <span class="fc" id="L351">      return cartoes;</span>
    }
 

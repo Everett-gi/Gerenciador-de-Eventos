@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: br.edu.faeterj.eventos.controller.ExportacaoControllerTest
 -------------------------------------------------------------------------------
-Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.427 s -- in br.edu.faeterj.eventos.controller.ExportacaoControllerTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.641 s -- in br.edu.faeterj.eventos.controller.ExportacaoControllerTest

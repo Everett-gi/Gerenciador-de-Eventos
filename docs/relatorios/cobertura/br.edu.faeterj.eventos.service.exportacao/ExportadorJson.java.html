@@ -149,7 +149,7 @@ public class ExportadorJson implements Exportador
 <span class="fc" id="L149">      String formato = null;</span>
 <span class="fc" id="L150">      Integer versao = null;</span>
 <span class="fc" id="L151">      List&lt;EventoExportado&gt; eventos = null;</span>
-<span class="fc" id="L152">      long totalMidias[] = { 0 };</span>
+<span class="fc" id="L152">      LimitesImportacao limites = new LimitesImportacao(maximoBytesMidias);</span>
 
 <span class="fc" id="L154">      leitor.beginObject();</span>
 <span class="fc bfc" id="L155" title="All 2 branches covered.">      while (leitor.hasNext())</span>
@@ -157,14 +157,14 @@ public class ExportadorJson implements Exportador
 <span class="fc" id="L157">         String campo = leitor.nextName();</span>
 <span class="fc bfc" id="L158" title="All 4 branches covered.">         switch (campo)</span>
          {
-<span class="fc" id="L160">            case &quot;formato&quot; -&gt; formato = leitor.nextString();</span>
+<span class="fc" id="L160">            case &quot;formato&quot; -&gt; formato = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
 <span class="fc" id="L161">            case &quot;versao&quot; -&gt; versao = leitor.nextInt();</span>
             case &quot;eventos&quot; -&gt;
             {
                // o cabeçalho é conferido antes de qualquer evento ser lido
-<span class="pc bpc" id="L165" title="2 of 8 branches missed.">               if (!FORMATO.equals(formato) || versao == null || versao != VERSAO || eventos != null)</span>
+<span class="pc bpc" id="L165" title="1 of 8 branches missed.">               if (!FORMATO.equals(formato) || versao == null || versao != VERSAO || eventos != null)</span>
 <span class="fc" id="L166">                  throw invalido();</span>
-<span class="fc" id="L167">               eventos = lerEventos(leitor, totalMidias);</span>
+<span class="fc" id="L167">               eventos = lerEventos(leitor, limites);</span>
 <span class="fc" id="L168">            }</span>
 <span class="fc" id="L169">            default -&gt; leitor.skipValue();</span>
          }
@@ -175,7 +175,7 @@ public class ExportadorJson implements Exportador
 <span class="fc" id="L175">      return eventos;</span>
    }
 
-   private List&lt;EventoExportado&gt; lerEventos(JsonReader leitor, long totalMidias[]) throws IOException
+   private List&lt;EventoExportado&gt; lerEventos(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
 <span class="fc" id="L180">      List&lt;EventoExportado&gt; eventos = new ArrayList&lt;&gt;();</span>
 <span class="fc" id="L181">      leitor.beginArray();</span>
@@ -183,13 +183,13 @@ public class ExportadorJson implements Exportador
       {
 <span class="pc bpc" id="L184" title="1 of 2 branches missed.">         if (eventos.size() == MAXIMO_EVENTOS)</span>
 <span class="nc" id="L185">            throw invalido();</span>
-<span class="fc" id="L186">         eventos.add(lerEvento(leitor, totalMidias));</span>
+<span class="fc" id="L186">         eventos.add(lerEvento(leitor, limites));</span>
       }
 <span class="fc" id="L188">      leitor.endArray();</span>
 <span class="fc" id="L189">      return eventos;</span>
    }
 
-   private EventoExportado lerEvento(JsonReader leitor, long totalMidias[]) throws IOException
+   private EventoExportado lerEvento(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
 <span class="fc" id="L194">      String nome = null;</span>
 <span class="fc" id="L195">      String data = null;</span>
@@ -204,10 +204,10 @@ public class ExportadorJson implements Exportador
 <span class="fc" id="L204">         String campo = leitor.nextName();</span>
 <span class="fc bfc" id="L205" title="All 7 branches covered.">         switch (campo)</span>
          {
-<span class="fc" id="L207">            case &quot;nome&quot; -&gt; nome = texto(leitor);</span>
-<span class="fc" id="L208">            case &quot;data&quot; -&gt; data = texto(leitor);</span>
-<span class="fc" id="L209">            case &quot;local&quot; -&gt; local = texto(leitor);</span>
-<span class="fc" id="L210">            case &quot;descricao&quot; -&gt; descricao = textoOpcional(leitor);</span>
+<span class="fc" id="L207">            case &quot;nome&quot; -&gt; nome = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L208">            case &quot;data&quot; -&gt; data = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L209">            case &quot;local&quot; -&gt; local = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L210">            case &quot;descricao&quot; -&gt; descricao = LimitesImportacao.texto(textoOpcional(leitor), MAXIMO_DESCRICAO);</span>
             case &quot;midias&quot; -&gt;
             {
 <span class="fc" id="L213">               leitor.beginArray();</span>
@@ -215,7 +215,7 @@ public class ExportadorJson implements Exportador
                {
 <span class="pc bpc" id="L216" title="1 of 2 branches missed.">                  if (midias.size() == MAXIMO_MIDIAS_POR_EVENTO)</span>
 <span class="nc" id="L217">                     throw invalido();</span>
-<span class="fc" id="L218">                  midias.add(lerMidia(leitor, totalMidias));</span>
+<span class="fc" id="L218">                  midias.add(lerMidia(leitor, limites));</span>
                }
 <span class="fc" id="L220">               leitor.endArray();</span>
 <span class="fc" id="L221">            }</span>
@@ -224,102 +224,99 @@ public class ExportadorJson implements Exportador
 <span class="fc" id="L224">               leitor.beginArray();</span>
 <span class="fc bfc" id="L225" title="All 2 branches covered.">               while (leitor.hasNext())</span>
                {
-<span class="pc bpc" id="L227" title="1 of 2 branches missed.">                  if (logins.size() == MAXIMO_COMPARTILHAMENTOS)</span>
-<span class="nc" id="L228">                     throw invalido();</span>
-<span class="fc" id="L229">                  logins.add(texto(leitor));</span>
+<span class="fc" id="L227">                  limites.somarCompartilhamento();</span>
+<span class="fc" id="L228">                  logins.add(LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO));</span>
                }
-<span class="fc" id="L231">               leitor.endArray();</span>
-<span class="fc" id="L232">            }</span>
-<span class="fc" id="L233">            default -&gt; leitor.skipValue();</span>
+<span class="fc" id="L230">               leitor.endArray();</span>
+<span class="fc" id="L231">            }</span>
+<span class="fc" id="L232">            default -&gt; leitor.skipValue();</span>
          }
-<span class="fc" id="L235">      }</span>
-<span class="fc" id="L236">      leitor.endObject();</span>
+<span class="fc" id="L234">      }</span>
+<span class="fc" id="L235">      leitor.endObject();</span>
 
-<span class="pc bpc" id="L238" title="2 of 6 branches missed.">      if (nome == null || data == null || local == null)</span>
-<span class="fc" id="L239">         throw invalido();</span>
-<span class="fc" id="L240">      EventoExportado evento = new EventoExportado(nome, data, local, descricao);</span>
-<span class="fc" id="L241">      evento.getMidias().addAll(midias);</span>
-<span class="fc" id="L242">      evento.getLoginsCompartilhados().addAll(logins);</span>
-<span class="fc" id="L243">      return evento;</span>
+<span class="fc bfc" id="L237" title="All 6 branches covered.">      if (nome == null || data == null || local == null)</span>
+<span class="fc" id="L238">         throw invalido();</span>
+<span class="fc" id="L239">      EventoExportado evento = new EventoExportado(nome, data, local, descricao);</span>
+<span class="fc" id="L240">      evento.getMidias().addAll(midias);</span>
+<span class="fc" id="L241">      evento.getLoginsCompartilhados().addAll(logins);</span>
+<span class="fc" id="L242">      return evento;</span>
    }
 
-   private MidiaExportada lerMidia(JsonReader leitor, long totalMidias[]) throws IOException
+   private MidiaExportada lerMidia(JsonReader leitor, LimitesImportacao limites) throws IOException
    {
-<span class="fc" id="L248">      TipoMidia tipo = null;</span>
-<span class="fc" id="L249">      String nome = null;</span>
-<span class="fc" id="L250">      String mime = null;</span>
-<span class="fc" id="L251">      long tamanho = -1;</span>
-<span class="fc" id="L252">      String sha = null;</span>
-<span class="fc" id="L253">      byte conteudo[] = null;</span>
+<span class="fc" id="L247">      TipoMidia tipo = null;</span>
+<span class="fc" id="L248">      String nome = null;</span>
+<span class="fc" id="L249">      String mime = null;</span>
+<span class="fc" id="L250">      long tamanho = -1;</span>
+<span class="fc" id="L251">      String sha = null;</span>
+<span class="fc" id="L252">      byte conteudo[] = null;</span>
 
-<span class="fc" id="L255">      leitor.beginObject();</span>
-<span class="fc bfc" id="L256" title="All 2 branches covered.">      while (leitor.hasNext())</span>
+<span class="fc" id="L254">      leitor.beginObject();</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">      while (leitor.hasNext())</span>
       {
-<span class="fc" id="L258">         String campo = leitor.nextName();</span>
-<span class="pc bpc" id="L259" title="1 of 7 branches missed.">         switch (campo)</span>
+<span class="fc" id="L257">         String campo = leitor.nextName();</span>
+<span class="fc bfc" id="L258" title="All 7 branches covered.">         switch (campo)</span>
          {
-<span class="fc" id="L261">            case &quot;tipo&quot; -&gt; tipo = TipoMidia.valueOf(texto(leitor));</span>
-<span class="fc" id="L262">            case &quot;nomeOriginal&quot; -&gt; nome = texto(leitor);</span>
-<span class="fc" id="L263">            case &quot;tipoMime&quot; -&gt; mime = texto(leitor);</span>
-<span class="fc" id="L264">            case &quot;tamanho&quot; -&gt; tamanho = leitor.nextLong();</span>
-<span class="fc" id="L265">            case &quot;sha256&quot; -&gt; sha = texto(leitor);</span>
-<span class="fc" id="L266">            case &quot;conteudoBase64&quot; -&gt; conteudo = decodificar(texto(leitor), totalMidias);</span>
-<span class="nc" id="L267">            default -&gt; leitor.skipValue();</span>
+<span class="fc" id="L260">            case &quot;tipo&quot; -&gt; tipo = TipoMidia.valueOf(LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO));</span>
+<span class="fc" id="L261">            case &quot;nomeOriginal&quot; -&gt; nome = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L262">            case &quot;tipoMime&quot; -&gt; mime = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L263">            case &quot;tamanho&quot; -&gt; tamanho = leitor.nextLong();</span>
+<span class="fc" id="L264">            case &quot;sha256&quot; -&gt; sha = LimitesImportacao.texto(texto(leitor), MAXIMO_TEXTO);</span>
+<span class="fc" id="L265">            case &quot;conteudoBase64&quot; -&gt; conteudo = decodificar(texto(leitor), limites);</span>
+<span class="fc" id="L266">            default -&gt; leitor.skipValue();</span>
          }
-<span class="fc" id="L269">      }</span>
-<span class="fc" id="L270">      leitor.endObject();</span>
+<span class="fc" id="L268">      }</span>
+<span class="fc" id="L269">      leitor.endObject();</span>
 
-<span class="pc bpc" id="L272" title="6 of 14 branches missed.">      if (tipo == null || nome == null || mime == null || sha == null || conteudo == null</span>
+<span class="fc bfc" id="L271" title="All 14 branches covered.">      if (tipo == null || nome == null || mime == null || sha == null || conteudo == null</span>
          || tamanho &lt;= 0 || conteudo.length != tamanho
-<span class="fc bfc" id="L274" title="All 2 branches covered.">         || !MessageDigest.isEqual(sha256(conteudo).getBytes(StandardCharsets.US_ASCII), sha.getBytes(StandardCharsets.US_ASCII)))</span>
-<span class="fc" id="L275">         throw invalido();</span>
-<span class="fc" id="L276">      return new MidiaExportada(tipo, nome, mime, conteudo);</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">         || !MessageDigest.isEqual(sha256(conteudo).getBytes(StandardCharsets.US_ASCII), sha.getBytes(StandardCharsets.US_ASCII)))</span>
+<span class="fc" id="L274">         throw invalido();</span>
+<span class="fc" id="L275">      return new MidiaExportada(tipo, nome, mime, conteudo);</span>
    }
 
    /** Confere os limites pelo tamanho do texto Base64 antes de decodificar. */
-   private byte[] decodificar(String base64, long totalMidias[])
+   private byte[] decodificar(String base64, LimitesImportacao limites)
    {
-<span class="fc" id="L282">      long estimado = (long) base64.length() / 4 * 3;</span>
-<span class="pc bpc" id="L283" title="1 of 2 branches missed.">      if (estimado &gt; Video.TAMANHO_MAXIMO + 3)</span>
-<span class="nc" id="L284">         throw invalido();</span>
-<span class="fc" id="L285">      byte conteudo[] = Base64.getDecoder().decode(base64);</span>
-<span class="fc" id="L286">      totalMidias[0] += conteudo.length;</span>
-<span class="fc bfc" id="L287" title="All 2 branches covered.">      if (totalMidias[0] &gt; maximoBytesMidias)</span>
-<span class="fc" id="L288">         throw new ValidacaoException(MIDIAS_DEMAIS);</span>
-<span class="fc" id="L289">      return conteudo;</span>
+<span class="fc" id="L281">      long estimado = (long) base64.length() / 4 * 3;</span>
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">      if (estimado &gt; Video.TAMANHO_MAXIMO + 3)</span>
+<span class="nc" id="L283">         throw invalido();</span>
+<span class="fc" id="L284">      byte conteudo[] = Base64.getDecoder().decode(base64);</span>
+<span class="fc" id="L285">      limites.somarMidia(conteudo.length);</span>
+<span class="fc" id="L286">      return conteudo;</span>
    }
 
    private static String texto(JsonReader leitor) throws IOException
    {
-<span class="fc bfc" id="L294" title="All 2 branches covered.">      if (leitor.peek() != JsonToken.STRING)</span>
-<span class="fc" id="L295">         throw invalido();</span>
-<span class="fc" id="L296">      return leitor.nextString();</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">      if (leitor.peek() != JsonToken.STRING)</span>
+<span class="fc" id="L292">         throw invalido();</span>
+<span class="fc" id="L293">      return leitor.nextString();</span>
    }
 
    private static String textoOpcional(JsonReader leitor) throws IOException
    {
-<span class="pc bpc" id="L301" title="1 of 2 branches missed.">      if (leitor.peek() == JsonToken.NULL)</span>
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">      if (leitor.peek() == JsonToken.NULL)</span>
       {
-<span class="nc" id="L303">         leitor.nextNull();</span>
-<span class="nc" id="L304">         return null;</span>
+<span class="nc" id="L300">         leitor.nextNull();</span>
+<span class="nc" id="L301">         return null;</span>
       }
-<span class="fc" id="L306">      return texto(leitor);</span>
+<span class="fc" id="L303">      return texto(leitor);</span>
    }
 
    private static ValidacaoException invalido()
    {
-<span class="fc" id="L311">      return new ValidacaoException(ARQUIVO_INVALIDO);</span>
+<span class="fc" id="L308">      return new ValidacaoException(ARQUIVO_INVALIDO);</span>
    }
 
    static String sha256(byte conteudo[])
    {
       try
       {
-<span class="fc" id="L318">         return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(conteudo));</span>
+<span class="fc" id="L315">         return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(conteudo));</span>
       }
-<span class="nc" id="L320">      catch (NoSuchAlgorithmException e)</span>
+<span class="nc" id="L317">      catch (NoSuchAlgorithmException e)</span>
       {
-<span class="nc" id="L322">         throw new IllegalStateException(&quot;SHA-256 indisponível na JVM.&quot;, e);</span>
+<span class="nc" id="L319">         throw new IllegalStateException(&quot;SHA-256 indisponível na JVM.&quot;, e);</span>
       }
    }
 }

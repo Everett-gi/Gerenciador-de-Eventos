@@ -136,7 +136,7 @@ public class MidiaService
 
    public void remover(Usuario atual, int midiaId)
    {
-<span class="pc" id="L139">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+<span class="fc" id="L139">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
 <span class="fc" id="L140">      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);</span>
 <span class="fc bfc" id="L141" title="All 2 branches covered.">      if (!autorizacao.podeAlterarEvento(atual, evento))</span>
 <span class="fc" id="L142">         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);</span>
@@ -169,7 +169,7 @@ public class MidiaService
 
    private Midia obterVisivel(Usuario atual, int midiaId)
    {
-<span class="pc" id="L172">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
+<span class="fc" id="L172">      Midia midia = midias.buscarPorId(midiaId).orElseThrow(() -&gt; new NaoEncontradoException(MIDIA_NAO_ENCONTRADA));</span>
 <span class="fc" id="L173">      Evento evento = eventos.buscarPorId(midia.getEventoId()).orElse(null);</span>
 <span class="fc bfc" id="L174" title="All 2 branches covered.">      if (!autorizacao.podeVerEvento(atual, evento))</span>
 <span class="fc" id="L175">         throw new NaoEncontradoException(MIDIA_NAO_ENCONTRADA);</span>

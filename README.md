@@ -134,22 +134,27 @@ O teste dos dois instaladores, com prints, está em
 | `mvn verify -Pe2e` | Tudo acima + testes pela interface (AssertJ Swing, `*E2E.java`). **Não mexa no mouse** enquanto rodam | `target/failsafe-reports-e2e/` |
 | `mvn verify -Pseguranca` | Tudo de `mvn verify` + SpotBugs com FindSecBugs (e OWASP Dependency-Check se a variável `NVD_API_KEY` existir) | `target/spotbugsXml.xml`, `target/dependency-check-report.html` |
 | `python scripts/seguranca/verificar-dependencias-osv.py` | Vulnerabilidades conhecidas das dependências na base OSV.dev (sem chave) | `docs/relatorios/seguranca/osv-dependencias.md` |
+| `python scripts/seguranca/varrer-segredos.py --zip target/gerenciador-eventos.jar` | Segredos (chaves, tokens, senhas, banco, `.env`) em todas as versões de todos os arquivos do Git e no JAR | Saída no terminal; código 1 se achar algo |
 | `scripts/verificar-tudo.ps1` (Windows) ou `./scripts/verificar-tudo.sh` (Linux) | Tudo acima em sequência, parando na primeira falha, e copia os relatórios para `docs/relatorios/` | `docs/relatorios/` |
 
 No Windows, se o PowerShell bloquear o script: `powershell -ExecutionPolicy Bypass -File scripts/verificar-tudo.ps1`.
 Sem tela (servidor Linux): `xvfb-run -a ./scripts/verificar-tudo.sh` ou `--sem-e2e`.
 
-Última execução completa (`scripts/verificar-tudo.ps1`, 01/12/2026): **221 unitários, 128 de integração e 3 E2E, 0 falhas**;
-SpotBugs/FindSecBugs sem apontamentos; nenhuma vulnerabilidade conhecida nas 24 dependências. A suíte roda
+Última execução completa (`scripts/verificar-tudo.ps1`, 01/12/2026): **234 unitários, 136 de integração e 3 E2E, 0 falhas**
+(um unitário só roda no Linux e aparece como pulado no Windows); SpotBugs/FindSecBugs sem apontamentos; nenhuma
+vulnerabilidade conhecida nas 24 dependências; nenhum segredo no histórico do Git nem no JAR. A suíte roda
 em cerca de 1 minuto e meio (os E2E levam uns 30 segundos). Se uma etapa falhar, o Maven termina com
 `BUILD FAILURE` e indica o relatório da falha; o `verificar-tudo` para nessa etapa e mostra qual foi.
 
 Documentos com a interpretação dos resultados:
 
+- [`docs/testes/requisitos-pdf.md`](docs/testes/requisitos-pdf.md): cada exigência do enunciado e o teste que a prova.
+- [`docs/testes/roteiro-professor.md`](docs/testes/roteiro-professor.md): o roteiro de verificação (PDF 11.2) executado num clone limpo.
 - [`docs/testes/cobertura.md`](docs/testes/cobertura.md): cobertura por camada (JaCoCo) e o que não é coberto, e por quê.
 - [`docs/testes/caixa-preta.md`](docs/testes/caixa-preta.md): 42 cenários derivados só dos requisitos, cada um ligado a um teste.
 - [`docs/seguranca/auditoria.md`](docs/seguranca/auditoria.md): auditoria de segurança (senhas, segredos, permissões,
-  injeção de SQL, arquivos, dependências, código inseguro) com evidências e correções.
+  injeção de SQL, arquivos, dependências, código inseguro), duas auditorias independentes por outro modelo,
+  fuzzing da importação e das mídias e a matriz de acesso indevido, com evidências, correções e riscos aceitos.
 - [`docs/relatorios/`](docs/relatorios/): relatórios gerados pela execução real (testes, cobertura, segurança).
 
 ## 7. Mídias: formatos e limites
@@ -197,6 +202,10 @@ Conteúdo: `eventos.db` (banco SQLite com usuários, eventos e mídias), `logs/`
 extraídos para reprodução). Desinstalar **não** apaga essa pasta. Para remover os dados, feche a aplicação e apague
 a pasta (Windows: `Remove-Item -Recurse "$env:USERPROFILE\.gerenciador-eventos"`; Linux:
 `rm -r ~/.gerenciador-eventos`). Na próxima abertura, a demonstração é recriada.
+
+No Linux a pasta fica só para o dono (permissão `700`), e no Windows a pasta do usuário já é privada: outras contas
+do computador não leem o banco nem os vídeos temporários. Quem usa a **mesma** conta do sistema consegue abrir o
+banco com outra ferramenta; os perfis protegem o que se faz pela aplicação (detalhes em `docs/seguranca/auditoria.md`).
 
 ## 10. Gerar o instalador e o pacote de entrega
 

@@ -7,7 +7,7 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcMidiaRepositor
 Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,JdbcCompartilhamentoRepository,28,167,0,4,8,40,0,8,0,6
 Gerenciador de Eventos,br.edu.faeterj.eventos.repository.jdbc,UtilSql,28,124,3,23,3,25,3,18,0,8
 Gerenciador de Eventos,br.edu.faeterj.eventos.config,ContextoAplicacao,22,347,0,6,7,58,5,23,5,20
-Gerenciador de Eventos,br.edu.faeterj.eventos.config,Configuracao,21,121,4,8,6,31,3,13,0,10
+Gerenciador de Eventos,br.edu.faeterj.eventos.config,Configuracao,26,130,5,9,7,34,4,14,0,11
 Gerenciador de Eventos,br.edu.faeterj.eventos.config,DadosDemo,12,210,1,1,3,40,1,7,0,7
 Gerenciador de Eventos,br.edu.faeterj.eventos.config,Conexao,37,158,3,9,14,50,3,13,0,10
 Gerenciador de Eventos,br.edu.faeterj.eventos.config,InicializadorBanco,25,145,2,14,7,24,2,11,0,5
@@ -22,10 +22,11 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.exception,AplicacaoException,0,4,0
 Gerenciador de Eventos,br.edu.faeterj.eventos.exception,NaoEncontradoException,0,4,0,0,0,2,0,1,0,1
 Gerenciador de Eventos,br.edu.faeterj.eventos.exception,PersistenciaException,0,5,0,0,0,2,0,1,0,1
 Gerenciador de Eventos,br.edu.faeterj.eventos.exception,AcessoNegadoException,0,4,0,0,0,2,0,1,0,1
-Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorBinario,8,333,1,31,3,73,2,23,1,8
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorBinario,8,334,0,30,3,72,1,23,1,8
 Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EntradaLimitada,20,38,2,4,7,11,3,5,2,3
-Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorJson,31,616,17,69,13,151,18,47,1,15
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,ExportadorJson,27,619,6,76,11,150,7,56,1,15
 Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,MidiaExportada,0,38,0,0,0,12,0,7,0,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,LimitesImportacao,0,64,1,9,0,18,1,9,0,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EntradaLimitada.LimiteExcedidoException,0,4,0,0,0,2,0,1,0,1
 Gerenciador de Eventos,br.edu.faeterj.eventos.service.exportacao,EventoExportado,16,43,0,0,8,14,4,7,4,7
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos,466,881,49,23,104,167,49,24,19,18
@@ -55,7 +56,7 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento.Renderi
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos.new DefaultTableCellRenderer() {...},1,18,1,1,0,3,1,2,0,2
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelUsuarios.new MouseAdapter() {...},10,14,4,2,2,3,3,2,0,2
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,PainelMeusEventos.new MouseAdapter() {...},10,14,4,2,2,3,3,2,0,2
-Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento,123,803,21,17,26,169,25,21,10,17
+Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoDetalhesEvento,125,801,23,15,26,169,27,19,10,17
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,JanelaSplash,148,0,0,0,33,0,2,0,2,0
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,ModeloTabelaUsuarios,0,48,0,7,0,8,0,7,0,2
 Gerenciador de Eventos,br.edu.faeterj.eventos.view,DialogoImagemAmpliada,281,0,4,0,49,0,7,0,5,0
@@ -76,7 +77,7 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,ModeloTabela,6,61
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Formatos,2,85,1,11,0,16,1,10,0,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,CampoData,7,50,1,3,2,17,1,6,0,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Janelas,3,19,0,2,0,5,1,2,1,1
-Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas,40,188,10,6,9,38,8,12,1,11
+Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas,31,197,8,8,7,40,7,13,1,11
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Botoes,0,67,0,0,0,16,0,4,0,4
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Tarefa,9,76,3,13,1,18,4,10,1,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,PainelMiniaturas.new MouseAdapter() {...},20,6,6,0,3,1,4,1,1,1
@@ -85,17 +86,17 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Icones,0,85,0,0,0
 Gerenciador de Eventos,br.edu.faeterj.eventos.view.componentes,Mensagens,50,99,14,12,14,26,10,11,1,7
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,UsuarioService,32,507,11,57,5,122,12,48,1,25
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,RelatorioImportacao,0,120,1,5,0,25,1,13,0,11
-Gerenciador de Eventos,br.edu.faeterj.eventos.service,MidiaService,80,471,12,34,11,99,15,28,4,16
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,MidiaService,70,481,12,34,11,99,13,30,2,18
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,GeradorMiniatura,7,118,1,3,2,22,1,4,0,3
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,AutenticacaoService,0,145,2,20,0,30,2,14,0,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,AutorizacaoService,0,116,0,30,0,25,0,26,0,11
-Gerenciador de Eventos,br.edu.faeterj.eventos.service,EventoService,18,320,5,39,2,77,6,35,1,18
-Gerenciador de Eventos,br.edu.faeterj.eventos.service,ExportacaoService,25,460,11,33,4,83,12,20,1,9
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,EventoService,13,325,5,39,2,77,5,36,0,19
+Gerenciador de Eventos,br.edu.faeterj.eventos.service,ExportacaoService,25,473,11,33,4,85,12,20,1,9
 Gerenciador de Eventos,br.edu.faeterj.eventos.service,CompartilhamentoService,0,185,0,18,0,39,0,17,0,8
 Gerenciador de Eventos,br.edu.faeterj.eventos.controller,LoginController,0,33,0,0,0,11,0,5,0,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.controller,UsuarioController,0,95,0,0,0,17,0,10,0,10
 Gerenciador de Eventos,br.edu.faeterj.eventos.controller,CompartilhamentoController,0,43,0,0,0,10,0,5,0,5
-Gerenciador de Eventos,br.edu.faeterj.eventos.controller,EventoController,28,66,0,0,4,12,3,5,3,5
+Gerenciador de Eventos,br.edu.faeterj.eventos.controller,EventoController,20,74,0,0,3,13,2,6,2,6
 Gerenciador de Eventos,br.edu.faeterj.eventos.controller,MidiaController,8,42,0,0,2,8,1,5,1,5
 Gerenciador de Eventos,br.edu.faeterj.eventos.controller,ExportacaoController,49,153,2,8,12,37,3,10,1,7
 Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Perfil,0,38,0,0,0,9,0,4,0,4
@@ -107,4 +108,4 @@ Gerenciador de Eventos,br.edu.faeterj.eventos.entity,FiltroEvento,20,36,0,0,10,1
 Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Usuario,6,70,0,0,1,30,1,16,1,16
 Gerenciador de Eventos,br.edu.faeterj.eventos.entity,TipoMidia,0,15,0,0,0,3,0,1,0,1
 Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Compartilhamento,11,36,0,0,6,15,3,9,3,9
-Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Video,3,50,1,1,1,8,2,7,1,7
+Gerenciador de Eventos,br.edu.faeterj.eventos.entity,Video,1,52,1,1,0,9,1,8,0,8

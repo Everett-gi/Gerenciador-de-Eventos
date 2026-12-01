@@ -8,6 +8,7 @@
      2. mvn verify -Pe2e          (E2E pela interface; precisa de tela; pule com -SemE2E)
      3. mvn verify -Pseguranca    (SpotBugs + FindSecBugs; Dependency-Check se NVD_API_KEY existir)
      4. python scripts/seguranca/verificar-dependencias-osv.py   (pulado, com aviso, se não houver Python)
+     5. python scripts/seguranca/varrer-segredos.py --zip target/gerenciador-eventos.jar   (histórico do Git + JAR)
    Os relatórios são copiados para docs/relatorios/ (testes, cobertura, seguranca).
 
 .PARAMETER SemE2E
@@ -127,6 +128,8 @@ else
 {
    $caminhoPython = $python.Source
    Executar-Etapa 'verificar-dependencias-osv.py' { & $caminhoPython 'scripts/seguranca/verificar-dependencias-osv.py' }
+   # 5. Segredos no histórico inteiro do Git e no JAR gerado
+   Executar-Etapa 'varrer-segredos.py' { & $caminhoPython 'scripts/seguranca/varrer-segredos.py' '--zip' 'target/gerenciador-eventos.jar' }
 }
 
 Write-Host ''

@@ -108,9 +108,9 @@ public class ExportadorBinario implements Exportador
 
 <span class="fc" id="L109">         int quantidadeEventos = lerQuantidade(dados, MAXIMO_EVENTOS);</span>
 <span class="fc" id="L110">         List&lt;EventoExportado&gt; eventos = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L111">         long totalMidias[] = { 0 };</span>
+<span class="fc" id="L111">         LimitesImportacao limites = new LimitesImportacao(maximoBytesMidias);</span>
 <span class="fc bfc" id="L112" title="All 2 branches covered.">         for (int i = 0; i &lt; quantidadeEventos; i++)</span>
-<span class="fc" id="L113">            eventos.add(lerEvento(dados, totalMidias));</span>
+<span class="fc" id="L113">            eventos.add(lerEvento(dados, limites));</span>
 
 <span class="fc bfc" id="L115" title="All 2 branches covered.">         if (dados.read() != -1)</span>
 <span class="fc" id="L116">            throw invalido();</span>
@@ -127,48 +127,49 @@ public class ExportadorBinario implements Exportador
       }
    }
 
-   private EventoExportado lerEvento(DataInputStream dados, long totalMidias[]) throws IOException
+   private EventoExportado lerEvento(DataInputStream dados, LimitesImportacao limites) throws IOException
    {
-<span class="fc" id="L132">      String nome = dados.readUTF();</span>
-<span class="fc" id="L133">      String data = dados.readUTF();</span>
-<span class="fc" id="L134">      String local = dados.readUTF();</span>
-<span class="fc" id="L135">      String descricao = dados.readUTF();</span>
+<span class="fc" id="L132">      String nome = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);</span>
+<span class="fc" id="L133">      String data = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);</span>
+<span class="fc" id="L134">      String local = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);</span>
+<span class="fc" id="L135">      String descricao = LimitesImportacao.texto(dados.readUTF(), MAXIMO_DESCRICAO);</span>
 <span class="fc bfc" id="L136" title="All 2 branches covered.">      EventoExportado evento = new EventoExportado(nome, data, local, descricao.isEmpty() ? null : descricao);</span>
 
 <span class="fc" id="L138">      int quantidadeMidias = lerQuantidade(dados, MAXIMO_MIDIAS_POR_EVENTO);</span>
 <span class="fc bfc" id="L139" title="All 2 branches covered.">      for (int i = 0; i &lt; quantidadeMidias; i++)</span>
       {
-<span class="fc" id="L141">         TipoMidia tipo = TipoMidia.valueOf(dados.readUTF());</span>
-<span class="fc" id="L142">         String nomeOriginal = dados.readUTF();</span>
-<span class="fc" id="L143">         String mime = dados.readUTF();</span>
+<span class="fc" id="L141">         TipoMidia tipo = TipoMidia.valueOf(LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO));</span>
+<span class="fc" id="L142">         String nomeOriginal = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);</span>
+<span class="fc" id="L143">         String mime = LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO);</span>
 <span class="fc" id="L144">         long tamanho = dados.readLong();</span>
-<span class="pc bpc" id="L145" title="1 of 4 branches missed.">         if (tamanho &lt;= 0 || tamanho &gt; Video.TAMANHO_MAXIMO)</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">         if (tamanho &lt;= 0 || tamanho &gt; Video.TAMANHO_MAXIMO)</span>
 <span class="fc" id="L146">            throw invalido();</span>
-<span class="fc" id="L147">         totalMidias[0] += tamanho;</span>
-<span class="fc bfc" id="L148" title="All 2 branches covered.">         if (totalMidias[0] &gt; maximoBytesMidias)</span>
-<span class="fc" id="L149">            throw new ValidacaoException(MIDIAS_DEMAIS);</span>
-<span class="fc" id="L150">         byte conteudo[] = new byte[(int) tamanho];</span>
-<span class="fc" id="L151">         dados.readFully(conteudo);</span>
-<span class="fc" id="L152">         evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));</span>
+<span class="fc" id="L147">         limites.somarMidia(tamanho);</span>
+<span class="fc" id="L148">         byte conteudo[] = new byte[(int) tamanho];</span>
+<span class="fc" id="L149">         dados.readFully(conteudo);</span>
+<span class="fc" id="L150">         evento.getMidias().add(new MidiaExportada(tipo, nomeOriginal, mime, conteudo));</span>
       }
 
-<span class="fc" id="L155">      int quantidadeLogins = lerQuantidade(dados, MAXIMO_COMPARTILHAMENTOS);</span>
-<span class="fc bfc" id="L156" title="All 2 branches covered.">      for (int i = 0; i &lt; quantidadeLogins; i++)</span>
-<span class="fc" id="L157">         evento.getLoginsCompartilhados().add(dados.readUTF());</span>
-<span class="fc" id="L158">      return evento;</span>
+<span class="fc" id="L153">      int quantidadeLogins = lerQuantidade(dados, MAXIMO_COMPARTILHAMENTOS);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">      for (int i = 0; i &lt; quantidadeLogins; i++)</span>
+      {
+<span class="fc" id="L156">         limites.somarCompartilhamento();</span>
+<span class="fc" id="L157">         evento.getLoginsCompartilhados().add(LimitesImportacao.texto(dados.readUTF(), MAXIMO_TEXTO));</span>
+      }
+<span class="fc" id="L159">      return evento;</span>
    }
 
    private static int lerQuantidade(DataInputStream dados, int maximo) throws IOException
    {
-<span class="fc" id="L163">      int quantidade = dados.readInt();</span>
-<span class="fc bfc" id="L164" title="All 4 branches covered.">      if (quantidade &lt; 0 || quantidade &gt; maximo)</span>
-<span class="fc" id="L165">         throw invalido();</span>
-<span class="fc" id="L166">      return quantidade;</span>
+<span class="fc" id="L164">      int quantidade = dados.readInt();</span>
+<span class="fc bfc" id="L165" title="All 4 branches covered.">      if (quantidade &lt; 0 || quantidade &gt; maximo)</span>
+<span class="fc" id="L166">         throw invalido();</span>
+<span class="fc" id="L167">      return quantidade;</span>
    }
 
    private static ValidacaoException invalido()
    {
-<span class="fc" id="L171">      return new ValidacaoException(ARQUIVO_INVALIDO);</span>
+<span class="fc" id="L172">      return new ValidacaoException(ARQUIVO_INVALIDO);</span>
    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

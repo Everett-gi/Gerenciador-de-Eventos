@@ -129,7 +129,7 @@ public class PainelMiniaturas extends JPanel
    {
 <span class="fc" id="L130">      return cacheIcones.computeIfAbsent(midia.getId(), id -&gt;</span>
       {
-<span class="pc bpc" id="L132" title="2 of 4 branches missed.">         if (midia.getTipo() == TipoMidia.IMAGEM &amp;&amp; midia.getMiniatura() != null)</span>
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">         if (midia.getTipo() == TipoMidia.IMAGEM &amp;&amp; midia.getMiniatura() != null)</span>
          {
             try
             {
@@ -140,8 +140,8 @@ public class PainelMiniaturas extends JPanel
 <span class="nc" id="L140">               LOG.log(Level.FINE, &quot;Miniatura ilegível&quot;, e);</span>
             }
          }
-<span class="nc bnc" id="L143" title="All 2 branches missed.">         if (midia.getTipo() == TipoMidia.VIDEO)</span>
-<span class="nc" id="L144">            return Icones.criar(Icones.REPRODUZIR, 72, Tema.COR_PRIMARIA);</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">         if (midia.getTipo() == TipoMidia.VIDEO)</span>
+<span class="fc" id="L144">            return Icones.criar(Icones.REPRODUZIR, 72, Tema.COR_PRIMARIA);</span>
 <span class="nc" id="L145">         return Icones.criar(Icones.IMAGEM, 72, Tema.COR_TEXTO_SECUNDARIO);</span>
       });
    }
