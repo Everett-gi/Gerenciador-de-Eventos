@@ -1,5 +1,6 @@
 package br.edu.faeterj.eventos;
 
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
@@ -14,6 +15,7 @@ import br.edu.faeterj.eventos.config.ContextoAplicacao;
 import br.edu.faeterj.eventos.config.Log;
 import br.edu.faeterj.eventos.view.JanelaSplash;
 import br.edu.faeterj.eventos.view.TelaLogin;
+import br.edu.faeterj.eventos.view.componentes.Mensagens;
 import br.edu.faeterj.eventos.view.componentes.Tema;
 
 /**
@@ -39,9 +41,27 @@ public class App
       SwingUtilities.invokeLater(() -> iniciar(configuracao, recriarDemo));
    }
 
-   private static void iniciar(Configuracao configuracao, boolean recriarDemo)
+   /** true quando --reset-demo apagaria um banco que já existe (com dados da pessoa). */
+   static boolean precisaConfirmarReset(boolean recriarDemo, Configuracao configuracao)
+   {
+      return recriarDemo && Files.exists(configuracao.getArquivoBanco());
+   }
+
+   private static boolean confirmarReset(Configuracao configuracao)
+   {
+      boolean confirmado = Mensagens.confirmar(null, "A opção --reset-demo APAGA todos os usuários, eventos e mídias "
+         + "guardados em " + configuracao.getDiretorioDados() + " e recria só os dados de demonstração.\n"
+         + "Isso não pode ser desfeito. Para recuperar uma senha, peça ao administrador para redefini-la.\n\n"
+         + "Apagar tudo e recriar a demonstração?");
+      if (!confirmado)
+         LOG.info("--reset-demo cancelado pela pessoa; abrindo com os dados atuais.");
+      return confirmado;
+   }
+
+   private static void iniciar(Configuracao configuracao, boolean pedidoReset)
    {
       Tema.aplicar();
+      boolean recriarDemo = precisaConfirmarReset(pedidoReset, configuracao) ? confirmarReset(configuracao) : pedidoReset;
       JanelaSplash splash = new JanelaSplash();
       splash.setVisible(true);
       splash.setStatus(recriarDemo ? "Recriando os dados de demonstração..." : "Preparando o banco de dados...");

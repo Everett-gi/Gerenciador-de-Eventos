@@ -43,6 +43,7 @@ Dados
   (Windows: C:\Users\<usuário>\.gerenciador-eventos; Linux: ~/.gerenciador-eventos).
   Na primeira execução o programa cria o banco com os dados de demonstração.
   Para recomeçar do zero: java -jar target/gerenciador-eventos.jar --reset-demo
+  (APAGA todos os dados e recria a demonstração; o programa pede confirmação).
   Desinstalar não apaga essa pasta; apague-a à mão se quiser remover os dados.
 
 Exemplos de exportação para testar a importação (perfil Autor):

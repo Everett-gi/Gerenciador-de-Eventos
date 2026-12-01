@@ -53,7 +53,8 @@ Maven e as dependências (alguns minutos, conforme a internet); as seguintes lev
 
 - O JAR é único (todas as dependências dentro). Na **primeira execução** a aplicação cria o banco e carrega os
   dados de demonstração (os "dados de teste" do roteiro) sozinha; basta entrar com uma das contas abaixo.
-- `java -jar target/gerenciador-eventos.jar --reset-demo` apaga o banco e recria os dados de demonstração.
+- `java -jar target/gerenciador-eventos.jar --reset-demo` **apaga todos os dados** (usuários, eventos e mídias) e
+  recria só a demonstração. Se já houver um banco, a aplicação pede confirmação antes.
 - `java -Deventos.dir=C:\outra\pasta -jar target/gerenciador-eventos.jar` usa outra pasta de dados
   (útil para testar sem mexer nos seus dados).
 
@@ -177,6 +178,11 @@ Exemplos prontos para testar a importação: [`exemplos/exportacao/`](exemplos/e
 demonstração por `scripts/GerarExemplosExportacao.java`). Arquivo inválido ou corrompido é recusado com
 "Arquivo de importação inválido ou corrompido." e nada é gravado.
 
+Cada arquivo leva até **512 MB de mídias**, o mesmo limite na exportação e na importação (assim todo arquivo
+exportado pode ser importado de volta). Se os eventos escolhidos passarem disso, a exportação avisa antes de gravar;
+selecione menos eventos na tabela e exporte em partes. Se a exportação falhar, um arquivo antigo com o mesmo nome
+não é apagado.
+
 ## 9. Onde ficam os dados e como removê-los
 
 Tudo fica na pasta do usuário, nunca na pasta de instalação:
@@ -259,7 +265,8 @@ O build e os testes **não dependem** de IA, OmniRoute, plugin ou MCP.
 |---|---|
 | `'java' não é reconhecido` ou `release version 21 not supported` | JDK 21 não está no `PATH` (ou há um JDK mais antigo antes dele). Instale o JDK 21 e confira `java -version` e `mvn -v` |
 | `mvn` não encontrado | Use `mvnw.cmd` (Windows) ou `./mvnw` (Linux) no lugar de `mvn` |
-| Esqueci a senha / quero recomeçar | `java -jar target/gerenciador-eventos.jar --reset-demo` |
+| Esqueci a senha | Entre como `admin` → aba Usuários → selecione a conta → "Redefinir senha". Se foi a senha do próprio admin, a única saída é recomeçar do zero (linha abaixo) |
+| Quero recomeçar do zero | `java -jar target/gerenciador-eventos.jar --reset-demo`: **apaga tudo** e recria a demonstração (pede confirmação) |
 | "Muitas tentativas sem sucesso" | 5 senhas erradas seguidas bloqueiam o login por 5 minutos (proteção contra força bruta) |
 | Vídeo não abre | O sistema não tem reprodutor de MP4 associado. A aplicação mostra onde salvou o arquivo; abra-o com qualquer reprodutor |
 | E2E falha com "Timed out waiting for component" | Alguém mexeu no mouse/teclado durante o teste, ou não há tela. Rode de novo sem usar o computador, ou use `--sem-e2e`/`-SemE2E` no `verificar-tudo` |
