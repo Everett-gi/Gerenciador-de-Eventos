@@ -85,7 +85,11 @@ for gerado in target/instalador/*.msi target/instalador/*.deb; do
    cp -f "$gerado" "$ENTREGA/instalador/"
    echo "   copiado: $(basename "$gerado")"
 done
-if ! ls "$ENTREGA"/instalador/*.msi "$ENTREGA"/instalador/*.deb > /dev/null 2>&1; then
+ENCONTROU=0
+for item in "$ENTREGA"/instalador/*.msi "$ENTREGA"/instalador/*.deb; do
+   [ -f "$item" ] && ENCONTROU=1
+done
+if [ "$ENCONTROU" -eq 0 ]; then
    echo "Aviso: nenhum instalador em entrega/instalador (rode com --com-instalador; o .msi vem do Windows)." >&2
 fi
 ls -l "$ENTREGA"/instalador/ 2> /dev/null | tail -n +2
