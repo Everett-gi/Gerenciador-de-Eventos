@@ -7,6 +7,11 @@ import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.text.Collator;
+import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
@@ -23,9 +28,9 @@ import org.junit.jupiter.api.Test;
  * Teste de ponta a ponta pela interface gráfica (guia 13.4), com AssertJ Swing:
  * o robô clica e digita nas telas de verdade, num banco temporário.
  *
- * 1. autor1 cria um evento e anexa uma imagem; 2. compartilha com visu1;
- * 3. visu1 vê o evento e abre os detalhes; 4. visu2 não vê;
- * 5. autor1 revoga e visu1 deixa de ver.
+ * 1. autor1 cria um evento e anexa uma imagem e um vídeo; 2. compartilha com visu1;
+ * 3. visu1 vê o evento, ordena a lista pelo nome e abre os detalhes; 4. visu2 não vê;
+ * 5. autor1 revoga e visu1 deixa de ver. Cada perfil só vê a aba das suas operações.
  *
  * Executar com: mvn verify -Pe2e (precisa de tela; o mouse é usado pelo teste).
  */
@@ -37,9 +42,11 @@ class FluxoCompartilhamentoE2E extends BaseE2E
    void compartilharVerERevogarPelaInterface() throws Exception
    {
       File imagem = criarImagem();
+      File video = copiarVideoDeDemonstracao();
 
-      // 1. autor1 cria o evento e anexa uma imagem
+      // 1. autor1 cria o evento e anexa uma imagem e um vídeo
       FrameFixture principal = entrar("autor1");
+      principal.tabbedPane("abas").requireTabTitles("Meus eventos");
       principal.button("botaoNovoEvento").click();
       DialogFixture dialogoEvento = WindowFinder.findDialog("dialogoEvento").withTimeout(10000).using(robo);
       dialogoEvento.textBox("campoNomeEvento").setText(EVENTO);
@@ -61,6 +68,14 @@ class FluxoCompartilhamentoE2E extends BaseE2E
       esperarTarefas();
       JOptionPaneFinder.findOptionPane().withTimeout(15000).using(robo).okButton().click();
       assertThat(midias.list("listaMiniaturas").contents()).hasSize(1);
+      midias.button("botaoAdicionarMidia").click();
+      seletor = JFileChooserFinder.findFileChooser().withTimeout(10000).using(robo);
+      seletor.setCurrentDirectory(video.getParentFile());
+      seletor.selectFile(video);
+      seletor.approve();
+      esperarTarefas();
+      JOptionPaneFinder.findOptionPane().withTimeout(15000).using(robo).okButton().click();
+      assertThat(midias.list("listaMiniaturas").contents()).hasSize(2);
       midias.button("botaoFecharMidias").click();
 
       // 2. compartilha com visu1
@@ -74,14 +89,20 @@ class FluxoCompartilhamentoE2E extends BaseE2E
       compartilhar.button("botaoFecharCompartilhamento").click();
       sair(principal);
 
-      // 3. visu1 vê o evento e abre os detalhes, com a imagem
+      // 3. visu1 vê o evento, ordena pelo nome e abre os detalhes, com a imagem e o vídeo
       principal = entrar("visu1");
+      principal.tabbedPane("abas").requireTabTitles("Eventos compartilhados");
       assertThat(coluna(principal.table("tabelaCompartilhados"), 0)).contains(EVENTO);
+      principal.table("tabelaCompartilhados").tableHeader().clickColumn(0);
+      List<String> nomes = coluna(principal.table("tabelaCompartilhados"), 0);
+      assertThat(nomes).isSortedAccordingTo(Collator.getInstance(Locale.forLanguageTag("pt-BR")));
       principal.table("tabelaCompartilhados").selectRows(linhaCom(principal.table("tabelaCompartilhados"), 0, EVENTO));
       principal.button("botaoDetalhesCompartilhado").click();
       DialogFixture detalhes = WindowFinder.findDialog("dialogoDetalhes").withTimeout(10000).using(robo);
       detalhes.label("rotuloNomeDetalhes").requireText(EVENTO);
       assertThat(detalhes.list("listaMiniaturas").contents()).hasSize(1);
+      assertThat(detalhes.list("listaVideos").contents()).hasSize(1);
+      detalhes.button("botaoReproduzir").requireEnabled();
       detalhes.button("botaoFecharDetalhes").click();
       sair(principal);
 
@@ -107,6 +128,16 @@ class FluxoCompartilhamentoE2E extends BaseE2E
       principal = entrar("visu1");
       assertThat(coluna(principal.table("tabelaCompartilhados"), 0)).doesNotContain(EVENTO);
       sair(principal);
+   }
+
+   private File copiarVideoDeDemonstracao() throws Exception
+   {
+      File arquivo = pasta.resolve("churrasco.mp4").toFile();
+      try (InputStream entrada = getClass().getResourceAsStream("/demo/formatura-video.mp4"))
+      {
+         Files.write(arquivo.toPath(), entrada.readAllBytes());
+      }
+      return arquivo;
    }
 
    private File criarImagem() throws Exception
