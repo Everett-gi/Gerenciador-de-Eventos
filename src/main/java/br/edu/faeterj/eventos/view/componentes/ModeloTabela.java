@@ -62,7 +62,9 @@ public abstract class ModeloTabela<T> extends AbstractTableModel
    @Override
    public Object getValueAt(int linha, int coluna)
    {
-      return valor(linhas.get(linha), coluna);
+      Object valor = valor(linhas.get(linha), coluna);
+      // texto digitado por usuários nunca é interpretado como HTML pelo Swing
+      return valor instanceof String texto ? Formatos.seguro(texto) : valor;
    }
 
    @Override

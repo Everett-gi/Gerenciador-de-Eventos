@@ -118,7 +118,7 @@ public class DialogoDetalhesEvento extends JDialog
 
    private JPanel criarCabecalho(Evento evento)
    {
-      JLabel nome = new JLabel(evento.getNome());
+      JLabel nome = new JLabel(Formatos.seguro(evento.getNome()));
       nome.setName("rotuloNomeDetalhes");
       nome.setFont(Tema.fonte(Font.BOLD, 22f));
       nome.setForeground(Tema.COR_TEXTO);
@@ -127,7 +127,7 @@ public class DialogoDetalhesEvento extends JDialog
       cabecalho.setOpaque(false);
       cabecalho.add(nome, restricao(0, 0, 6));
       cabecalho.add(linhaInfo(Icones.DATA, Formatos.data(evento.getData()), "rotuloDataDetalhes"), restricao(0, 1, 2));
-      cabecalho.add(linhaInfo(Icones.LOCAL, evento.getLocal(), "rotuloLocalDetalhes"), restricao(0, 2, 2));
+      cabecalho.add(linhaInfo(Icones.LOCAL, Formatos.seguro(evento.getLocal()), "rotuloLocalDetalhes"), restricao(0, 2, 2));
       cabecalho.add(linhaInfo(Icones.USUARIO, "Criado por " + evento.getAutorNome(), "rotuloAutorDetalhes"),
          restricao(0, 3, 2));
       return cabecalho;
@@ -417,10 +417,10 @@ public class DialogoDetalhesEvento extends JDialog
          JLabel rotulo = (JLabel) super.getListCellRendererComponent(lista, valor, indice, selecionado, comFoco);
          Midia video = (Midia) valor;
          rotulo.setIcon(Icones.criar(Icones.VIDEO, 20, selecionado ? lista.getSelectionForeground() : Tema.COR_PRIMARIA));
-         rotulo.setText(video.getNomeOriginal() + "  ·  " + Formatos.tamanho(video.getTamanho()));
+         rotulo.setText(Formatos.seguro(video.getNomeOriginal() + "  ·  " + Formatos.tamanho(video.getTamanho())));
          rotulo.setIconTextGap(10);
          rotulo.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
-         rotulo.setToolTipText(video.getNomeOriginal());
+         rotulo.setToolTipText(Formatos.seguro(video.getNomeOriginal()));
          return rotulo;
       }
    }

@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import javax.swing.plaf.basic.BasicHTML;
+
 /**
  * Formatação de valores para exibição (datas no padrão brasileiro e tamanhos).
  */
@@ -37,5 +39,19 @@ public final class Formatos
       if (kilobytes < 1024)
          return String.format(BRASIL, "%.1f KB", kilobytes);
       return String.format(BRASIL, "%.1f MB", kilobytes / 1024.0);
+   }
+
+   /**
+    * Texto vindo de usuário (nome, local, descrição, nome de arquivo) pronto para rótulo,
+    * célula ou dica. O Swing interpreta como HTML todo texto que começa com "&lt;html&gt;"
+    * (e carregaria imagens da rede); nesse caso o texto é exibido literalmente.
+    */
+   public static String seguro(String texto)
+   {
+      if (texto == null)
+         return "";
+      if (!BasicHTML.isHTMLString(texto))
+         return texto;
+      return "<html>" + texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</html>";
    }
 }

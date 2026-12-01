@@ -134,8 +134,8 @@ public class DialogoMidias extends JDialog
          rotuloDetalhes.setText(" ");
          return;
       }
-      rotuloDetalhes.setText(midia.getNomeOriginal() + " · " + midia.getDescricaoTipo() + " · "
-         + Formatos.tamanho(midia.getTamanho()) + " · enviada em " + Formatos.dataHora(midia.getCriadoEm()));
+      rotuloDetalhes.setText(Formatos.seguro(midia.getNomeOriginal() + " · " + midia.getDescricaoTipo() + " · "
+         + Formatos.tamanho(midia.getTamanho()) + " · enviada em " + Formatos.dataHora(midia.getCriadoEm())));
    }
 
    private void adicionar()
@@ -164,7 +164,7 @@ public class DialogoMidias extends JDialog
             }
             catch (ValidacaoException e)
             {
-               resumo.recusados.add(arquivo.getName() + ": " + e.getMessage());
+               resumo.recusados.add(Formatos.seguro(arquivo.getName() + ": " + e.getMessage()));
             }
          }
          return resumo;

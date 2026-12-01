@@ -81,7 +81,7 @@ public class DialogoCompartilhamento extends JDialog
                                                        boolean comFoco)
          {
             String texto = valor instanceof Usuario usuario
-               ? usuario.getNome() + " (" + usuario.getLogin() + ")" : String.valueOf(valor);
+               ? Formatos.seguro(usuario.getNome() + " (" + usuario.getLogin() + ")") : String.valueOf(valor);
             return super.getListCellRendererComponent(lista, texto, indice, selecionado, comFoco);
          }
       });
