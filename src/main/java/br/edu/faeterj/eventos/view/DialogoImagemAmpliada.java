@@ -30,7 +30,7 @@ import br.edu.faeterj.eventos.view.componentes.Janelas;
 /**
  * Imagem em tamanho real, com rolagem, ou ajustada à janela.
  */
-public class DialogoImagemAmpliada extends JDialog
+public final class DialogoImagemAmpliada extends JDialog
 {
    private static final long serialVersionUID = 1L;
 

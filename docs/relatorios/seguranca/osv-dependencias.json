@@ -1,0 +1,198 @@
+{
+ "data": "2026-11-30T21:34:39-03:00",
+ "fonte": "https://osv.dev",
+ "dependencias": [
+  {
+   "grupo": "com.formdev",
+   "artefato": "flatlaf",
+   "versao": "3.8",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "com.formdev",
+   "artefato": "flatlaf-extras",
+   "versao": "3.8",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "com.google.code.gson",
+   "artefato": "gson",
+   "versao": "2.15.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "com.google.errorprone",
+   "artefato": "error_prone_annotations",
+   "versao": "2.50.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.kordamp.ikonli",
+   "artefato": "ikonli-core",
+   "versao": "12.4.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.kordamp.ikonli",
+   "artefato": "ikonli-materialdesign2-pack",
+   "versao": "12.4.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.kordamp.ikonli",
+   "artefato": "ikonli-swing",
+   "versao": "12.4.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.xerial",
+   "artefato": "sqlite-jdbc",
+   "versao": "3.54.1.0",
+   "escopo": "compile",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "com.github.weisj",
+   "artefato": "jsvg",
+   "versao": "2.2.0",
+   "escopo": "runtime",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "net.bytebuddy",
+   "artefato": "byte-buddy",
+   "versao": "1.18.17",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "net.bytebuddy",
+   "artefato": "byte-buddy-agent",
+   "versao": "1.18.17",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.apiguardian",
+   "artefato": "apiguardian-api",
+   "versao": "1.1.2",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.assertj",
+   "artefato": "assertj-core",
+   "versao": "3.27.7",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.assertj",
+   "artefato": "assertj-swing",
+   "versao": "3.17.1",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.easytesting",
+   "artefato": "fest-util",
+   "versao": "1.2.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.jupiter",
+   "artefato": "junit-jupiter",
+   "versao": "5.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.jupiter",
+   "artefato": "junit-jupiter-api",
+   "versao": "5.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.jupiter",
+   "artefato": "junit-jupiter-engine",
+   "versao": "5.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.jupiter",
+   "artefato": "junit-jupiter-params",
+   "versao": "5.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.platform",
+   "artefato": "junit-platform-commons",
+   "versao": "1.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.junit.platform",
+   "artefato": "junit-platform-engine",
+   "versao": "1.14.5",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.mockito",
+   "artefato": "mockito-core",
+   "versao": "5.25.0",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.mockito",
+   "artefato": "mockito-junit-jupiter",
+   "versao": "5.25.0",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  },
+  {
+   "grupo": "org.opentest4j",
+   "artefato": "opentest4j",
+   "versao": "1.3.0",
+   "escopo": "test",
+   "vulnerabilidades": [],
+   "detalhes": []
+  }
+ ]
+}

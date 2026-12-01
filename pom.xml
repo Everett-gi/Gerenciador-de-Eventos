@@ -31,6 +31,14 @@
       <jacoco.versao>0.8.16</jacoco.versao>
       <surefire.versao>3.6.1</surefire.versao>
 
+      <!-- Análise de segurança (perfil seguranca) -->
+      <spotbugs-plugin.versao>4.10.5.0</spotbugs-plugin.versao>
+      <spotbugs.versao>4.10.5</spotbugs.versao>
+      <findsecbugs.versao>1.14.0</findsecbugs.versao>
+      <dependency-check.versao>13.0.0</dependency-check.versao>
+      <!-- O Dependency-Check só roda com a chave da API do NVD (perfil nvd, ativado pela variável NVD_API_KEY) -->
+      <dependency-check.skip>true</dependency-check.skip>
+
       <!-- Preenchido pelo JaCoCo (prepare-agent); vazio quando a cobertura é pulada -->
       <argLine></argLine>
       <!-- Opções comuns às JVMs de teste -->
@@ -376,6 +384,91 @@
    </build>
 
    <profiles>
+      <!-- mvn verify -Pseguranca : SpotBugs + FindSecBugs (código) e OWASP Dependency-Check (dependências) -->
+      <profile>
+         <id>seguranca</id>
+         <build>
+            <plugins>
+               <plugin>
+                  <groupId>com.github.spotbugs</groupId>
+                  <artifactId>spotbugs-maven-plugin</artifactId>
+                  <version>${spotbugs-plugin.versao}</version>
+                  <dependencies>
+                     <dependency>
+                        <groupId>com.github.spotbugs</groupId>
+                        <artifactId>spotbugs</artifactId>
+                        <version>${spotbugs.versao}</version>
+                     </dependency>
+                  </dependencies>
+                  <configuration>
+                     <effort>Max</effort>
+                     <threshold>Low</threshold>
+                     <xmlOutput>true</xmlOutput>
+                     <htmlOutput>true</htmlOutput>
+                     <excludeFilterFile>${project.basedir}/spotbugs-exclusoes.xml</excludeFilterFile>
+                     <plugins>
+                        <plugin>
+                           <groupId>com.h3xstream.findsecbugs</groupId>
+                           <artifactId>findsecbugs-plugin</artifactId>
+                           <version>${findsecbugs.versao}</version>
+                        </plugin>
+                     </plugins>
+                  </configuration>
+                  <executions>
+                     <execution>
+                        <id>analise-spotbugs</id>
+                        <phase>verify</phase>
+                        <goals>
+                           <goal>check</goal>
+                        </goals>
+                     </execution>
+                  </executions>
+               </plugin>
+               <plugin>
+                  <groupId>org.owasp</groupId>
+                  <artifactId>dependency-check-maven</artifactId>
+                  <version>${dependency-check.versao}</version>
+                  <configuration>
+                     <skip>${dependency-check.skip}</skip>
+                     <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                     <formats>
+                        <format>HTML</format>
+                        <format>JSON</format>
+                     </formats>
+                     <failBuildOnCVSS>7</failBuildOnCVSS>
+                     <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+                     <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
+                     <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+                     <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+                     <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+                  </configuration>
+                  <executions>
+                     <execution>
+                        <id>analise-dependencias</id>
+                        <phase>verify</phase>
+                        <goals>
+                           <goal>check</goal>
+                        </goals>
+                     </execution>
+                  </executions>
+               </plugin>
+            </plugins>
+         </build>
+      </profile>
+
+      <!-- Ativado sozinho quando a variável de ambiente NVD_API_KEY existe (nunca grave a chave no projeto) -->
+      <profile>
+         <id>nvd</id>
+         <activation>
+            <property>
+               <name>env.NVD_API_KEY</name>
+            </property>
+         </activation>
+         <properties>
+            <dependency-check.skip>false</dependency-check.skip>
+         </properties>
+      </profile>
+
       <!-- mvn verify -Pe2e : inclui os testes pela interface gráfica (*E2E.java); precisa de tela -->
       <profile>
          <id>e2e</id>

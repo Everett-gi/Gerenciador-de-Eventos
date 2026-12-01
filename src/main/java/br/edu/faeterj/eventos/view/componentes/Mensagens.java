@@ -25,6 +25,7 @@ public final class Mensagens
       "Não foi possível concluir a operação. Os detalhes técnicos foram registrados no log.";
 
    private static final Logger LOG = Logger.getLogger(Mensagens.class.getName());
+   private static final Object TRAVA = new Object();
    private static Runnable aoPerderAcesso;
 
    private Mensagens()
@@ -32,9 +33,12 @@ public final class Mensagens
    }
 
    /** Ação executada depois de mostrar um AcessoNegadoException (ex.: voltar ao login se a sessão caiu). */
-   public static synchronized void setAoPerderAcesso(Runnable acao)
+   public static void setAoPerderAcesso(Runnable acao)
    {
-      aoPerderAcesso = acao;
+      synchronized (TRAVA)
+      {
+         aoPerderAcesso = acao;
+      }
    }
 
    public static void erro(Component pai, Throwable erro)
@@ -47,7 +51,7 @@ public final class Mensagens
       JOptionPane.showMessageDialog(pai, mensagemPara(causa), tituloPara(causa), tipo);
 
       Runnable acao;
-      synchronized (Mensagens.class)
+      synchronized (TRAVA)
       {
          acao = aoPerderAcesso;
       }

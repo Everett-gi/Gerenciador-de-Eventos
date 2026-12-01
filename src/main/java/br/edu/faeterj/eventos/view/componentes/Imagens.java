@@ -22,6 +22,8 @@ public final class Imagens
    private static final int TAMANHOS_ICONE[] = { 16, 24, 32, 48, 64, 128, 256 };
    private static final Logger LOG = Logger.getLogger(Imagens.class.getName());
 
+   private static final Object TRAVA = new Object();
+
    private static List<Image> iconesAplicacao;
    private static BufferedImage logo;
 
@@ -30,10 +32,12 @@ public final class Imagens
    }
 
    /** Ícone da aplicação em todos os tamanhos, para setIconImages de cada janela. */
-   public static synchronized List<Image> getIconesAplicacao()
+   public static List<Image> getIconesAplicacao()
    {
-      if (iconesAplicacao == null)
+      synchronized (TRAVA)
       {
+         if (iconesAplicacao != null)
+            return iconesAplicacao;
          List<Image> icones = new ArrayList<>();
          for (int tamanho : TAMANHOS_ICONE)
          {
@@ -42,8 +46,8 @@ public final class Imagens
                icones.add(icone);
          }
          iconesAplicacao = Collections.unmodifiableList(icones);
+         return iconesAplicacao;
       }
-      return iconesAplicacao;
    }
 
    public static BufferedImage getSplash()
@@ -53,13 +57,18 @@ public final class Imagens
    }
 
    /** Logo redimensionado com qualidade, como ícone de rótulo. */
-   public static synchronized ImageIcon getLogo(int lado)
+   public static ImageIcon getLogo(int lado)
    {
-      if (logo == null)
-         logo = ler("/imagens/logo.png");
-      if (logo == null)
+      BufferedImage original;
+      synchronized (TRAVA)
+      {
+         if (logo == null)
+            logo = ler("/imagens/logo.png");
+         original = logo;
+      }
+      if (original == null)
          return new ImageIcon(new BufferedImage(lado, lado, BufferedImage.TYPE_INT_ARGB));
-      return new ImageIcon(logo.getScaledInstance(lado, lado, Image.SCALE_SMOOTH));
+      return new ImageIcon(original.getScaledInstance(lado, lado, Image.SCALE_SMOOTH));
    }
 
    private static BufferedImage ler(String caminho)

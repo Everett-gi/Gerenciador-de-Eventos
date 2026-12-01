@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+   Exclusões do SpotBugs/FindSecBugs (perfil seguranca, threshold Low).
+   Cada exclusão tem justificativa; a triagem completa (164 apontamentos na primeira
+   execução, o que foi corrigido e o que foi excluído) está em docs/seguranca/auditoria.md.
+   Nada aqui esconde vulnerabilidade: são falsos positivos comprovados ou idiomas do Swing.
+-->
+<FindBugsFilter>
+
+   <!-- Telas Swing montam os componentes no construtor (padrão do GUISwing do professor e da
+        própria biblioteca); as telas nunca são serializadas, então campos não serializáveis e
+        classes anônimas de renderizadores não causam problema. -->
+   <Match>
+      <Package name="~br\.edu\.faeterj\.eventos\.view(\.componentes)?"/>
+      <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR,SE_BAD_FIELD,SE_BAD_FIELD_STORE,SIC_INNER_SHOULD_BE_STATIC_ANON"/>
+   </Match>
+
+   <!-- Exposição de representação interna: objetos de dentro do mesmo processo (serviços e
+        repositórios injetados de propósito, entidades e DTOs). Não há código não confiável na
+        JVM, e copiar o conteúdo das mídias (até 100 MB) dobraria o uso de memória. -->
+   <Match>
+      <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+   </Match>
+
+   <!-- SQL montado apenas com trechos constantes do próprio código; todo valor vindo do usuário
+        entra como parâmetro "?" (PreparedStatement). Comprovado por InjecaoSqlIT e CaixaPretaIT
+        (CB-35, CB-36). O InicializadorBanco executa o script db/schema.sql embutido no JAR. -->
+   <Match>
+      <Or>
+         <Class name="br.edu.faeterj.eventos.config.InicializadorBanco"/>
+         <Package name="br.edu.faeterj.eventos.repository.jdbc"/>
+      </Or>
+      <Bug pattern="SQL_INJECTION_JDBC,SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/>
+   </Match>
+
+   <!-- Logs: AutenticacaoService registra o login já sanitizado (todo caractere de controle
+        trocado por "_", teste AutenticacaoServiceTest#logNaoRecebeCaracteresDeControleDoLogin);
+        App, ArquivosTemporarios e Imagens registram caminhos da própria aplicação. -->
+   <Match>
+      <Or>
+         <Class name="br.edu.faeterj.eventos.App"/>
+         <Class name="br.edu.faeterj.eventos.config.ArquivosTemporarios"/>
+         <Class name="br.edu.faeterj.eventos.service.AutenticacaoService"/>
+         <Class name="br.edu.faeterj.eventos.view.componentes.Imagens"/>
+      </Or>
+      <Bug pattern="CRLF_INJECTION_LOGS"/>
+   </Match>
+
+   <!-- Caminho escolhido pelo próprio usuário no JFileChooser (salvar/abrir exportação):
+        é a intenção dele gravar/ler naquele lugar. -->
+   <Match>
+      <Class name="br.edu.faeterj.eventos.view.PainelMeusEventos"/>
+      <Bug pattern="PATH_TRAVERSAL_IN,PATH_TRAVERSAL_OUT"/>
+   </Match>
+
+   <!-- Comparação sem diferenciar maiúsculas do nome de coluna JDBC (ASCII, metadado do banco). -->
+   <Match>
+      <Class name="br.edu.faeterj.eventos.repository.jdbc.JdbcUsuarioRepository"/>
+      <Bug pattern="IMPROPER_UNICODE"/>
+   </Match>
+
+   <!-- Encerrar com código 1 quando o banco não pode ser criado na abertura (mensagem antes). -->
+   <Match>
+      <Class name="~br\.edu\.faeterj\.eventos\.App\$.*"/>
+      <Bug pattern="DM_EXIT"/>
+   </Match>
+
+   <!-- Estilo de exceções: Conexao relança de propósito as exceções de execução da transação;
+        OperacaoTransacional segue o modelo de java.util.concurrent.Callable ("throws Exception"). -->
+   <Match>
+      <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION,THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION,THROWS_METHOD_THROWS_CLAUSE_THROWABLE"/>
+   </Match>
+
+</FindBugsFilter>

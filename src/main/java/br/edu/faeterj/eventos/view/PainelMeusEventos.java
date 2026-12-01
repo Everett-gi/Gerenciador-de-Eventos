@@ -474,7 +474,8 @@ public class PainelMeusEventos extends JPanel
    /** Acrescenta a extensão do filtro escolhido se o nome não termina em nenhum formato conhecido. */
    private static Path comExtensao(Path arquivo, FileFilter filtro, List<Exportador> formatos)
    {
-      String nome = arquivo.getFileName().toString().toLowerCase(Locale.ROOT);
+      Path nomeArquivo = arquivo.getFileName();
+      String nome = nomeArquivo == null ? "" : nomeArquivo.toString().toLowerCase(Locale.ROOT);
       for (Exportador formato : formatos)
       {
          if (nome.endsWith("." + formato.getExtensao()))

@@ -92,7 +92,8 @@ public class MidiaService
    public Midia adicionar(Usuario atual, int eventoId, Path arquivo)
    {
       exigirAlteracao(atual, eventoId);
-      String nome = arquivo.getFileName() == null ? "" : arquivo.getFileName().toString();
+      Path nomeArquivo = arquivo.getFileName();
+      String nome = nomeArquivo == null ? "" : nomeArquivo.toString();
       Midia tipo = tipoPara(nome);
       byte conteudo[];
       try

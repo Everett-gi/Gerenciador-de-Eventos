@@ -14,7 +14,7 @@ import javax.crypto.spec.PBEKeySpec;
  * (recomendação OWASP: 600.000 iterações). Formato gravado no banco:
  * {@code pbkdf2$iteracoes$saltBase64$hashBase64}. A senha nunca é gravada.
  */
-public class GeradorHashSenha
+public final class GeradorHashSenha
 {
    public static final String ALGORITMO = "PBKDF2WithHmacSHA256";
    public static final String PREFIXO = "pbkdf2";

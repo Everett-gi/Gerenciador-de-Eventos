@@ -82,7 +82,8 @@ public class ExportacaoController
 
    private Exportador formatoPara(Path arquivo)
    {
-      String nome = arquivo.getFileName() == null ? "" : arquivo.getFileName().toString().toLowerCase(Locale.ROOT);
+      Path nomeArquivo = arquivo.getFileName();
+      String nome = nomeArquivo == null ? "" : nomeArquivo.toString().toLowerCase(Locale.ROOT);
       for (Exportador formato : formatos)
       {
          if (nome.endsWith("." + formato.getExtensao()))

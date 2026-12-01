@@ -269,7 +269,8 @@ public class ExportadorJson implements Exportador
       leitor.endObject();
 
       if (tipo == null || nome == null || mime == null || sha == null || conteudo == null
-         || tamanho <= 0 || conteudo.length != tamanho || !sha256(conteudo).equals(sha))
+         || tamanho <= 0 || conteudo.length != tamanho
+         || !MessageDigest.isEqual(sha256(conteudo).getBytes(StandardCharsets.US_ASCII), sha.getBytes(StandardCharsets.US_ASCII)))
          throw invalido();
       return new MidiaExportada(tipo, nome, mime, conteudo);
    }
