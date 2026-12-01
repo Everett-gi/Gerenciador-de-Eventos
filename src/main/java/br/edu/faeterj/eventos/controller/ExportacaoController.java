@@ -3,8 +3,10 @@ package br.edu.faeterj.eventos.controller;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
@@ -25,6 +27,9 @@ import br.edu.faeterj.eventos.service.exportacao.ExportadorJson;
  */
 public class ExportacaoController
 {
+   public static final String SEM_MEMORIA =
+      "O arquivo é grande demais para a memória disponível ou está corrompido. Nada foi importado.";
+
    private static final Logger LOG = Logger.getLogger(ExportacaoController.class.getName());
 
    private ExportacaoService servico;
@@ -48,11 +53,20 @@ public class ExportacaoController
    public void exportar(List<Integer> eventoIds, Path destino)
    {
       Exportador exportador = formatoPara(destino);
-      boolean concluido = false;
-      try (OutputStream saida = Files.newOutputStream(destino))
+      // grava num temporário da mesma pasta: se falhar, o arquivo que seria substituído continua intacto
+      Path temporario = null;
+      try
       {
-         servico.exportar(sessao.getUsuario(), eventoIds, exportador, saida);
-         concluido = true;
+         Path pasta = destino.toAbsolutePath().getParent();
+         if (pasta == null)
+            throw new ValidacaoException("Escolha um arquivo .json ou .gevt dentro de uma pasta.");
+         temporario = Files.createTempFile(pasta, ".exportando-", ".tmp");
+         try (OutputStream saida = Files.newOutputStream(temporario))
+         {
+            servico.exportar(sessao.getUsuario(), eventoIds, exportador, saida);
+         }
+         substituir(temporario, destino);
+         temporario = null;
       }
       catch (IOException e)
       {
@@ -61,8 +75,20 @@ public class ExportacaoController
       }
       finally
       {
-         if (!concluido)
-            apagarIncompleto(destino);
+         if (temporario != null)
+            apagarIncompleto(temporario);
+      }
+   }
+
+   private static void substituir(Path temporario, Path destino) throws IOException
+   {
+      try
+      {
+         Files.move(temporario, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+      }
+      catch (AtomicMoveNotSupportedException e)
+      {
+         Files.move(temporario, destino, StandardCopyOption.REPLACE_EXISTING);
       }
    }
 
@@ -77,6 +103,12 @@ public class ExportacaoController
       {
          LOG.log(Level.WARNING, "Falha ao ler o arquivo de importação", e);
          throw new ValidacaoException("Não foi possível ler o arquivo de importação.");
+      }
+      catch (OutOfMemoryError e)
+      {
+         // a leitura do arquivo acontece antes da transação: a grande alocação falhou e nada foi gravado
+         LOG.log(Level.WARNING, "Memória insuficiente ao ler o arquivo de importação", e);
+         throw new ValidacaoException(SEM_MEMORIA);
       }
    }
 

@@ -83,8 +83,9 @@ public class ExportadorBinario implements Exportador
             dados.writeUTF(midia.getTipo().name());
             dados.writeUTF(midia.getNomeOriginal());
             dados.writeUTF(midia.getTipoMime());
-            dados.writeLong(midia.getConteudo().length);
-            dados.write(midia.getConteudo());
+            byte conteudo[] = midia.getConteudo();
+            dados.writeLong(conteudo.length);
+            dados.write(conteudo);
          }
 
          dados.writeInt(evento.getLoginsCompartilhados().size());

@@ -34,6 +34,8 @@ import br.edu.faeterj.eventos.service.exportacao.MidiaExportada;
  */
 public class ExportacaoService
 {
+   static final String EXPORTACAO_GRANDE = "Os eventos escolhidos somam %d MB de mídias, e um arquivo de exportação "
+      + "aceita até 512 MB (o mesmo limite da importação). Selecione menos eventos e exporte em partes.";
    private EventoRepository eventos;
    private MidiaRepository midias;
    private CompartilhamentoRepository compartilhamentos;
@@ -76,20 +78,31 @@ public class ExportacaoService
       }
 
       List<EventoExportado> dados = new ArrayList<>();
+      long bytesMidias = 0;
       for (Evento evento : selecionados)
-         dados.add(paraExportacao(evento));
+      {
+         List<Midia> doEvento = midias.listarDoEvento(evento.getId());
+         for (Midia midia : doEvento)
+            bytesMidias += midia.getTamanho();
+         dados.add(paraExportacao(evento, doEvento));
+      }
+      // o arquivo precisa voltar pela importação, que tem esse teto: recusar antes de gravar qualquer byte
+      if (bytesMidias > Exportador.MAXIMO_BYTES_MIDIAS)
+         throw new ValidacaoException(String.format(EXPORTACAO_GRANDE, bytesMidias / (1024 * 1024)));
       exportador.exportar(dados, saida);
    }
 
-   private EventoExportado paraExportacao(Evento evento)
+   private EventoExportado paraExportacao(Evento evento, List<Midia> doEvento)
    {
       EventoExportado exportado = new EventoExportado(evento.getNome(), evento.getData().toString(), evento.getLocal(),
          evento.getDescricao());
-      for (Midia midia : midias.listarDoEvento(evento.getId()))
+      for (Midia midia : doEvento)
       {
-         byte conteudo[] = midias.buscarConteudo(midia.getId())
-            .orElseThrow(() -> new NaoEncontradoException(MidiaService.MIDIA_NAO_ENCONTRADA));
-         exportado.getMidias().add(new MidiaExportada(midia.getTipo(), midia.getNomeOriginal(), midia.getTipoMime(), conteudo));
+         int id = midia.getId();
+         // o conteúdo só é lido do banco quando o exportador for gravá-lo (uma mídia por vez na memória)
+         exportado.getMidias().add(new MidiaExportada(midia.getTipo(), midia.getNomeOriginal(), midia.getTipoMime(),
+            () -> midias.buscarConteudo(id)
+               .orElseThrow(() -> new NaoEncontradoException(MidiaService.MIDIA_NAO_ENCONTRADA))));
       }
       for (Compartilhamento compartilhamento : compartilhamentos.listarDoEvento(evento.getId()))
          exportado.getLoginsCompartilhados().add(compartilhamento.getVisualizadorLogin());

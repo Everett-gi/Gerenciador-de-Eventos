@@ -102,9 +102,10 @@ public class ExportadorJson implements Exportador
          escritor.name("tipo").value(midia.getTipo().name());
          escritor.name("nomeOriginal").value(midia.getNomeOriginal());
          escritor.name("tipoMime").value(midia.getTipoMime());
-         escritor.name("tamanho").value(midia.getConteudo().length);
-         escritor.name("sha256").value(sha256(midia.getConteudo()));
-         escritor.name("conteudoBase64").value(Base64.getEncoder().encodeToString(midia.getConteudo()));
+         byte conteudo[] = midia.getConteudo();
+         escritor.name("tamanho").value(conteudo.length);
+         escritor.name("sha256").value(sha256(conteudo));
+         escritor.name("conteudoBase64").value(Base64.getEncoder().encodeToString(conteudo));
          escritor.endObject();
       }
       escritor.endArray();

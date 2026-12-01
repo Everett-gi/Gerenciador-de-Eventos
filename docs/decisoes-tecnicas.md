@@ -99,7 +99,9 @@ demais, durante a construção, ficaram registradas no plano e no log de execuç
 - **Alternativas:** serialização Java (`ObjectOutputStream`: frágil entre versões e insegura ao desserializar
   arquivo de terceiros); ZIP com arquivos soltos.
 - **Consequência:** o mesmo código de negócio para os dois formatos; arquivo truncado ou de outra aplicação gera
-  "Arquivo de importação inválido ou corrompido." e o banco fica como estava.
+  "Arquivo de importação inválido ou corrompido." e o banco fica como estava. Depois da revisão final, a
+  exportação passou a respeitar o mesmo teto de 512 MB de mídias da importação (todo arquivo exportado volta),
+  a ler o conteúdo de uma mídia por vez e a gravar num arquivo temporário que só substitui o destino no fim.
 
 ## D-10. Dados de demonstração criados pelos próprios services
 

@@ -174,6 +174,28 @@ class ControllersIT
          .filter(usuario -> usuario.getLogin().equals(login)).findFirst().orElseThrow().getId();
    }
 
+   /**
+    * Revisão final: a pessoa confirmou substituir um arquivo; se a exportação falhar, o arquivo
+    * antigo continua lá (a gravação vai para um temporário e só no fim toma o lugar dele).
+    */
+   @Test
+   void exportacaoQueFalhaNaoApagaOArquivoQueSeriaSubstituido() throws Exception
+   {
+      entrar("autor1");
+      Path destino = pasta.resolve("backup.json");
+      Files.writeString(destino, "backup anterior");
+
+      assertThatThrownBy(() -> contexto.getExportacaoController().exportar(List.of(999999), destino))
+         .isInstanceOf(NaoEncontradoException.class);
+
+      assertThat(Files.readString(destino)).isEqualTo("backup anterior");
+      try (java.util.stream.Stream<Path> arquivos = Files.list(pasta))
+      {
+         assertThat(arquivos.map(arquivo -> arquivo.getFileName().toString()))
+            .noneMatch(nome -> nome.endsWith(".tmp"));
+      }
+   }
+
    private List<String> nomesCompartilhados()
    {
       return contexto.getEventoController().listarCompartilhados(null, null, null, null, null).stream()
