@@ -6,10 +6,12 @@
    1. Roda "mvn clean verify" (pule com -SemTestes) e, com -ComInstalador, "mvn -Pinstalador package".
    2. Copia o código-fonte limpo com "git archive HEAD" (só o que está commitado: sem target/,
       sem banco, sem segredos) para entrega/codigo-fonte/.
-   3. Copia os instaladores de target/instalador/ para entrega/instalador/ (o .deb só sai de
-      um Linux: copie-o para entrega/instalador/ antes; o script mantém o que já estiver lá).
+   3. Leva para o pacote só o instalador do Windows (.msi). O .deb fica de fora para o .zip caber
+      no limite de 40-50 MB da entrega; quem usa Linux gera o .deb pelo código (mvn -Pinstalador package).
+      Um .deb que já esteja em entrega/instalador/ continua no disco, mas não entra no .zip.
    4. Copia docs/distribuicao/LEIA-ME-PRIMEIRO.txt para entrega/.
-   5. Compacta tudo em GerenciadorEventos-entrega-<versão>.zip, na raiz do projeto (ignorado pelo git).
+   5. Compacta em GerenciadorEventos-entrega-<versão>.zip, na raiz do projeto (ignorado pelo git),
+      e avisa se o tamanho sair da faixa de 40-50 MB.
 
 .PARAMETER SemTestes
    Não roda "mvn clean verify" (use só se acabou de rodar).
@@ -97,20 +99,24 @@ if ($LASTEXITCODE -ne 0)
 Expand-Archive -Path $arquivoFonte -DestinationPath $codigo -Force
 Remove-Item -Force $arquivoFonte
 
-Write-Host '=== instaladores ===' -ForegroundColor Cyan
-foreach ($gerado in Get-ChildItem -Path 'target/instalador' -Include '*.msi', '*.deb' -Recurse -ErrorAction SilentlyContinue)
+Write-Host '=== instalador (so o .msi; o .deb fica fora do pacote) ===' -ForegroundColor Cyan
+foreach ($gerado in Get-ChildItem -Path 'target/instalador' -Filter '*.msi' -File -ErrorAction SilentlyContinue)
 {
    Copy-Item -Force $gerado.FullName $instalador
    Write-Host "   copiado: $($gerado.Name)"
 }
-$instaladores = Get-ChildItem -Path $instalador -File | Where-Object { $_.Extension -in '.msi', '.deb' }
-if (-not $instaladores)
+$msis = @(Get-ChildItem -Path $instalador -Filter '*.msi' -File)
+if ($msis.Count -eq 0)
 {
-   Write-Host 'Aviso: nenhum instalador em entrega/instalador (rode com -ComInstalador; o .deb vem do Linux).' -ForegroundColor Yellow
+   Write-Host 'Aviso: nenhum .msi em entrega/instalador (rode com -ComInstalador).' -ForegroundColor Yellow
 }
-foreach ($item in $instaladores)
+foreach ($item in $msis)
 {
-   Write-Host ("   {0} ({1:N1} MB)" -f $item.Name, ($item.Length / 1MB))
+   Write-Host ("   no pacote: {0} ({1:N1} MB)" -f $item.Name, ($item.Length / 1MB))
+}
+foreach ($item in Get-ChildItem -Path $instalador -File | Where-Object { $_.Extension -ne '.msi' })
+{
+   Write-Host "   fora do pacote: $($item.Name)"
 }
 
 Copy-Item -Force (Join-Path $raiz 'docs/distribuicao/LEIA-ME-PRIMEIRO.txt') $entrega
@@ -121,6 +127,36 @@ if (Test-Path $zip)
 {
    Remove-Item -Force $zip
 }
-Compress-Archive -Path (Join-Path $entrega '*') -DestinationPath $zip -CompressionLevel Optimal
-Write-Host ("Pacote pronto: {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB)) -ForegroundColor Green
+# Entram so codigo-fonte/, o LEIA-ME e os .msi de instalador/. Os nomes dentro do .zip usam "/"
+# para abrir certo em qualquer sistema (o Compress-Archive do PowerShell 5.1 grava "\").
+$arquivos = @()
+$arquivos += Get-ChildItem -Path $codigo -Recurse -File -Force
+$arquivos += Get-Item (Join-Path $entrega 'LEIA-ME-PRIMEIRO.txt')
+$arquivos += $msis
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$pacote = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try
+{
+   foreach ($arquivo in $arquivos)
+   {
+      $nome = $arquivo.FullName.Substring($entrega.Length + 1).Replace('\', '/')
+      [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+         $pacote, $arquivo.FullName, $nome, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+   }
+}
+finally
+{
+   $pacote.Dispose()
+}
+
+$tamanho = (Get-Item $zip).Length
+Write-Host ("Pacote pronto: {0} ({1:N1} MB)" -f $zip, ($tamanho / 1MB)) -ForegroundColor Green
+if ($tamanho -gt 50MB)
+{
+   Write-Host 'Aviso: o pacote passou de 50 MB (limite da entrega: 40-50 MB).' -ForegroundColor Yellow
+}
+elseif ($tamanho -lt 40MB)
+{
+   Write-Host 'Aviso: o pacote tem menos de 40 MB; confira se o .msi entrou (limite da entrega: 40-50 MB).' -ForegroundColor Yellow
+}
 exit 0

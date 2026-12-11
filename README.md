@@ -106,18 +106,19 @@ automatizados pelo teste E2E `FluxoCompartilhamentoE2E` (seção 6).
 
 ## 5. Instalar pelo instalador
 
-Os instaladores trazem o Java embutido (não precisa de JDK). Eles não ficam no Git (são arquivos gerados): estão
-no pacote de entrega, na pasta `instalador/` (ao lado de `codigo-fonte/`). Quem tem só o código gera o instalador
-do próprio sistema com `mvn -Pinstalador package` (seção 10).
+Os instaladores trazem o Java embutido (não precisa de JDK). Eles não ficam no Git (são arquivos gerados). O pacote
+de entrega leva só o do Windows, na pasta `instalador/` (ao lado de `codigo-fonte/`): o `.deb` ficou de fora para o
+pacote caber no limite de 40-50 MB. Quem usa Linux, ou tem só o código, gera o instalador do próprio sistema com
+`mvn -Pinstalador package` (seção 10).
 
 **Windows (`GerenciadorEventos-1.0.0.msi`):** dois cliques no arquivo. A instalação é por usuário (não pede
 administrador) e deixa os atalhos "Gerenciador de Eventos" no menu Iniciar e na área de trabalho. Para remover:
 Configurações → Aplicativos → Gerenciador de Eventos → Desinstalar.
 
-**Linux (`gerenciador-eventos_1.0.0_amd64.deb`):**
+**Linux (`gerenciador-eventos_1.0.0_amd64.deb`, gerado com `./mvnw -Pinstalador package -DskipTests`):**
 
 ```bash
-sudo apt install ./gerenciador-eventos_1.0.0_amd64.deb
+sudo apt install ./target/instalador/gerenciador-eventos_1.0.0_amd64.deb
 /opt/gerenciador-eventos/bin/GerenciadorEventos     # ou pelo menu de aplicativos: "Gerenciador de Eventos"
 sudo apt remove gerenciador-eventos                 # para desinstalar
 ```
@@ -217,15 +218,17 @@ Gera, em `target/instalador/`, o instalador do sistema em que roda (o `jpackage`
 sistema): `GerenciadorEventos-1.0.0.msi` no Windows (exige o WiX 3.14) ou `gerenciador-eventos_1.0.0_amd64.deb` no
 Linux. As opções de cada sistema estão em `src/main/instalador/`.
 
-O pacote de entrega (código-fonte limpo + instaladores + `LEIA-ME-PRIMEIRO.txt` + `.zip`) sai de:
+O pacote de entrega (código-fonte limpo + instalador `.msi` + `LEIA-ME-PRIMEIRO.txt` + `.zip`) sai, no Windows, de:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/montar-entrega.ps1 -ComInstalador
 ```
 
-ou `./scripts/montar-entrega.sh --com-instalador` no Linux. O código vem de `git archive` (só o que está
-commitado: sem `target/`, banco ou segredos). Como cada sistema só gera o próprio instalador, copie o `.deb`
-(ou o `.msi`) para `entrega/instalador/` antes; o script mantém o que já estiver lá.
+O código vem de `git archive` (só o que está commitado: sem `target/`, banco ou segredos). O `.zip` leva só o `.msi`:
+o `.deb` fica de fora para o pacote caber no limite de 40-50 MB da entrega (com o `.msi` de 41,9 MB e o código, o
+`.zip` fica perto de 46 MB). Um `.deb` que já esteja em `entrega/instalador/` continua no disco, mas não entra no
+`.zip`. O script mostra o tamanho final e avisa se ele sair da faixa. No Linux, `./scripts/montar-entrega.sh` monta o
+mesmo pacote, desde que o `.msi` gerado no Windows tenha sido copiado para `entrega/instalador/` antes.
 
 ## 11. Arquitetura e documentação
 

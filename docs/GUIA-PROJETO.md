@@ -738,10 +738,11 @@ Registrar o resultado em `docs/distribuicao/teste-instalador.md` com sistema ope
 entrega/
 ├── codigo-fonte/              (repositório sem target/, sem segredos)
 ├── instalador/
-│   ├── GerenciadorEventos-1.0.0.msi
-│   └── gerenciador-eventos_1.0.0_amd64.deb
+│   └── GerenciadorEventos-1.0.0.msi
 └── LEIA-ME-PRIMEIRO.txt       (aponta para o README e para o instalador)
 ```
+
+- **Atualização de 11/12/2026:** o professor fixou o tamanho da entrega em 40-50 MB. O `.deb` (35,5 MB) saiu do pacote; fica só o `.msi` (41,9 MB) com o código (~4 MB compactado), cerca de 46 MB. O `.deb` continua sendo gerado pelo código com `mvn -Pinstalador package`, e o teste dele segue em `docs/distribuicao/teste-instalador.md`.
 
 - Script `scripts/montar-entrega.sh` / `.ps1`: roda `mvn clean verify`, gera os relatórios, copia o código-fonte limpo e os instaladores para `entrega/` e compacta. Assim o pacote final sai sempre igual e sem lixo.
 - Se o 11CodeClass recusar o arquivo pelo tamanho, plano B: publicar os instaladores como *release* no GitHub e colocar o link no README e no `LEIA-ME-PRIMEIRO.txt`, mantendo no pacote o comando que gera o instalador. Testar o upload com antecedência, não no dia 11.

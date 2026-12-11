@@ -8,9 +8,10 @@ O que há neste pacote
 ---------------------
   codigo-fonte/   Projeto Maven completo (sem target/, sem banco, sem segredos).
                   Comece pelo codigo-fonte/README.md.
-  instalador/     GerenciadorEventos-1.0.0.msi        (Windows 10/11, instala por usuário)
-                  gerenciador-eventos_1.0.0_amd64.deb (Ubuntu/Debian 64 bits)
-                  Os dois trazem o Java embutido: não precisa de JDK para usar o programa.
+  instalador/     GerenciadorEventos-1.0.0.msi (Windows 10/11, instala por usuário)
+                  Traz o Java embutido: não precisa de JDK para usar o programa.
+                  O instalador do Linux (.deb) não vai no pacote, para caber no limite
+                  de 40-50 MB da entrega; ele é gerado pelo código (veja o Caminho 2).
 
 Caminho 1 - pelo código (o roteiro principal)
 ---------------------------------------------
@@ -27,9 +28,12 @@ Caminho 2 - pelo instalador
 ---------------------------
   Windows: dê dois cliques em instalador/GerenciadorEventos-1.0.0.msi e abra pelo atalho
            "Gerenciador de Eventos" do menu Iniciar ou da área de trabalho.
-  Linux:   sudo apt install ./instalador/gerenciador-eventos_1.0.0_amd64.deb
+  Linux:   gere o .deb pelo código (precisa de JDK 21, dpkg-deb e fakeroot):
+             cd codigo-fonte && ./mvnw -Pinstalador package -DskipTests
+             sudo apt install ./target/instalador/gerenciador-eventos_1.0.0_amd64.deb
            e abra "Gerenciador de Eventos" no menu de aplicativos
            (ou /opt/gerenciador-eventos/bin/GerenciadorEventos).
+           Sem instalar, o Caminho 1 (java -jar) também funciona no Linux.
 
 Contas de demonstração (todas com a senha Demo@2026)
 ----------------------------------------------------
