@@ -1,0 +1,81 @@
+# Monta o pacote de entrega numa máquina Windows do GitHub (o .msi só é gerado no Windows).
+# Roda o mesmo scripts/montar-entrega.ps1 do autor (no PowerShell 7 da imagem) com o WiX 3.14 da imagem.
+# O .zip fica para baixar na página da execução (aba Actions → execução → Artifacts), sem ser
+# embrulhado em outro .zip (archive: false).
+name: Pacote de entrega (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - claude/charming-goldberg-fo0mwf
+
+permissions:
+  contents: read
+
+jobs:
+  entrega:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: WiX Toolset 3 no PATH
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue))
+          {
+             $wix = Get-ChildItem 'C:\Program Files (x86)' -Filter 'WiX Toolset v3*' -Directory | Select-Object -First 1
+             if (-not $wix)
+             {
+                throw 'WiX Toolset 3 nao encontrado na imagem.'
+             }
+             Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $wix.FullName 'bin')
+             Write-Host "WiX: $($wix.FullName)"
+          }
+
+      # Os testes rodam no último passo, para o pacote sair mesmo se algo da máquina do GitHub atrapalhar.
+      - name: Montar o pacote (.msi + código-fonte)
+        shell: pwsh
+        run: .\scripts\montar-entrega.ps1 -SemTestes -ComInstalador
+
+      - name: Enviar o .zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: GerenciadorEventos-entrega-*.zip
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Conferir o .zip (tem o .msi, não tem o .deb, 40-50 MB)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Get-Item 'GerenciadorEventos-entrega-*.zip'
+          $pacote = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try
+          {
+             $nomes = @($pacote.Entries | ForEach-Object { $_.FullName })
+          }
+          finally
+          {
+             $pacote.Dispose()
+          }
+          $msi = @($nomes | Where-Object { $_ -like 'instalador/*.msi' })
+          $deb = @($nomes | Where-Object { $_ -like '*.deb' })
+          Write-Host ("{0}: {1:N1} MB, {2} arquivos, msi: {3}, deb: {4}" -f $zip.Name, ($zip.Length / 1MB), $nomes.Count, ($msi -join ', '), $deb.Count)
+          if ($msi.Count -ne 1) { throw 'O .zip deveria ter exatamente um .msi.' }
+          if ($deb.Count -ne 0) { throw 'O .zip nao deveria ter .deb.' }
+          if (-not ($nomes -contains 'LEIA-ME-PRIMEIRO.txt')) { throw 'Falta o LEIA-ME-PRIMEIRO.txt.' }
+          if ($zip.Length -gt 50MB -or $zip.Length -lt 40MB) { throw 'O .zip saiu da faixa de 40-50 MB.' }
+
+      - name: Testes (mvn verify)
+        shell: pwsh
+        run: mvn -B verify

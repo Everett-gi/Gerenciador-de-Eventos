@@ -230,6 +230,10 @@ o `.deb` fica de fora para o pacote caber no limite de 40-50 MB da entrega (com 
 `.zip`. O script mostra o tamanho final e avisa se ele sair da faixa. No Linux, `./scripts/montar-entrega.sh` monta o
 mesmo pacote, desde que o `.msi` gerado no Windows tenha sido copiado para `entrega/instalador/` antes.
 
+Sem um Windows à mão, o workflow [`.github/workflows/entrega.yml`](.github/workflows/entrega.yml) monta o mesmo pacote
+numa máquina Windows do GitHub (WiX 3.14 da imagem), confere o `.zip` (um `.msi`, nenhum `.deb`, 40-50 MB) e o deixa
+para baixar na aba **Actions** → execução → **Artifacts**.
+
 ## 11. Arquitetura e documentação
 
 Camadas: `entity` → `repository` (único lugar com SQL, só `PreparedStatement`) → `service` (regras, validação e
